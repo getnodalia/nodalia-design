@@ -1,0 +1,26 @@
+[package]
+name = "nodalia-global-menu"
+version = "0.1.0-alpha.1"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+description = "The Nodalia desktop's global menu: an app's menus exported over D-Bus (com.canonical.dbusmenu) and registered with the shell's top bar."
+repository = "https://github.com/getnodalia/nodalia-design"
+publish = false
+
+[dependencies]
+zbus = "5"
+serde = { version = "1", features = ["derive"] }
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+
+# Standalone on purpose, like nodalia-gtk and nodalia-update: apps take this crate as a git
+# dependency into their own workspace. It has no toolkit in it, so egui, GTK and plain Rust apps
+# all use it; the app passes a closure that wakes its event loop.
+[workspace]
