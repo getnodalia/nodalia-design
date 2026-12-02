@@ -22,7 +22,7 @@ creator = ["egui"]
 enterprise = ["egui", "creator"]
 
 [dependencies]
-egui = { version = "0.37", default-features = false, optional = true }
+egui = { version = "0.38", default-features = false, optional = true }
 
 # Standalone on purpose: apps take this crate as a git dependency into their own workspace.
 [workspace]
