@@ -142,7 +142,6 @@ pub fn visuals_with(mode: Mode, accent: Accent) -> Visuals {
     v.faint_bg_color = color(p.surface_sunken);
     v.extreme_bg_color = color(p.control_field_bg);
     v.text_edit_bg_color = Some(color(p.control_field_bg));
-    v.code_bg_color = color(p.surface_sunken);
     v.warn_fg_color = color(p.status_warning_fg);
     v.error_fg_color = color(p.status_danger_fg);
 
