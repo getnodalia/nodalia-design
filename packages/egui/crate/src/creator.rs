@@ -422,6 +422,7 @@ pub fn search_field(
                     egui::TextEdit::singleline(text)
                         .frame(Frame::NONE)
                         .hint_text(hint)
+                        .align(egui::Align2::LEFT_CENTER)
                         .desired_width(ui.available_width()),
                 )
             })
