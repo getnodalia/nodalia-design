@@ -25,7 +25,7 @@ Requiere GTK ≥ 4.20 (lee `gtk-interface-color-scheme` y `gtk-interface-contras
 
 ```toml
 [dependencies]
-nodalia-gtk = { git = "https://github.com/danielmigueltejedor/nodalia-design", rev = "<commit>" }
+nodalia-gtk = { git = "https://github.com/getnodalia/nodalia-design", rev = "<commit>" }
 ```
 
 Fija siempre un `rev` o una etiqueta: el crate aún es alfa.

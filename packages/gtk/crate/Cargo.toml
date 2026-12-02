@@ -5,7 +5,7 @@ edition = "2021"
 rust-version = "1.85"
 license = "MIT"
 description = "Nodalia Design Language for GTK 4 without libadwaita: the theme and the widgets an app needs."
-repository = "https://github.com/danielmigueltejedor/nodalia-design"
+repository = "https://github.com/getnodalia/nodalia-design"
 publish = false
 
 [dependencies]

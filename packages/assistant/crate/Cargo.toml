@@ -5,7 +5,7 @@ edition = "2021"
 rust-version = "1.85"
 license = "MIT"
 description = "The AI assistant of the Nodalia office apps: providers, the user's own keys in the OS keychain, a tool-using chat, and the egui panel they share."
-repository = "https://github.com/danielmigueltejedor/nodalia-design"
+repository = "https://github.com/getnodalia/nodalia-design"
 publish = false
 
 [features]

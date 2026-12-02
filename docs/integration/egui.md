@@ -10,7 +10,7 @@ Mientras no se publique en un registro, se toma por git **fijando el commit**:
 
 ```toml
 [dependencies]
-nodalia-theme = { git = "https://github.com/danielmigueltejedor/nodalia-design", rev = "<commit>", features = ["egui"] }
+nodalia-theme = { git = "https://github.com/getnodalia/nodalia-design", rev = "<commit>", features = ["egui"] }
 ```
 
 El crate pide `egui = "0.37"` sin *features*. Una app que sustituye egui por un fork con `[patch.crates-io]` (como hacen las apps basadas en los motores craft) sigue usando su fork: el parche se aplica también a esta dependencia.
