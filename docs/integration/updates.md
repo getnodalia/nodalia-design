@@ -33,7 +33,7 @@ El crate elige el paquete por el final del nombre del asset, sin distinguir may�
 Uso desde Rust:
 
 ```toml
-nodalia-update = { git = "https://github.com/danielmigueltejedor/nodalia-design", rev = "…" }
+nodalia-update = { git = "https://github.com/getnodalia/nodalia-design", rev = "…" }
 ```
 
 ```rust
@@ -64,7 +64,7 @@ Si una release lleva dos compilaciones de la misma app para la misma plataforma 
 Las apps egui no tienen que dibujar nada: con la característica `egui`, `nodalia_update::egui::Updater` lleva el flujo entero y sus ventanas modales, en español o en inglés.
 
 ```toml
-nodalia-update = { git = "https://github.com/danielmigueltejedor/nodalia-design", rev = "…", features = ["egui"] }
+nodalia-update = { git = "https://github.com/getnodalia/nodalia-design", rev = "…", features = ["egui"] }
 ```
 
 ```rust

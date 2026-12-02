@@ -5,7 +5,7 @@ edition = "2021"
 rust-version = "1.85"
 license = "MIT"
 description = "Nodalia Design Language for Rust: design tokens as constants and an egui style built from them."
-repository = "https://github.com/danielmigueltejedor/nodalia-design"
+repository = "https://github.com/getnodalia/nodalia-design"
 publish = false
 
 [features]

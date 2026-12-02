@@ -14,7 +14,7 @@ Lenguaje de diseño de las aplicaciones de Nodalia: una especificación única, 
 | [`@nodalia/gtk`](packages/gtk) | Hojas de estilo GTK4 / libadwaita (colores con nombre públicos) generadas desde los tokens | Generado y probado estructuralmente; **sin verificar en un runtime GTK real** |
 | [`@nodalia/qml`](packages/qml) | Singleton `NodaliaTheme` para Qt Quick generado desde los tokens | Generado y probado estructuralmente; **sin verificar en Qt** |
 | [`@nodalia/qtwidgets`](packages/qtwidgets) | Tokens aplanados, plantilla de hoja de estilos y hojas rellenas para Qt Widgets | En uso en Vortia 0.5.0 (Qt 6, macOS); **sin probar en Linux ni Windows** |
-| [`@nodalia/egui`](packages/egui) | Crate Rust `nodalia-theme`: tokens como constantes y un `egui::Style` generado desde ellos | Compilado y probado contra egui 0.37; **sin verificar visualmente en una app real** |
+| [`@nodalia/egui`](packages/egui) | Crate Rust `nodalia-theme`: tokens como constantes y un `egui::Style` generado desde ellos | Compilado y probado contra egui 0.38; **sin verificar visualmente en una app real** |
 | [`@nodalia/catalog`](apps/catalog) | Catálogo visual interactivo y tres demostraciones de referencia (productividad, editor creativo, ingeniería) | Operativo (no se publica) |
 
 ## Probarlo

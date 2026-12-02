@@ -5,7 +5,7 @@ edition = "2021"
 rust-version = "1.85"
 license = "MIT"
 description = "In-app updates for Nodalia apps: check GitHub Releases, verify the package, replace the AppImage or the macOS app and restart."
-repository = "https://github.com/danielmigueltejedor/nodalia-design"
+repository = "https://github.com/getnodalia/nodalia-design"
 publish = false
 
 [features]
