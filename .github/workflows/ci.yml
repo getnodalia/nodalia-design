@@ -98,6 +98,23 @@ jobs:
       - name: Tests, including the private D-Bus daemon
         run: cargo test
 
+  typography-crate:
+    # The NDL typefaces (Inter, Sora) as font data for every app. No dependencies, no toolkit.
+    name: Rust crate nodalia-typography
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/typography/crate
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Format
+        run: cargo fmt --check
+      - name: Lints
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test
+
   assistant-crate:
     # The AI assistant of the office apps (Letra, Celdas, Lámina). Tests talk to a local mock
     # server: no key, no network, no billed request.

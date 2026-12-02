@@ -1,0 +1,22 @@
+[package]
+name = "nodalia-typography"
+version = "0.1.0-alpha.1"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+description = "The Nodalia Design Language typefaces: Inter for text and controls, Sora for titles and big numbers, as font data any toolkit can load."
+repository = "https://github.com/getnodalia/nodalia-design"
+publish = false
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+
+# Standalone on purpose, like nodalia-global-menu: apps take this crate as a git dependency into
+# their own workspace. It holds bytes and weights and nothing else, so it works with whichever
+# egui, GTK or other toolkit version the app is on.
+[workspace]
