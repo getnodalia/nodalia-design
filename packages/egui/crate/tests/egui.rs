@@ -160,3 +160,12 @@ fn an_app_accent_changes_the_accent_and_nothing_else() {
         color(Mode::Light.palette_with(Accent::Luz).selection_bg)
     );
 }
+
+#[test]
+fn scroll_areas_stop_at_their_ends() {
+    let style = for_egui::style(&Appearance::default());
+    assert!(
+        !style.spacing.scroll.kinetic.rubber_band,
+        "lists and side bars must not stretch past their ends"
+    );
+}
