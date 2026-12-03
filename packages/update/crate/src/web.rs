@@ -576,13 +576,17 @@ mod tests {
             ),
         ]);
         let body = list(&hosts(&base), "o/r", &[".appimage"]).unwrap();
-        let parsed = crate::parse_release_list(&body, &["x86_64.appimage"]).unwrap();
-        assert_eq!(parsed.version, "1.2.0", "what this system can install");
-        let mac = crate::parse_release_list(&body, &["macos-universal.dmg"]).unwrap();
-        assert_eq!(
-            mac.version, "1.2.0",
-            "the list stops at the first match for this system"
-        );
+        let list: Value = serde_json::from_slice(&body).unwrap();
+        let tags: Vec<_> = list
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["tag_name"].as_str().unwrap())
+            .collect();
+        // The newest has no package for this system, the next does, and the lookup stops there.
+        assert_eq!(tags, ["v1.3.0", "v1.2.0"]);
+        // Only the release that will be chosen carries the notes.
+        assert_eq!(list[0]["body"], "");
     }
 
     #[test]
