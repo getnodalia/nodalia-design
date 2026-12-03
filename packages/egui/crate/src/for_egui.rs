@@ -178,8 +178,6 @@ pub fn style(appearance: &Appearance) -> Style {
     s.spacing.slider_rail_height = component::SLIDER_TRACK_HEIGHT;
     s.spacing.tooltip_width = size::TOOLTIP_MAX;
     s.spacing.scroll.bar_width = size::SCROLLBAR;
-    // Lists and side bars stop at their ends: no stretching past the top or bottom on a trackpad.
-    s.spacing.scroll.kinetic.rubber_band = false;
 
     // Only sizes are set: NDL does not ship fonts, so the families stay whatever the app loaded.
     for (text_style, font) in &mut s.text_styles {
