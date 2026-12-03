@@ -4,11 +4,13 @@
 
 use std::ptr;
 
-use core_foundation::base::{TCFType, ToVoid};
+use core_foundation::array::CFArray;
+use core_foundation::base::{CFType, TCFType, ToVoid};
 use core_foundation::data::CFData;
 use core_foundation::dictionary::CFMutableDictionary;
 use core_foundation::string::CFString;
 use core_foundation_sys::array::CFArrayRef;
+use core_foundation_sys::base::CFTypeRef;
 use core_foundation_sys::string::CFStringRef;
 use security_framework::item::{ItemClass, ItemSearchOptions, Limit, SearchResult};
 use security_framework::os::macos::access::SecAccess;
@@ -35,6 +37,21 @@ extern "C" {
         trusted_list: CFArrayRef,
         access: *mut SecAccessRef,
     ) -> i32;
+    fn SecAccessCopyACLList(access: SecAccessRef, acl_list: *mut CFArrayRef) -> i32;
+    fn SecACLCopyAuthorizations(acl: CFTypeRef) -> CFArrayRef;
+    fn SecACLCopyContents(
+        acl: CFTypeRef,
+        application_list: *mut CFArrayRef,
+        description: *mut CFStringRef,
+        prompt_selector: *mut u16,
+    ) -> i32;
+    fn SecACLSetContents(
+        acl: CFTypeRef,
+        application_list: CFArrayRef,
+        description: CFStringRef,
+        prompt_selector: u16,
+    ) -> i32;
+    fn SecACLRemove(acl: CFTypeRef) -> i32;
 }
 
 /// What the Keychain holds for a service and account.
@@ -89,11 +106,14 @@ fn probe(service: &str, account: &str) -> Result<State> {
 }
 
 /// An access list with no application restriction.
+///
+/// `SecAccessCreate` alone trusts only the calling application, which is the problem. Each ACL
+/// entry that guards reading the secret is rewritten to trust any application, and the entry
+/// that pins an item to the code hash of its creator (the partition ID) is dropped.
 fn open_access(label: &str) -> Result<SecAccess> {
     let descriptor = CFString::new(label);
     let mut raw: SecAccessRef = ptr::null_mut();
-    // SAFETY: `descriptor` is a live CFString and `raw` a valid out-pointer. A null trusted
-    // list is how `SecAccessCreate` is told "any application may use the item".
+    // SAFETY: `descriptor` is a live CFString and `raw` a valid out-pointer.
     let status =
         unsafe { SecAccessCreate(descriptor.as_concrete_TypeRef(), ptr::null(), &mut raw) };
     if status != 0 {
@@ -103,7 +123,70 @@ fn open_access(label: &str) -> Result<SecAccess> {
         return Err(Error::new("the Keychain gave no access list"));
     }
     // SAFETY: `SecAccessCreate` returned a retained reference we now own (the create rule).
-    Ok(unsafe { SecAccess::wrap_under_create_rule(raw) })
+    let access = unsafe { SecAccess::wrap_under_create_rule(raw) };
+    open_every_entry(&access)?;
+    Ok(access)
+}
+
+fn open_every_entry(access: &SecAccess) -> Result<()> {
+    let mut list: CFArrayRef = ptr::null();
+    // SAFETY: `access` is live and `list` a valid out-pointer.
+    let status = unsafe { SecAccessCopyACLList(access.as_concrete_TypeRef(), &mut list) };
+    if status != 0 {
+        return Err(status_error(status));
+    }
+    if list.is_null() {
+        return Ok(());
+    }
+    // SAFETY: the list was copied, so it is ours to release.
+    let list: CFArray<CFType> = unsafe { CFArray::wrap_under_create_rule(list) };
+    for acl in list.iter() {
+        let acl = acl.as_concrete_TypeRef();
+        let rights = authorizations(acl);
+        if rights.iter().any(|r| r == "ACLAuthorizationPartitionID") {
+            // SAFETY: `acl` is an entry of the live list.
+            let status = unsafe { SecACLRemove(acl) };
+            if status != 0 {
+                return Err(status_error(status));
+            }
+        } else if rights.iter().any(|r| r == "ACLAuthorizationDecrypt") {
+            let mut apps: CFArrayRef = ptr::null();
+            let mut description: CFStringRef = ptr::null();
+            let mut selector: u16 = 0;
+            // SAFETY: valid out-pointers; what comes back is copied, so it is ours.
+            let status =
+                unsafe { SecACLCopyContents(acl, &mut apps, &mut description, &mut selector) };
+            if status != 0 {
+                return Err(status_error(status));
+            }
+            if !apps.is_null() {
+                // SAFETY: copied above.
+                drop(unsafe { CFArray::<CFType>::wrap_under_create_rule(apps) });
+            }
+            // SAFETY: the description is a CFString copied above, or null, and a null
+            // application list means "any application" to `SecACLSetContents`.
+            let status = unsafe { SecACLSetContents(acl, ptr::null(), description, 0) };
+            if !description.is_null() {
+                // SAFETY: copied above, released once.
+                drop(unsafe { CFString::wrap_under_create_rule(description) });
+            }
+            if status != 0 {
+                return Err(status_error(status));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn authorizations(acl: CFTypeRef) -> Vec<String> {
+    // SAFETY: `acl` is a live ACL entry; the array is copied, so it is ours.
+    let rights = unsafe { SecACLCopyAuthorizations(acl) };
+    if rights.is_null() {
+        return Vec::new();
+    }
+    // SAFETY: the create rule, as above.
+    let rights: CFArray<CFString> = unsafe { CFArray::wrap_under_create_rule(rights) };
+    rights.iter().map(|r| r.to_string()).collect()
 }
 
 /// Adds a new item with the open access list and the mark.
