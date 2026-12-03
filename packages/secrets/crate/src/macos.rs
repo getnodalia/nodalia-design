@@ -12,12 +12,12 @@ use core_foundation::string::CFString;
 use core_foundation_sys::array::CFArrayRef;
 use core_foundation_sys::base::CFTypeRef;
 use core_foundation_sys::string::CFStringRef;
-use security_framework::item::{ItemClass, ItemSearchOptions, Limit, SearchResult};
+use security_framework::item::{ItemClass, ItemSearchOptions, Limit, Reference, SearchResult};
 use security_framework::os::macos::access::SecAccess;
 use security_framework::passwords::{
     delete_generic_password, get_generic_password, set_generic_password,
 };
-use security_framework_sys::base::{errSecItemNotFound, SecAccessRef};
+use security_framework_sys::base::{errSecItemNotFound, SecAccessRef, SecKeychainItemRef};
 use security_framework_sys::item::{
     kSecAttrAccount, kSecAttrComment, kSecAttrService, kSecClass, kSecClassGenericPassword,
     kSecValueData,
@@ -52,6 +52,8 @@ extern "C" {
         prompt_selector: u16,
     ) -> i32;
     fn SecACLRemove(acl: CFTypeRef) -> i32;
+    fn SecKeychainItemCopyAccess(item: SecKeychainItemRef, access: *mut SecAccessRef) -> i32;
+    fn SecKeychainItemSetAccess(item: SecKeychainItemRef, access: SecAccessRef) -> i32;
 }
 
 /// What the Keychain holds for a service and account.
@@ -210,6 +212,43 @@ fn add(service: &str, account: &str, secret: &str) -> Result<()> {
         if status != 0 {
             return Err(status_error(status));
         }
+    }
+    // Best effort: the item is saved either way (see `drop_partition`).
+    let _ = drop_partition(service, account);
+    Ok(())
+}
+
+/// The Keychain pins a new item to the code hash of its creator (the partition ID), whatever
+/// the access list says, and adds that entry itself after the item exists. Taking it off is
+/// what lets a build with another hash read the item. A failure here is not fatal: the item is
+/// saved and only an update will ask again.
+fn drop_partition(service: &str, account: &str) -> Result<()> {
+    let found = ItemSearchOptions::new()
+        .class(ItemClass::generic_password())
+        .service(service)
+        .account(account)
+        .load_refs(true)
+        .limit(Limit::Max(1))
+        .search()
+        .map_err(|e| describe(&e))?;
+    let Some(SearchResult::Ref(Reference::KeychainItem(item))) = found.into_iter().next() else {
+        return Ok(());
+    };
+    let mut raw: SecAccessRef = ptr::null_mut();
+    // SAFETY: `item` is a live keychain item and `raw` a valid out-pointer.
+    let status = unsafe { SecKeychainItemCopyAccess(item.as_concrete_TypeRef(), &mut raw) };
+    if status != 0 || raw.is_null() {
+        return Err(status_error(status));
+    }
+    // SAFETY: the access was copied, so it is ours (the create rule).
+    let access = unsafe { SecAccess::wrap_under_create_rule(raw) };
+    open_every_entry(&access)?;
+    // SAFETY: both references are live for the call.
+    let status = unsafe {
+        SecKeychainItemSetAccess(item.as_concrete_TypeRef(), access.as_concrete_TypeRef())
+    };
+    if status != 0 {
+        return Err(status_error(status));
     }
     Ok(())
 }
