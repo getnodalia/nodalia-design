@@ -1017,10 +1017,7 @@ dependencies = [
 name = "nodalia-secrets"
 version = "0.1.0-alpha.1"
 dependencies = [
- "core-foundation",
- "core-foundation-sys",
  "security-framework",
- "security-framework-sys",
 ]
 
 [[package]]
