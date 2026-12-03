@@ -995,9 +995,17 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "egui",
  "keyring",
+ "nodalia-secrets",
  "nodalia-theme",
  "serde_json",
  "ureq",
+]
+
+[[package]]
+name = "nodalia-secrets"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "security-framework",
 ]
 
 [[package]]
