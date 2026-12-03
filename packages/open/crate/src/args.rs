@@ -108,6 +108,7 @@ fn percent_decode(s: &str) -> Option<String> {
 mod tests {
     use super::*;
 
+    #[cfg(unix)]
     fn strs(files: &[PathBuf]) -> Vec<String> {
         files
             .iter()
