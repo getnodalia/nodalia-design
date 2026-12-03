@@ -148,6 +148,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn file_urls_become_paths() {
         assert_eq!(
             strs(&files_from_args(["file:///home/me/a%20b.dxf"])),
@@ -157,6 +158,23 @@ mod tests {
             strs(&files_from_args(["file://localhost/tmp/x.step"])),
             ["/tmp/x.step"]
         );
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn file_urls_with_a_drive_become_paths() {
+        assert_eq!(
+            file_url_path("file:///C:/dir/a%20b.dxf"),
+            Some(PathBuf::from("C:/dir/a b.dxf"))
+        );
+        assert_eq!(
+            file_url_path("file://localhost/D:/x.step"),
+            Some(PathBuf::from("D:/x.step"))
+        );
+    }
+
+    #[test]
+    fn foreign_or_broken_urls_are_not_paths() {
         assert_eq!(file_url_path("file://other-host/tmp/x"), None);
         assert_eq!(file_url_path("https://example.com/a.txt"), None);
         assert_eq!(file_url_path("file:///bad%zz"), None);
