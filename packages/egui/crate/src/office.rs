@@ -350,10 +350,15 @@ pub fn setting<R>(ui: &mut Ui, look: &Look, label: &str, control: impl FnOnce(&m
     out
 }
 
+/// The least width of a [`settings`] label column, so every grid on a Preferences page (General,
+/// Assistant…) starts its controls at the same x, whichever labels it holds.
+pub const LABEL_WIDTH: f32 = 120.0;
+
 /// A two-column grid for [`setting`] rows, so their controls start at the same x.
 pub fn settings<R>(ui: &mut Ui, id: &str, rows: impl FnOnce(&mut Ui) -> R) -> R {
     egui::Grid::new(("ndl_office_settings", id))
         .num_columns(2)
+        .min_col_width(LABEL_WIDTH)
         .spacing(vec2(24.0, 8.0))
         .show(ui, rows)
         .inner

@@ -1,6 +1,6 @@
 //! The Preferences section: provider, model, key, address and approval.
 
-use egui::{vec2, Id, RichText, TextEdit, Ui};
+use egui::{Id, RichText, TextEdit, Ui};
 use nodalia_theme::for_egui::color;
 use nodalia_theme::office::{self, Look, CONTROL_WIDTH};
 
@@ -14,8 +14,8 @@ use crate::settings::Approval;
 pub fn preferences(ui: &mut Ui, look: &Look, a: &mut Assistant) {
     let lang = a.lang;
     office::section(ui, look, lang.t("Assistant"), |ui| {
-        ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.y = 10.0;
+        // The office apps' settings grid, so these controls start where the General ones do.
+        office::settings(ui, "ndl_assistant_prefs", |ui| {
             provider_row(ui, look, a);
             model_row(ui, look, a);
             if a.settings.provider.needs_key() || a.settings.provider == Provider::Custom {
@@ -24,29 +24,19 @@ pub fn preferences(ui: &mut Ui, look: &Look, a: &mut Assistant) {
             if a.settings.provider.custom_address() {
                 address_row(ui, look, a);
             }
-            row(ui, look, lang.t("Ask before changing the document"), |ui| {
-                let mut ask = a.settings.approval == Approval::Ask;
-                let check = ui.checkbox(&mut ask, "");
-                let name = lang.t("Ask before changing the document");
-                check.widget_info(|| {
-                    egui::WidgetInfo::selected(egui::Role::CheckBox, true, ask, name)
-                });
-                if check.changed() {
-                    a.settings.approval = if ask { Approval::Ask } else { Approval::Auto };
-                    a.save();
-                }
-            });
-            row(ui, look, lang.t("Show the assistant button"), |ui| {
-                let check = ui.checkbox(&mut a.settings.enabled, "");
-                let name = lang.t("Show the assistant button");
-                check.widget_info(|| {
-                    egui::WidgetInfo::selected(egui::Role::CheckBox, true, a.settings.enabled, name)
-                });
-                if check.changed() {
-                    a.save();
-                }
-            });
         });
+        ui.add_space(4.0);
+        let name = lang.t("Ask before changing the document");
+        let mut ask = a.settings.approval == Approval::Ask;
+        let check = ui.checkbox(&mut ask, name);
+        if check.changed() {
+            a.settings.approval = if ask { Approval::Ask } else { Approval::Auto };
+            a.save();
+        }
+        let name = lang.t("Show the assistant button");
+        if ui.checkbox(&mut a.settings.enabled, name).changed() {
+            a.save();
+        }
         ui.add_space(6.0);
         let note = if a.settings.provider.needs_key() {
             lang.t("Your key stays on this computer, in the system keychain, and goes only to the provider you chose. You pay the provider for what you use; Nodalia charges nothing.")
@@ -57,38 +47,31 @@ pub fn preferences(ui: &mut Ui, look: &Look, a: &mut Assistant) {
     });
 }
 
-/// Width of the label column of a Preferences row.
-const LABEL_WIDTH: f32 = 280.0;
-
-/// A Preferences row: the label on the left, the control in a column [`CONTROL_WIDTH`] wide
-/// that grows with what is in it, so a key's status lines and a failed connection never overlap
-/// the row below. The label stays level with the first line of the control.
+/// A Preferences row in the [`office::settings`] grid: the label on the left, the control in a
+/// column [`CONTROL_WIDTH`] wide that grows with what is in it, so a key's status lines and a
+/// failed connection never overlap the row below. The label stays level with the first line of
+/// the control.
 fn row<R>(ui: &mut Ui, look: &Look, label: &str, control: impl FnOnce(&mut Ui) -> R) -> R {
-    ui.horizontal_top(|ui| {
-        ui.allocate_ui_with_layout(
-            vec2(LABEL_WIDTH, 0.0),
-            egui::Layout::top_down(egui::Align::Min),
-            |ui| {
-                ui.set_width(LABEL_WIDTH);
-                ui.add_space(5.0);
-                ui.add(
-                    egui::Label::new(
-                        RichText::new(label)
-                            .font(font(look, 13.5))
-                            .color(color(look.palette.text_primary)),
-                    )
-                    .wrap(),
-                );
-            },
+    ui.vertical(|ui| {
+        ui.add_space(5.0);
+        ui.add(
+            egui::Label::new(
+                RichText::new(label)
+                    .font(font(look, 13.5))
+                    .color(color(look.palette.text_primary)),
+            )
+            .wrap_mode(egui::TextWrapMode::Extend),
         );
-        ui.vertical(|ui| {
+    });
+    let out = ui
+        .vertical(|ui| {
             ui.set_width(CONTROL_WIDTH);
             ui.spacing_mut().combo_width = CONTROL_WIDTH;
             control(ui)
         })
-        .inner
-    })
-    .inner
+        .inner;
+    ui.end_row();
+    out
 }
 
 fn provider_row(ui: &mut Ui, look: &Look, a: &mut Assistant) {
