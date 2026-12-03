@@ -160,17 +160,22 @@ pub(crate) fn set(service: &str, account: &str, secret: &str) -> Result<()> {
     }
 }
 
-pub(crate) fn delete(service: &str, account: &str) -> Result<()> {
-    check(service, account)?;
+/// Removes the item this crate saved; nothing there is not an error.
+fn forget_new(service: &str, account: &str) -> Result<()> {
     let item = item_service(service);
     let out = run(
         &["delete-generic-password", "-s", &item, "-a", account],
         None,
     )?;
     match out.code {
-        Some(0) | Some(NOT_FOUND) => {}
-        _ => return Err(failed("could not delete the saved secret", &out, None)),
+        Some(0) | Some(NOT_FOUND) => Ok(()),
+        _ => Err(failed("could not delete the saved secret", &out, None)),
     }
+}
+
+pub(crate) fn delete(service: &str, account: &str) -> Result<()> {
+    check(service, account)?;
+    forget_new(service, account)?;
     // An old item left behind would be migrated back by the next `get`.
     if legacy_exists(service, account)? {
         match legacy::delete_generic_password(service, account) {
