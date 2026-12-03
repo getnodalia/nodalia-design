@@ -4,12 +4,15 @@
 //! the network: a household with a few Nodalia apps, a package manager and a shell prompt that
 //! asks for releases can spend it, and the next check then fails with `403`. So:
 //!
-//! - the list is kept on disk with its `ETag`, and asked for again only with `If-None-Match`:
-//!   GitHub does not count an answer of `304 Not Modified` against the limit;
+//! - the list is read from github.com's web pages ([`crate::web`]), which are not the API and
+//!   have no such limit. This is how every check is made;
 //! - a list fetched a few minutes ago is used as it is, so "Try Again" costs nothing;
-//! - when the limit is spent, `github.com/<repo>/releases/latest` (a web page redirect, not the
-//!   API) still says which version is newest. If the kept list already has it, that list is used;
-//!   if not, the release is offered with its page only.
+//! - only if the pages cannot be read (GitHub changed them) is the API asked, kept on disk with
+//!   its `ETag` and asked for again only with `If-None-Match`: GitHub does not count an answer of
+//!   `304 Not Modified` against the limit;
+//! - when that limit is spent, `github.com/<repo>/releases/latest` still says which version is
+//!   newest. If the kept list already has it, that list is used; if not, the release is offered
+//!   with its page only.
 
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -47,6 +50,11 @@ pub(crate) fn releases(app: &App) -> Result<Found, Error> {
     let now = now();
     if let Some(kept) = kept.as_ref().filter(|k| fresh(k.at, now)) {
         return Ok(Found::List(kept.body.clone()));
+    }
+    // The web pages first: no limit. Whatever goes wrong there, the API is still behind it.
+    if let Ok(body) = crate::web::releases(app.repo, crate::platform_markers()) {
+        write_kept(&dir, &body, None);
+        return Ok(Found::List(body));
     }
     let url = format!(
         "https://api.github.com/repos/{}/releases?per_page=20",
@@ -124,17 +132,8 @@ fn lists_tag(body: &[u8], tag: &str) -> bool {
 }
 
 /// `https://github.com/owner/repo/releases/tag/v1.2.3` → `v1.2.3`, only for this repository.
-/// The redirect of a repository with no release goes to `/releases`, which names no tag.
 pub(crate) fn tag_from_page(page: &str, repo: &str) -> Option<String> {
-    let prefix = format!("https://github.com/{repo}/releases/tag/");
-    let tag = page.strip_prefix(&prefix)?;
-    let tag = tag.split(['?', '#']).next().unwrap_or_default();
-    let ok = !tag.is_empty()
-        && tag.len() <= 100
-        && tag
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '+'));
-    ok.then(|| tag.to_owned())
+    crate::web::tag_from_page_at("https://github.com", page, repo)
 }
 
 fn fresh(at: u64, now: u64) -> bool {

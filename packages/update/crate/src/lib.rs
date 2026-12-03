@@ -1,6 +1,7 @@
 //! In-app updates for Nodalia apps.
 //!
-//! One flow for every app, whatever its toolkit: ask GitHub Releases for the latest release,
+//! One flow for every app, whatever its toolkit: read GitHub's release pages for the latest release
+//! (never the rate-limited API, unless the pages cannot be read),
 //! compare it with the running version, download the package for this machine and check its
 //! SHA-256 against the digest GitHub publishes, then replace the running AppImage (Linux) or
 //! `.app` (macOS) and restart, or install the release's MSI (Windows). Installs that something
@@ -18,6 +19,7 @@ mod macos;
 mod notes;
 mod release;
 mod version;
+mod web;
 mod windows;
 
 /// The update windows for egui apps.
@@ -306,10 +308,11 @@ fn runs_from(appdir: Option<std::ffi::OsString>, exe: Option<PathBuf>) -> bool {
 /// `app.version`. Not `releases/latest`: a z version published for one platform only must not
 /// be offered on the others.
 ///
-/// The list is kept on disk and asked for again conditionally, so checks rarely count against
-/// GitHub's hourly limit on anonymous API calls; when that limit is spent anyway, the release
-/// page still says whether there is something newer, and the release is offered without a
-/// package (its page only).
+/// The list is read from github.com's web pages, which have no hourly limit (see the `web`
+/// module), and kept on disk for a few minutes. Only if those pages cannot be read is the API
+/// asked, conditionally, so checks rarely count against its hourly limit on anonymous calls; when
+/// that limit is spent as well, the release page still says whether there is something newer,
+/// and the release is offered without a package (its page only).
 pub fn check(app: &App) -> Result<Check, Error> {
     let body = match lookup::releases(app)? {
         lookup::Found::List(body) => body,

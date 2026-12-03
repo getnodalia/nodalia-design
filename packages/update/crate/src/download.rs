@@ -136,6 +136,33 @@ pub(crate) fn rate_limit(
     Some(reset)
 }
 
+/// Reads a small web page or file (never the API): `Ok(None)` when it is not there (`404`), an
+/// error for anything else that is not a success, a throttled `429` included. At most `limit`
+/// bytes are read; a longer answer is an error rather than a cut-off one.
+pub(crate) fn get_text(url: &str, limit: u64) -> Result<Option<Vec<u8>>, Error> {
+    let mut response = small_agent(true)
+        .get(url)
+        .header("User-Agent", USER_AGENT)
+        .header(
+            "Accept",
+            "text/html,application/xhtml+xml,application/atom+xml,text/plain,*/*",
+        )
+        .call()
+        .map_err(|e| Error::Network(e.to_string()))?;
+    let status = response.status().as_u16();
+    match status {
+        200..=299 => response
+            .body_mut()
+            .with_config()
+            .limit(limit)
+            .read_to_vec()
+            .map(Some)
+            .map_err(|e| Error::Network(e.to_string())),
+        404 => Ok(None),
+        _ => Err(Error::Network(format!("http status: {status}"))),
+    }
+}
+
 /// Where `url` redirects to, without following it: `None` if it answers without a redirect.
 pub(crate) fn redirect_target(url: &str) -> Result<Option<String>, Error> {
     let response = small_agent(false)
