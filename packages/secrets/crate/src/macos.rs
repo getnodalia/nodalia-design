@@ -146,6 +146,9 @@ pub(crate) fn get(service: &str, account: &str) -> Result<Option<String>> {
 pub(crate) fn set(service: &str, account: &str, secret: &str) -> Result<()> {
     check(service, account)?;
     check_secret(secret).map_err(Error::new)?;
+    // Updating an item in place (`-U`) asks the Keychain for a change of its access list and
+    // waits for a person on a runner with nobody there; forgetting it and saving it again does not.
+    forget_new(service, account)?;
     let out = run(&["-i"], Some(&add_line(service, account, secret)))?;
     // `security -i` can exit 0 after an error, so what was saved is read back.
     match read_new(service, account) {

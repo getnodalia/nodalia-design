@@ -51,7 +51,7 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
 /// The one line `security -i` is given to save a secret. The secret is its hex spelling.
 pub(crate) fn add_line(service: &str, account: &str, secret: &str) -> String {
     format!(
-        "add-generic-password -U -A -s \"{}\" -a \"{account}\" -X {}\n",
+        "add-generic-password -A -s \"{}\" -a \"{account}\" -X {}\n",
         item_service(service),
         hex(secret.as_bytes())
     )
