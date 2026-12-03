@@ -162,10 +162,12 @@ fn an_app_accent_changes_the_accent_and_nothing_else() {
 }
 
 #[test]
-fn scroll_areas_stop_at_their_ends() {
+fn scroll_areas_keep_a_small_bounce() {
+    // The bounce itself is small because the apps build on Nodalia's egui (getnodalia/foundation); the
+    // style must not switch it off.
     let style = for_egui::style(&Appearance::default());
     assert!(
-        !style.spacing.scroll.kinetic.rubber_band,
-        "lists and side bars must not stretch past their ends"
+        style.spacing.scroll.kinetic.rubber_band,
+        "lists and side bars keep the small bounce at their ends"
     );
 }
