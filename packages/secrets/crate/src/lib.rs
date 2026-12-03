@@ -8,26 +8,32 @@
 //! identity*. Nodalia's macOS builds are signed ad hoc (there is no paid Developer ID), and an
 //! ad hoc identity is the hash of that exact build, so every update is a different app to the
 //! Keychain: after each update macOS asks "Código wants to use confidential information stored
-//! in your keychain" and wants the password.
+//! in your keychain" and wants the password. The Keychain also pins each item to the code hash
+//! of its creator (the partition ID) whatever the access list says, and that cannot be changed
+//! afterwards without the password either. A macOS runner showed both.
 //!
 //! # What this crate does instead
 //!
-//! The item is created with an access list that has no application restriction (a `SecAccess`
-//! made with no trusted-application list), so a new build reads it silently. What that costs is
-//! stated plainly: any program running as the same person, while the login Keychain is
-//! unlocked, can read the item without a prompt. That is the protection a `0600` file has. What
-//! is kept is the encryption at rest by the login Keychain (an offline copy of the disk reveals
-//! nothing) and that the secret is never written to a file, a log or an error.
+//! The item is made and read by Apple's own `/usr/bin/security`, whose identity never changes.
+//! It is saved with `-A` (no application restriction) and so carries the `apple-tool:`
+//! partition, which `security` itself satisfies, so a new build of an app reads it by asking
+//! `security`, silently. The secret travels to `security` on its standard input, never in an
+//! argument list. What this costs is stated plainly: any program running as the same person,
+//! while the login Keychain is unlocked, can read the item without a prompt. That is the
+//! protection a `0600` file has. What is kept is the encryption at rest by the login Keychain
+//! (an offline copy of the disk reveals nothing) and that the secret is never written to a file,
+//! a log or an error.
 //!
-//! Items made by older builds (default access list) are migrated the first time they are read:
-//! the person is asked once more, the item is rewritten with the open access list and marked,
-//! and the question never comes back. The mark is the item's comment, which the Keychain gives
-//! out without authorization, so an already migrated item is never touched twice.
+//! Items made by older builds through `keyring` are migrated the first time they are read: the
+//! person is asked once more, the secret moves to the new item (stored under the service name
+//! plus `.secrets`, so the two never meet) and the old one is deleted if the Keychain lets us.
 //!
 //! Other systems are not handled here: Linux (Secret Service) and Windows (Credential Manager)
 //! have no per-build identity and the apps keep using `keyring` there.
 //!
 //! Every call can block (a locked Keychain, a prompt): call it from a worker thread.
+
+#![forbid(unsafe_code)]
 
 use std::fmt;
 
@@ -70,6 +76,9 @@ impl fmt::Display for Error {
 impl std::error::Error for Error {}
 
 pub type Result<T> = std::result::Result<T, Error>;
+
+#[cfg(any(target_os = "macos", test))]
+mod text;
 
 #[cfg(target_os = "macos")]
 mod macos;
