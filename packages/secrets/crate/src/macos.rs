@@ -4,6 +4,7 @@
 
 use std::io::Write;
 use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 use security_framework::passwords as legacy;
 
@@ -13,6 +14,10 @@ use crate::{Error, Result};
 const SECURITY: &str = "/usr/bin/security";
 /// `errSecItemNotFound` as `security` exits with it.
 const NOT_FOUND: i32 = 44;
+/// `security` never needs a person for what this crate asks it to do. If it waits this long
+/// something is wrong (a locked Keychain with nobody to unlock it), and an error is better
+/// than a frozen window.
+const TIMEOUT: Duration = Duration::from_secs(30);
 /// `errSecItemNotFound` as the Security framework reports it.
 const LEGACY_NOT_FOUND: i32 = -25300;
 
@@ -37,6 +42,23 @@ fn run(args: &[&str], stdin: Option<&str>) -> Result<Out> {
     if let (Some(text), Some(mut pipe)) = (stdin, child.stdin.take()) {
         pipe.write_all(text.as_bytes())
             .map_err(|e| Error::new(format!("could not talk to the Keychain helper: {e}")))?;
+    }
+    let started = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) if started.elapsed() < TIMEOUT => {
+                std::thread::sleep(Duration::from_millis(20))
+            }
+            Ok(None) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(Error::new(
+                    "the Keychain helper did not answer (is the login Keychain locked?)",
+                ));
+            }
+            Err(e) => return Err(Error::new(format!("the Keychain helper failed: {e}"))),
+        }
     }
     let out = child
         .wait_with_output()
