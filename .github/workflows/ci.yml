@@ -80,6 +80,35 @@ jobs:
       - name: Release-mode helper ignores the test hooks
         run: cargo test --release --lib -- helper --skip end_to_end
 
+  open-crate:
+    # The files that reach an app from the file manager (command line, macOS Apple events,
+    # hand-over to the running app). The hand-over runs for real on Linux and Windows. macOS is
+    # type-checked and linted from Linux, because the org's macOS slots are kept for releases.
+    name: Rust crate nodalia-open (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: packages/open/crate
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Format
+        if: runner.os == 'Linux'
+        run: cargo fmt --check
+      - name: Lints
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Lints for macOS (Apple-event handler), without running it
+        if: runner.os == 'Linux'
+        run: |
+          rustup target add aarch64-apple-darwin
+          cargo clippy --target aarch64-apple-darwin --all-targets -- -D warnings
+      - name: Tests, including the hand-over between two launches
+        run: cargo test
+
   global-menu-crate:
     # The global-menu exporter every Linux egui app shares. The bus test starts a private
     # dbus-daemon and a stand-in Nodalix registrar, so no desktop session is needed.

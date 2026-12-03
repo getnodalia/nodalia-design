@@ -1,0 +1,34 @@
+[package]
+name = "nodalia-open"
+version = "0.1.0-alpha.1"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+description = "Files that reach a Nodalia app from the file manager: command-line paths, macOS open-documents Apple events and, on Linux and Windows, hand-over to the app already running."
+repository = "https://github.com/getnodalia/nodalia-design"
+publish = false
+
+[dependencies]
+serde_json = "1"
+
+# Objective-C interop for the open-documents Apple event; only macOS builds see it.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.4"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSWindow"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSObject", "NSString", "NSURL", "NSNotification", "NSAppleEventDescriptor", "NSAppleEventManager"] }
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+
+# Standalone on purpose, like nodalia-update and nodalia-global-menu: apps take this crate as a git
+# dependency into their own workspace. It has no toolkit in it, so egui, GTK and plain Rust apps
+# all use it; the app passes a closure that wakes its event loop.
+[workspace]
