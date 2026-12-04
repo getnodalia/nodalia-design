@@ -144,6 +144,28 @@ jobs:
       - name: Tests
         run: cargo test
 
+  bidi-crate:
+    # Right-to-left interface text for every egui app (Arabic, Hebrew). Plain string work, so it
+    # is also checked for the browser target.
+    name: Rust crate nodalia-bidi
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/bidi/crate
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Format
+        run: cargo fmt --check
+      - name: Lints
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test
+      - name: Builds for the browser
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo check --target wasm32-unknown-unknown
+
   assistant-crate:
     # The AI assistant of the office apps (Letra, Celdas, Lámina). Tests talk to a local mock
     # server: no key, no network, no billed request.

@@ -1,0 +1,26 @@
+[package]
+name = "nodalia-bidi"
+version = "0.1.0-alpha.1"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+description = "Right-to-left interface text for Nodalia apps: the Unicode Bidirectional Algorithm puts Arabic and Hebrew strings in the display order egui needs."
+repository = "https://github.com/getnodalia/nodalia-design"
+publish = false
+
+[dependencies]
+# UAX #9 (MIT OR Apache-2.0). No I/O and no filesystem, so it builds for wasm32 as well.
+unicode-bidi = "0.3"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+
+# Standalone on purpose, like nodalia-typography: apps take this crate as a git dependency into
+# their own workspace. It has no toolkit in it, so it works with whichever egui version the app
+# is on, and it is plain string work that also builds for the browser.
+[workspace]
