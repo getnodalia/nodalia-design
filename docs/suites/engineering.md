@@ -232,7 +232,7 @@ propio que sustituye a los iconos de Torno bajo licencia de marca se añade ahí
 formas de onda y Bode, Ábaco figuras 2D, Nexo métricas). Un panel con trazas sobre un eje: valores
 con prefijo SI y unidad (`1,59 kHz`), eje logarítmico, zoom con la rueda sobre el puntero,
 desplazamiento arrastrando, doble clic para ajustar, cursor que lee todas las trazas y leyenda.
-Los colores de traza son ranuras de una secuencia fija apta para daltonismo (Okabe–Ito; el amarillo se oscurece sobre fondo claro):
+Los colores de traza son ranuras de una secuencia fija apta para daltonismo (Okabe–Ito; el amarillo se oscurece sobre fondo claro),
 una señal conserva su color aunque se oculten otras. Sin degradados ni brillo, y
 decimación que conserva los picos. Las cifras (marcas, prefijos, decimación) son funciones puras
 con pruebas; las apps solo traducen títulos y unidades.
