@@ -21,7 +21,11 @@
 //! # }
 //! ```
 
+pub mod chart;
+pub mod density;
 pub mod menu;
+pub mod semantic;
+pub mod workspace;
 
 use std::sync::Arc;
 
