@@ -226,6 +226,32 @@ apps (extruir, revolución, malla, sección, cota…). Estilo regular con piezas
 iconos de interfaz (casa, guardar, menú) en el estilo grueso de NDL. El conjunto volumétrico
 propio que sustituye a los iconos de Torno bajo licencia de marca se añade ahí.
 
+## Gráficos científicos
+
+`engineering::chart` es el único gráfico de la suite (Vortia residuos y campos 1D, Circuito
+formas de onda y Bode, Ábaco figuras 2D, Nexo métricas). Un panel con trazas sobre un eje: valores
+con prefijo SI y unidad (`1,59 kHz`), eje logarítmico, zoom con la rueda sobre el puntero,
+desplazamiento arrastrando, doble clic para ajustar, cursor que lee todas las trazas y leyenda.
+Los colores de traza son ranuras de una secuencia fija (azul, rojo, verde, acento, ámbar,
+enlace, gris): una señal conserva su color aunque se oculten otras. Sin degradados ni brillo, y
+decimación que conserva los picos. Las cifras (marcas, prefijos, decimación) son funciones puras
+con pruebas; las apps solo traducen títulos y unidades.
+
+## Significado del color
+
+`engineering::semantic::Meaning` fija qué es cada color en toda la suite: selección y
+preselección (acento), geometría, construcción, simulación, y para resultados: **verificado**,
+**experimental**, **incompleto**, **no convergido**, además de aviso y error. El acento
+identifica la app y se usa poco; estos identifican la cosa. Cada estado de juicio lleva un glifo
+(`✓ β … ✕ !`) para no depender solo del color.
+
+## Densidad y espacios de trabajo
+
+`engineering::density::Density` (compacta, estándar, cómoda) es un ajuste único de Preferencias >
+Apariencia. `engineering::workspace` guarda por actividad qué paneles están abiertos y su tamaño y
+si el ribbon está plegado, con «Guardar como…» y «Restablecer»; el formato es texto versionado y
+tolerante (un archivo roto da los valores por defecto, nunca un error).
+
 ## Estado
 
 | Pieza | En `engineering` | Torno | Vortia | Forja |
