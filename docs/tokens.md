@@ -54,6 +54,7 @@ Un acento solo cambia `color.accent.*`, `color.selection.bg`, `color.border.focu
 | | | | `orbe` | `#DDA10A` |
 | | | | `circuito` | `#C06A4F` |
 | | | | `abaco` | `#A23B72` |
+| | | | `nexo` | `#6C8F2A` |
 
 Cómo se activa: `<html data-accent="vortia">` en web, `Accent::Vortia` en Rust, el grupo `accent` de `nodalia-qt.json` en Qt Widgets. GTK y Qt Quick no tienen acentos todavía.
 

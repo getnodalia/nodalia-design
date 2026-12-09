@@ -319,10 +319,11 @@ pub enum Accent {
     Orbe,
     Circuito,
     Abaco,
+    Nexo,
 }
 
 impl Accent {
-    pub const ALL: [Accent; 26] = [Accent::Nodalia, Accent::Nodalix, Accent::Vortia, Accent::Brujula, Accent::Vinilo, Accent::Buzon, Accent::Letra, Accent::Celdas, Accent::Lamina, Accent::Papel, Accent::Pliego, Accent::Pluma, Accent::Lienzo, Accent::Luz, Accent::Toma, Accent::Pulso, Accent::Forja, Accent::Torno, Accent::Trama, Accent::Agora, Accent::Anima, Accent::Hito, Accent::Codigo, Accent::Orbe, Accent::Circuito, Accent::Abaco];
+    pub const ALL: [Accent; 27] = [Accent::Nodalia, Accent::Nodalix, Accent::Vortia, Accent::Brujula, Accent::Vinilo, Accent::Buzon, Accent::Letra, Accent::Celdas, Accent::Lamina, Accent::Papel, Accent::Pliego, Accent::Pluma, Accent::Lienzo, Accent::Luz, Accent::Toma, Accent::Pulso, Accent::Forja, Accent::Torno, Accent::Trama, Accent::Agora, Accent::Anima, Accent::Hito, Accent::Codigo, Accent::Orbe, Accent::Circuito, Accent::Abaco, Accent::Nexo];
 
     /// The name used by the other NDL adapters (`data-accent` on the web).
     pub const fn name(self) -> &'static str {
@@ -353,6 +354,7 @@ impl Accent {
             Accent::Orbe => "orbe",
             Accent::Circuito => "circuito",
             Accent::Abaco => "abaco",
+            Accent::Nexo => "nexo",
         }
     }
 }
@@ -1279,44 +1281,44 @@ impl Mode {
                 p.selection_bg = Rgba::new(98, 69, 3, 255);
             }
             (Accent::Circuito, Mode::Light) => {
-                p.text_link = Rgba::new(140, 64, 40, 255);
-                p.border_focus = Rgba::new(168, 84, 58, 255);
-                p.accent_default = Rgba::new(168, 84, 58, 255);
-                p.accent_hover = Rgba::new(140, 64, 40, 255);
-                p.accent_pressed = Rgba::new(112, 50, 31, 255);
-                p.accent_subtle = Rgba::new(251, 238, 232, 255);
-                p.accent_text = Rgba::new(140, 64, 40, 255);
-                p.selection_bg = Rgba::new(251, 238, 232, 255);
+                p.text_link = Rgba::new(139, 75, 55, 255);
+                p.border_focus = Rgba::new(175, 96, 71, 255);
+                p.accent_default = Rgba::new(175, 96, 71, 255);
+                p.accent_hover = Rgba::new(139, 75, 55, 255);
+                p.accent_pressed = Rgba::new(113, 60, 44, 255);
+                p.accent_subtle = Rgba::new(245, 239, 237, 255);
+                p.accent_text = Rgba::new(139, 75, 55, 255);
+                p.selection_bg = Rgba::new(245, 239, 237, 255);
             }
             (Accent::Circuito, Mode::Dark) => {
-                p.text_link = Rgba::new(222, 128, 98, 255);
-                p.border_focus = Rgba::new(222, 128, 98, 255);
-                p.accent_default = Rgba::new(222, 128, 98, 255);
-                p.accent_hover = Rgba::new(240, 158, 132, 255);
-                p.accent_pressed = Rgba::new(200, 106, 78, 255);
-                p.accent_subtle = Rgba::new(62, 32, 22, 255);
-                p.accent_text = Rgba::new(222, 128, 98, 255);
-                p.selection_bg = Rgba::new(62, 32, 22, 255);
+                p.text_link = Rgba::new(225, 166, 147, 255);
+                p.border_focus = Rgba::new(225, 166, 147, 255);
+                p.accent_default = Rgba::new(225, 166, 147, 255);
+                p.accent_hover = Rgba::new(226, 195, 185, 255);
+                p.accent_pressed = Rgba::new(219, 140, 116, 255);
+                p.accent_subtle = Rgba::new(79, 42, 31, 255);
+                p.accent_text = Rgba::new(225, 166, 147, 255);
+                p.selection_bg = Rgba::new(79, 42, 31, 255);
             }
             (Accent::Circuito, Mode::LightHc) => {
-                p.text_link = Rgba::new(112, 50, 31, 255);
-                p.border_focus = Rgba::new(112, 50, 31, 255);
-                p.accent_default = Rgba::new(112, 50, 31, 255);
-                p.accent_hover = Rgba::new(62, 32, 22, 255);
-                p.accent_pressed = Rgba::new(60, 26, 16, 255);
-                p.accent_subtle = Rgba::new(251, 238, 232, 255);
-                p.accent_text = Rgba::new(112, 50, 31, 255);
-                p.selection_bg = Rgba::new(251, 238, 232, 255);
+                p.text_link = Rgba::new(113, 60, 44, 255);
+                p.border_focus = Rgba::new(113, 60, 44, 255);
+                p.accent_default = Rgba::new(113, 60, 44, 255);
+                p.accent_hover = Rgba::new(79, 42, 31, 255);
+                p.accent_pressed = Rgba::new(60, 30, 21, 255);
+                p.accent_subtle = Rgba::new(245, 239, 237, 255);
+                p.accent_text = Rgba::new(113, 60, 44, 255);
+                p.selection_bg = Rgba::new(245, 239, 237, 255);
             }
             (Accent::Circuito, Mode::DarkHc) => {
-                p.text_link = Rgba::new(244, 172, 148, 255);
-                p.border_focus = Rgba::new(244, 172, 148, 255);
-                p.accent_default = Rgba::new(244, 172, 148, 255);
-                p.accent_hover = Rgba::new(251, 238, 232, 255);
-                p.accent_pressed = Rgba::new(222, 128, 98, 255);
-                p.accent_subtle = Rgba::new(62, 32, 22, 255);
-                p.accent_text = Rgba::new(244, 172, 148, 255);
-                p.selection_bg = Rgba::new(112, 50, 31, 255);
+                p.text_link = Rgba::new(226, 195, 185, 255);
+                p.border_focus = Rgba::new(226, 195, 185, 255);
+                p.accent_default = Rgba::new(226, 195, 185, 255);
+                p.accent_hover = Rgba::new(245, 239, 237, 255);
+                p.accent_pressed = Rgba::new(225, 166, 147, 255);
+                p.accent_subtle = Rgba::new(79, 42, 31, 255);
+                p.accent_text = Rgba::new(226, 195, 185, 255);
+                p.selection_bg = Rgba::new(113, 60, 44, 255);
             }
             (Accent::Abaco, Mode::Light) => {
                 p.text_link = Rgba::new(155, 56, 109, 255);
@@ -1357,6 +1359,46 @@ impl Mode {
                 p.accent_subtle = Rgba::new(88, 32, 61, 255);
                 p.accent_text = Rgba::new(231, 191, 208, 255);
                 p.selection_bg = Rgba::new(125, 45, 88, 255);
+            }
+            (Accent::Nexo, Mode::Light) => {
+                p.text_link = Rgba::new(75, 101, 28, 255);
+                p.border_focus = Rgba::new(96, 127, 36, 255);
+                p.accent_default = Rgba::new(96, 127, 36, 255);
+                p.accent_hover = Rgba::new(75, 101, 28, 255);
+                p.accent_pressed = Rgba::new(60, 81, 21, 255);
+                p.accent_subtle = Rgba::new(229, 247, 207, 255);
+                p.accent_text = Rgba::new(75, 101, 28, 255);
+                p.selection_bg = Rgba::new(229, 247, 207, 255);
+            }
+            (Accent::Nexo, Mode::Dark) => {
+                p.text_link = Rgba::new(149, 194, 69, 255);
+                p.border_focus = Rgba::new(149, 194, 69, 255);
+                p.accent_default = Rgba::new(149, 194, 69, 255);
+                p.accent_hover = Rgba::new(175, 214, 116, 255);
+                p.accent_pressed = Rgba::new(132, 173, 57, 255);
+                p.accent_subtle = Rgba::new(42, 56, 15, 255);
+                p.accent_text = Rgba::new(149, 194, 69, 255);
+                p.selection_bg = Rgba::new(42, 56, 15, 255);
+            }
+            (Accent::Nexo, Mode::LightHc) => {
+                p.text_link = Rgba::new(60, 81, 21, 255);
+                p.border_focus = Rgba::new(60, 81, 21, 255);
+                p.accent_default = Rgba::new(60, 81, 21, 255);
+                p.accent_hover = Rgba::new(42, 56, 15, 255);
+                p.accent_pressed = Rgba::new(30, 42, 10, 255);
+                p.accent_subtle = Rgba::new(229, 247, 207, 255);
+                p.accent_text = Rgba::new(60, 81, 21, 255);
+                p.selection_bg = Rgba::new(229, 247, 207, 255);
+            }
+            (Accent::Nexo, Mode::DarkHc) => {
+                p.text_link = Rgba::new(175, 214, 116, 255);
+                p.border_focus = Rgba::new(175, 214, 116, 255);
+                p.accent_default = Rgba::new(175, 214, 116, 255);
+                p.accent_hover = Rgba::new(229, 247, 207, 255);
+                p.accent_pressed = Rgba::new(149, 194, 69, 255);
+                p.accent_subtle = Rgba::new(42, 56, 15, 255);
+                p.accent_text = Rgba::new(175, 214, 116, 255);
+                p.selection_bg = Rgba::new(60, 81, 21, 255);
             }
         }
         p
