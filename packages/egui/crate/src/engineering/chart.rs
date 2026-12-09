@@ -4,8 +4,8 @@
 //!
 //! One panel of traces over a shared axis, engineering units on the ticks (`1.59 kHz`,
 //! `100 µs`), a logarithmic axis when asked, zoom and pan, and a crosshair that reads the value
-//! of every trace under the pointer. Trace colours are slots into one fixed sequence taken from
-//! the palette, so a signal keeps its colour whatever else is shown. No gradients, no glow.
+//! of every trace under the pointer. Trace colours are slots into one fixed colour-blind-safe
+//! sequence (Okabe–Ito), so a signal keeps its colour whatever else is shown. No gradients, no glow.
 //!
 //! The numbers (ticks, prefixes, decimation) are plain functions and are tested without a window.
 //! Drawing only needs a [`Look`].
@@ -287,20 +287,34 @@ impl Chart {
     }
 }
 
-/// The colour of the trace in `slot`. The sequence is fixed (blue, red, green, accent, amber,
-/// link, grey) and every member keeps contrast against the panel in both modes.
+/// The Okabe–Ito palette (Okabe and Ito, 2008), designed to stay distinguishable for the common
+/// kinds of colour blindness. Index 3 is the yellow, which is too pale on a light panel.
+const SERIES: [(u8, u8, u8); 8] = [
+    (0, 114, 178),
+    (230, 159, 0),
+    (0, 158, 115),
+    (240, 228, 66),
+    (213, 94, 0),
+    (86, 180, 233),
+    (204, 121, 167),
+    (153, 153, 153),
+];
+
+/// The colour of the trace in `slot`. The sequence is fixed (Okabe–Ito), so a signal keeps its
+/// colour whatever else is shown; on a light panel the yellow is darkened to keep contrast.
 pub fn series_color(look: &Look, slot: usize) -> Color32 {
-    let p = &look.palette;
-    let all = [
-        p.status_info_fg,
-        p.status_danger_fg,
-        p.status_success_fg,
-        p.accent_default,
-        p.status_warning_fg,
-        p.text_link,
-        p.text_secondary,
-    ];
-    color(all[slot % all.len()])
+    let (r, g, b) = SERIES
+        .get(slot % SERIES.len())
+        .copied()
+        .unwrap_or((153, 153, 153));
+    let c = Color32::from_rgb(r, g, b);
+    let panel = color(look.palette.surface_panel);
+    let light = u16::from(panel.r()) + u16::from(panel.g()) + u16::from(panel.b()) > 384;
+    if light && slot % SERIES.len() == 3 {
+        Color32::from_rgb(176, 150, 0)
+    } else {
+        c
+    }
 }
 
 /// Zoom and pan state: the app keeps one per chart. `None` fits the data.
@@ -782,5 +796,26 @@ mod tests {
         });
         out.textures_delta.clear();
         assert!(view.is_fit());
+    }
+}
+
+#[cfg(test)]
+mod colour_tests {
+    use super::*;
+    use crate::{Accent, Mode};
+
+    #[test]
+    fn slots_keep_their_colour_and_wrap() {
+        let look = Look::new(Mode::Dark.palette_with(Accent::Torno));
+        assert_eq!(series_color(&look, 1), series_color(&look, 9));
+        let all: std::collections::HashSet<_> = (0..8).map(|i| series_color(&look, i)).collect();
+        assert_eq!(all.len(), 8);
+    }
+
+    #[test]
+    fn the_yellow_is_darker_on_a_light_panel() {
+        let dark = Look::new(Mode::Dark.palette_with(Accent::Torno));
+        let light = Look::new(Mode::Light.palette_with(Accent::Torno));
+        assert_ne!(series_color(&dark, 3), series_color(&light, 3));
     }
 }
