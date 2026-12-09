@@ -1,0 +1,329 @@
+// SPDX-License-Identifier: MIT
+//! Preferences for the engineering apps: a sidebar of grouped pages with a search that looks
+//! through every setting, and a content column of sections and rows. One component, so Forja,
+//! Torno, Vortia, Ábaco, Circuito and Nexo have the same Preferences.
+//!
+//! The rows are flat: the label and its hint on the left, the control on the right, separated by
+//! a hairline. Nothing is outlined; a control that needs a surface gets the field fill.
+//!
+//! ```no_run
+//! # fn draw(ui: &mut egui::Ui, look: &nodalia_theme::engineering::Look) {
+//! use nodalia_theme::engineering::preferences::{self as prefs, Page, State};
+//! let pages = [Page::new("look", "Appearance", "Interface"), Page::new("units", "Units", "Drawing")];
+//! let mut state = State::default();
+//! prefs::show(ui, look, &pages, &mut state, |ui, cx, page| {
+//!     if page == "look" {
+//!         cx.section(ui, "Theme", |ui| {
+//!             cx.row(ui, "Interface theme", "Dark, light or the system's", |ui| ui.label("Dark"));
+//!         });
+//!     }
+//! });
+//! # }
+//! ```
+
+use std::cell::{Cell, RefCell};
+
+use egui::{vec2, Color32, CornerRadius, RichText, Sense, Ui};
+
+use super::{body, caption, layout, panel_title, Look};
+use crate::for_egui::color;
+
+/// One page of the sidebar. `group` is the caption it sits under; pages with the same group are
+/// listed together, in the order given.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Page<'a> {
+    pub id: &'a str,
+    pub label: &'a str,
+    pub group: &'a str,
+}
+
+impl<'a> Page<'a> {
+    pub fn new(id: &'a str, label: &'a str, group: &'a str) -> Self {
+        Page { id, label, group }
+    }
+}
+
+/// What the window remembers while it is open.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct State {
+    /// The id of the selected page; empty means the first.
+    pub page: String,
+    pub query: String,
+}
+
+/// Width of the sidebar.
+pub const SIDEBAR_WIDTH: f32 = 220.0;
+/// Height of a row of the sidebar.
+pub const NAV_ROW: f32 = 30.0;
+/// Height of a setting row.
+pub const ROW: f32 = 44.0;
+
+/// Whether a setting with this label and hint answers the (already lower-cased) query.
+pub fn matches(query: &str, label: &str, hint: &str) -> bool {
+    let q = query.trim().to_lowercase();
+    q.is_empty() || label.to_lowercase().contains(&q) || hint.to_lowercase().contains(&q)
+}
+
+/// What a page draws with: the colours, the search words and the headings still waiting for
+/// their first row.
+pub struct Cx<'a> {
+    look: &'a Look,
+    query: String,
+    pending: RefCell<Option<String>>,
+    drawn: Cell<usize>,
+}
+
+impl Cx<'_> {
+    /// The colours, for a page that draws something of its own.
+    pub fn look(&self) -> &Look {
+        self.look
+    }
+
+    /// How many rows are on screen so far.
+    pub fn drawn(&self) -> usize {
+        self.drawn.get()
+    }
+
+    /// A titled group of rows. The title is drawn only if one of its rows is.
+    pub fn section(&self, ui: &mut Ui, title: &str, rows: impl FnOnce(&mut Ui)) {
+        *self.pending.borrow_mut() = Some(title.to_owned());
+        rows(ui);
+        self.pending.borrow_mut().take();
+    }
+
+    /// One setting: `label` and `hint` on the left, `control` on the right. Skipped, and
+    /// `None` returned, when a search is running and neither text contains it.
+    pub fn row<R>(
+        &self,
+        ui: &mut Ui,
+        label: &str,
+        hint: &str,
+        control: impl FnOnce(&mut Ui) -> R,
+    ) -> Option<R> {
+        if !matches(&self.query, label, hint) {
+            return None;
+        }
+        let p = &self.look.palette;
+        if let Some(title) = self.pending.borrow_mut().take() {
+            ui.add_space(14.0);
+            ui.label(
+                RichText::new(title.to_uppercase())
+                    .font(caption())
+                    .color(color(p.text_tertiary)),
+            );
+            ui.add_space(4.0);
+        }
+        self.drawn.set(self.drawn.get() + 1);
+        let width = ui.available_width();
+        let out = ui
+            .allocate_ui_with_layout(
+                vec2(width, ROW),
+                egui::Layout::left_to_right(egui::Align::Center),
+                |ui| {
+                    ui.vertical(|ui| {
+                        ui.add_space(if hint.is_empty() { 0.0 } else { 4.0 });
+                        ui.label(
+                            RichText::new(label)
+                                .font(body())
+                                .color(color(p.text_primary)),
+                        );
+                        if !hint.is_empty() {
+                            ui.label(
+                                RichText::new(hint)
+                                    .font(caption())
+                                    .color(color(p.text_secondary)),
+                            );
+                        }
+                    });
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), control)
+                        .inner
+                },
+            )
+            .inner;
+        let y = ui.cursor().top();
+        ui.painter().hline(
+            ui.min_rect().x_range(),
+            y,
+            egui::Stroke::new(1.0, color(p.border_subtle)),
+        );
+        Some(out)
+    }
+}
+
+fn nav_row(ui: &mut Ui, look: &Look, text: &str, selected: bool) -> egui::Response {
+    let p = &look.palette;
+    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), NAV_ROW), Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, selected, text));
+    let fill = if selected {
+        color(p.control_bg_hover)
+    } else if resp.hovered() {
+        color(p.control_bg_hover).gamma_multiply(0.5)
+    } else {
+        Color32::TRANSPARENT
+    };
+    ui.painter()
+        .rect_filled(rect, CornerRadius::same(layout::ROW_RADIUS as u8), fill);
+    let ink = if selected || resp.hovered() {
+        color(p.text_primary)
+    } else {
+        color(p.text_secondary)
+    };
+    ui.painter().text(
+        rect.left_center() + vec2(10.0, 0.0),
+        egui::Align2::LEFT_CENTER,
+        text,
+        body(),
+        ink,
+    );
+    resp
+}
+
+/// Draw the Preferences: the sidebar on the left, the selected page (or, while searching, every
+/// page's matching rows) on the right. `page` is called with the id of each page to draw.
+pub fn show(
+    ui: &mut Ui,
+    look: &Look,
+    pages: &[Page],
+    state: &mut State,
+    mut page: impl FnMut(&mut Ui, &Cx, &str),
+) {
+    let p = &look.palette;
+    if !pages.iter().any(|x| x.id == state.page) {
+        state.page = pages.first().map(|x| x.id.to_owned()).unwrap_or_default();
+    }
+    let height = ui.available_height().max(240.0);
+    ui.horizontal_top(|ui| {
+        ui.allocate_ui_with_layout(
+            vec2(SIDEBAR_WIDTH, height),
+            egui::Layout::top_down(egui::Align::Min),
+            |ui| {
+                ui.add(
+                    egui::TextEdit::singleline(&mut state.query)
+                        .hint_text("Search settings")
+                        .desired_width(SIDEBAR_WIDTH - 8.0),
+                );
+                ui.add_space(8.0);
+                let searching = !state.query.trim().is_empty();
+                let mut group = "";
+                for x in pages {
+                    if x.group != group {
+                        group = x.group;
+                        ui.add_space(8.0);
+                        ui.label(
+                            RichText::new(group.to_uppercase())
+                                .font(caption())
+                                .color(color(p.text_tertiary)),
+                        );
+                        ui.add_space(2.0);
+                    }
+                    let selected = !searching && state.page == x.id;
+                    if nav_row(ui, look, x.label, selected).clicked() {
+                        state.page = x.id.to_owned();
+                        state.query.clear();
+                    }
+                }
+            },
+        );
+        ui.add_space(12.0);
+        ui.allocate_ui_with_layout(
+            vec2(ui.available_width(), height),
+            egui::Layout::top_down(egui::Align::Min),
+            |ui| {
+                let query = state.query.trim().to_lowercase();
+                let cx = Cx {
+                    look,
+                    query: query.clone(),
+                    pending: RefCell::new(None),
+                    drawn: Cell::new(0),
+                };
+                egui::ScrollArea::vertical()
+                    .id_salt("ndl_eng_preferences")
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        if query.is_empty() {
+                            let title = pages
+                                .iter()
+                                .find(|x| x.id == state.page)
+                                .map_or("", |x| x.label);
+                            ui.label(
+                                RichText::new(title)
+                                    .font(panel_title())
+                                    .color(color(p.text_primary)),
+                            );
+                            page(ui, &cx, &state.page);
+                        } else {
+                            for x in pages {
+                                page(ui, &cx, x.id);
+                            }
+                            if cx.drawn() == 0 {
+                                ui.add_space(24.0);
+                                ui.label(
+                                    RichText::new("No setting matches")
+                                        .font(body())
+                                        .color(color(p.text_secondary)),
+                                );
+                            }
+                        }
+                    });
+            },
+        );
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn search_looks_at_label_and_hint_without_case() {
+        assert!(matches("", "Theme", ""));
+        assert!(matches("THEME", "Interface theme", ""));
+        assert!(matches("night", "Theme", "Follows the night schedule"));
+        assert!(!matches("grid", "Theme", "Dark or light"));
+    }
+
+    fn run(state: &mut State) -> usize {
+        let ctx = egui::Context::default();
+        let look = Look::new(crate::Mode::Light.palette_with(crate::Accent::Torno));
+        let pages = [
+            Page::new("a", "Appearance", "Interface"),
+            Page::new("b", "Units", "Drawing"),
+        ];
+        let mut drawn = 0;
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            show(ui, &look, &pages, state, |ui, cx, id| {
+                cx.section(ui, "Group", |ui| {
+                    if id == "a" {
+                        cx.row(ui, "Theme", "Dark or light", |ui| ui.label("Dark"));
+                    } else {
+                        cx.row(ui, "Length unit", "", |ui| ui.label("mm"));
+                    }
+                });
+                drawn = cx.drawn();
+            });
+        });
+        out.textures_delta.clear();
+        drawn
+    }
+
+    #[test]
+    fn draws_a_page_and_searches_across_pages() {
+        let mut state = State::default();
+        assert_eq!(run(&mut state), 1);
+        assert_eq!(state.page, "a");
+        state.query = "unit".into();
+        assert_eq!(run(&mut state), 1);
+        state.query = "zzz".into();
+        assert_eq!(run(&mut state), 0);
+    }
+
+    #[test]
+    fn an_unknown_page_falls_back_to_the_first() {
+        let mut state = State {
+            page: "gone".into(),
+            query: String::new(),
+        };
+        run(&mut state);
+        assert_eq!(state.page, "a");
+    }
+}

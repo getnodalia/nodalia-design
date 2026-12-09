@@ -24,6 +24,7 @@
 pub mod chart;
 pub mod density;
 pub mod menu;
+pub mod preferences;
 pub mod semantic;
 pub mod workspace;
 
