@@ -255,25 +255,35 @@ pub struct Chart {
     pub series: Vec<Series>,
     /// Shown when there is no series (for example "Run the analysis to see the result").
     pub empty: String,
+    /// The range that fits, when the app knows better than the data (padded ranges, a fixed
+    /// 0 to 1 scale). Zoom and pan still work from it.
+    pub x_range: Option<(f64, f64)>,
+    pub y_range: Option<(f64, f64)>,
+    /// Leave the x tick labels off (charts stacked over one shared axis label only the last).
+    pub hide_x_labels: bool,
 }
 
 impl Chart {
     fn data_x(&self) -> Option<(f64, f64)> {
-        padded_range(
-            self.series
-                .iter()
-                .flat_map(|s| s.points.iter().map(|p| p.0)),
-            0.0,
-        )
+        self.x_range.or_else(|| {
+            padded_range(
+                self.series
+                    .iter()
+                    .flat_map(|s| s.points.iter().map(|p| p.0)),
+                0.0,
+            )
+        })
     }
 
     fn data_y(&self) -> Option<(f64, f64)> {
-        padded_range(
-            self.series
-                .iter()
-                .flat_map(|s| s.points.iter().map(|p| p.1)),
-            0.06,
-        )
+        self.y_range.or_else(|| {
+            padded_range(
+                self.series
+                    .iter()
+                    .flat_map(|s| s.points.iter().map(|p| p.1)),
+                0.06,
+            )
+        })
     }
 }
 
@@ -391,7 +401,10 @@ pub fn show(ui: &mut Ui, look: &Look, chart: &Chart, view: &mut ChartView, id: I
 
     let area = Rect::from_min_max(
         pos2(bounds.left() + LEFT, bounds.top() + TOP),
-        pos2(bounds.right() - RIGHT, bounds.bottom() - BOTTOM),
+        pos2(
+            bounds.right() - RIGHT,
+            bounds.bottom() - if chart.hide_x_labels { 6.0 } else { BOTTOM },
+        ),
     );
     let painter = ui.painter().clone();
     if chart.series.is_empty() || area.width() < 40.0 || area.height() < 24.0 {
@@ -575,7 +588,7 @@ pub fn show(ui: &mut Ui, look: &Look, chart: &Chart, view: &mut ChartView, id: I
             [pos2(xx, area.top()), pos2(xx, area.bottom())],
             if major { grid } else { minor },
         );
-        if major {
+        if major && !chart.hide_x_labels {
             let text = if chart.x_unit.is_empty() {
                 axis_label(v)
             } else {
