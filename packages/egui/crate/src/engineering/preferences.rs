@@ -11,7 +11,7 @@
 //! use nodalia_theme::engineering::preferences::{self as prefs, Page, State};
 //! let pages = [Page::new("look", "Appearance", "Interface"), Page::new("units", "Units", "Drawing")];
 //! let mut state = State::default();
-//! prefs::show(ui, look, &pages, &mut state, |ui, cx, page| {
+//! prefs::show(ui, look, &pages, &mut state, &prefs::Labels::default(), |ui, cx, page| {
 //!     if page == "look" {
 //!         cx.section(ui, "Theme", |ui| {
 //!             cx.row(ui, "Interface theme", "Dark, light or the system's", |ui| ui.label("Dark"));
@@ -40,6 +40,22 @@ pub struct Page<'a> {
 impl<'a> Page<'a> {
     pub fn new(id: &'a str, label: &'a str, group: &'a str) -> Self {
         Page { id, label, group }
+    }
+}
+
+/// The words the component shows itself, so an app can translate them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Labels<'a> {
+    pub search: &'a str,
+    pub no_match: &'a str,
+}
+
+impl Default for Labels<'static> {
+    fn default() -> Self {
+        Labels {
+            search: "Search settings",
+            no_match: "No setting matches",
+        }
     }
 }
 
@@ -89,6 +105,16 @@ impl Cx<'_> {
         *self.pending.borrow_mut() = Some(title.to_owned());
         rows(ui);
         self.pending.borrow_mut().take();
+    }
+
+    /// Existing controls drawn as they are, for an app that has not moved its rows to
+    /// [`Cx::row`] yet: shown when no search is running or `keywords` (every label and hint on
+    /// the block, space separated) match it.
+    pub fn block(&self, ui: &mut Ui, keywords: &str, content: impl FnOnce(&mut Ui)) {
+        if self.query.is_empty() || keywords.to_lowercase().contains(&self.query) {
+            self.drawn.set(self.drawn.get() + 1);
+            content(ui);
+        }
     }
 
     /// One setting: `label` and `hint` on the left, `control` on the right. Skipped, and
@@ -185,6 +211,7 @@ pub fn show(
     look: &Look,
     pages: &[Page],
     state: &mut State,
+    labels: &Labels,
     mut page: impl FnMut(&mut Ui, &Cx, &str),
 ) {
     let p = &look.palette;
@@ -199,7 +226,7 @@ pub fn show(
             |ui| {
                 ui.add(
                     egui::TextEdit::singleline(&mut state.query)
-                        .hint_text("Search settings")
+                        .hint_text(labels.search)
                         .desired_width(SIDEBAR_WIDTH - 8.0),
                 );
                 ui.add_space(8.0);
@@ -258,7 +285,7 @@ pub fn show(
                             if cx.drawn() == 0 {
                                 ui.add_space(24.0);
                                 ui.label(
-                                    RichText::new("No setting matches")
+                                    RichText::new(labels.no_match)
                                         .font(body())
                                         .color(color(p.text_secondary)),
                                 );
@@ -291,16 +318,23 @@ mod tests {
         ];
         let mut drawn = 0;
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-            show(ui, &look, &pages, state, |ui, cx, id| {
-                cx.section(ui, "Group", |ui| {
-                    if id == "a" {
-                        cx.row(ui, "Theme", "Dark or light", |ui| ui.label("Dark"));
-                    } else {
-                        cx.row(ui, "Length unit", "", |ui| ui.label("mm"));
-                    }
-                });
-                drawn = cx.drawn();
-            });
+            show(
+                ui,
+                &look,
+                &pages,
+                state,
+                &Labels::default(),
+                |ui, cx, id| {
+                    cx.section(ui, "Group", |ui| {
+                        if id == "a" {
+                            cx.row(ui, "Theme", "Dark or light", |ui| ui.label("Dark"));
+                        } else {
+                            cx.row(ui, "Length unit", "", |ui| ui.label("mm"));
+                        }
+                    });
+                    drawn = cx.drawn();
+                },
+            );
         });
         out.textures_delta.clear();
         drawn
