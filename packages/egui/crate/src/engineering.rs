@@ -219,11 +219,15 @@ impl Look {
 /// cursor's field) and the separators of static content keep theirs. Call it on the visuals an
 /// engineering app installs.
 pub fn flat_controls(v: &mut egui::Visuals) {
-    for w in [
-        &mut v.widgets.inactive,
-        &mut v.widgets.hovered,
-        &mut v.widgets.open,
+    for (w, lift) in [
+        (&mut v.widgets.inactive, 0.10),
+        (&mut v.widgets.hovered, 0.18),
+        (&mut v.widgets.open, 0.18),
     ] {
+        // Without the line the surface has to carry the control: lift it toward the text colour.
+        let ink = w.fg_stroke.color;
+        w.weak_bg_fill = w.weak_bg_fill.lerp_to_gamma(ink, lift);
+        w.bg_fill = w.bg_fill.lerp_to_gamma(ink, lift);
         w.bg_stroke = egui::Stroke::NONE;
     }
 }
