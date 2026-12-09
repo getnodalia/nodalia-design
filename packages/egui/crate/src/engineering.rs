@@ -214,6 +214,20 @@ impl Look {
     }
 }
 
+/// Take the outline off resting and hovered controls (buttons, combo boxes, drop-downs), so they
+/// read as a surface rather than a boxed line. The focus ring (active controls and the text
+/// cursor's field) and the separators of static content keep theirs. Call it on the visuals an
+/// engineering app installs.
+pub fn flat_controls(v: &mut egui::Visuals) {
+    for w in [
+        &mut v.widgets.inactive,
+        &mut v.widgets.hovered,
+        &mut v.widgets.open,
+    ] {
+        w.bg_stroke = egui::Stroke::NONE;
+    }
+}
+
 /// The frame of an island: the panel surface, rounded, padded, no stroke and no shadow.
 pub fn island(look: &Look) -> Frame {
     Frame::NONE
