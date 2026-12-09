@@ -5,6 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- Acento de Nexo (`nexo`, `#6C8F2A`, verde oliva, entre el verde lima de Pulso y el ocre de Torno) para la app de gestión del ciclo de vida de la suite de ingeniería, en `accents.json`, `nodalia-theme` (`Accent::Nexo`) y la tabla de tokens; su icono será un retrato histórico por confirmar (`docs/iconography.md`).
 - `nodalia-open` (crate nuevo, `packages/open`): los archivos que llegan a una app desde el gestor de archivos. Lee las rutas de la línea de órdenes (también URL `file://`), recoge en macOS el evento Apple de «abrir documentos» sin tocar el delegado de winit y, en Linux y Windows, entrega los archivos de un lanzamiento a la app que ya corre por un puerto de `127.0.0.1` con saludo y token. Las copias de cada app (`apple_events.rs`, `open_documents.rs`, `single_instance.rs`) y el crate `fmv-macos-events` pasan a él. Especificación en `docs/integration/open.md`.
 - Iconografía de aplicación: el icono de Ágora es el retrato de Alexander Graham Bell (antes Sócrates) y se añade a la tabla de `docs/iconography.md`. `tools/app-portrait/portrait.py` hace que un polígono de `--add-mask` tome los colores del retrato original en lugar del gris que deja el modelo.
 - Iconografía de aplicación: el icono de Código es ahora el retrato de Alan Turing (antes Grace Hopper), el de Ábaco el de Carl Friedrich Gauss (antes John Napier) y el de Orbe el de John von Neumann (antes Johannes Kepler); la tabla de `docs/iconography.md` queda al día.
