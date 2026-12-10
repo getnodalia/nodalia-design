@@ -224,11 +224,15 @@ pub fn show(
             vec2(SIDEBAR_WIDTH, height),
             egui::Layout::top_down(egui::Align::Min),
             |ui| {
-                ui.add(
+                let search = ui.add(
                     egui::TextEdit::singleline(&mut state.query)
                         .hint_text(labels.search)
                         .desired_width(SIDEBAR_WIDTH - 8.0),
                 );
+                // A screen reader names the field by its purpose, not only by the hint.
+                search.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::accesskit::Role::TextInput, true, labels.search)
+                });
                 ui.add_space(8.0);
                 let searching = !state.query.trim().is_empty();
                 let mut group = "";
