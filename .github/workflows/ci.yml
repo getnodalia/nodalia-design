@@ -20,8 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
           cache: npm
@@ -45,7 +45,7 @@ jobs:
         run: npm run test:browser
       - name: Package the catalog
         run: npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: catalog
           path: apps/catalog/dist/
@@ -173,7 +173,7 @@ jobs:
     # Ubuntu's GTK is older than the 4.20 the crate needs; Fedora 43 ships it.
     container: fedora:43
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install GTK 4 and Rust
         run: dnf install -y --setopt=install_weak_deps=False gtk4-devel gcc cargo clippy rustfmt python3-gobject python3-cairo gobject-introspection xorg-x11-server-Xvfb
       - name: Format, lints and tests
