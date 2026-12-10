@@ -343,3 +343,23 @@ fn a_long_tool_answer_is_cut_and_says_so() {
     assert_eq!(render(&Value::Null), "null");
     assert_eq!(render(&json!("")), "Done.");
 }
+
+#[test]
+fn a_one_shot_question_gets_one_plain_answer_without_tools() {
+    let (base, seen) = serve(vec![say(" Hola ")]);
+    let a = assistant(&base, Approval::Ask);
+    let q = a.one_shot().unwrap();
+    assert_eq!(q.ask("Translate.", "hello").unwrap(), "Hola");
+    let body: Value = serde_json::from_str(&seen.lock().unwrap()[0]).unwrap();
+    assert!(body
+        .get("tools")
+        .is_none_or(|t| t.as_array().is_some_and(Vec::is_empty)));
+}
+
+#[test]
+fn a_one_shot_handle_needs_a_ready_provider() {
+    let mut a = assistant("http://127.0.0.1:1/v1", Approval::Ask);
+    a.settings.set_model("");
+    a.settings.provider = Provider::Claude;
+    assert!(a.one_shot().is_err());
+}

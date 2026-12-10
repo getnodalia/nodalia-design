@@ -131,6 +131,29 @@ enum Decision {
     Skip,
 }
 
+/// The provider, key and model the person chose, for questions asked outside the chat.
+#[derive(Clone, Debug)]
+pub struct OneShot {
+    ep: Endpoint,
+    model: String,
+}
+
+impl OneShot {
+    /// One question, one answer, no tools and no memory. Blocks for as long as the model takes
+    /// (up to five minutes), so call it from a worker thread.
+    pub fn ask(&self, system: &str, question: &str) -> Result<String, Failure> {
+        let reply = transport::complete(
+            &self.ep,
+            &self.model,
+            system,
+            &[Message::user(question, None)],
+            &[],
+            &AtomicBool::new(false),
+        )?;
+        Ok(reply.text.trim().to_string())
+    }
+}
+
 pub struct Assistant {
     pub settings: Settings,
     pub keys: Keys,
@@ -214,6 +237,22 @@ impl Assistant {
             base_url: self.settings.address(),
             api_key: self.keys.get(p).map(str::to_string),
         }
+    }
+
+    /// A handle for single questions that need no chat: the app's own features (a worksheet
+    /// function, a rewrite button) ask the model the person already set up. It is `Send`, so a
+    /// worker thread can call [`OneShot::ask`], which blocks. Fails like [`Assistant::ready`]
+    /// when no provider, key or model is set.
+    pub fn one_shot(&self) -> Result<OneShot, Failure> {
+        self.ready()?;
+        let ep = self.endpoint();
+        if ep.provider.needs_key() && ep.api_key.is_none() {
+            return Err(Failure::NoKey);
+        }
+        Ok(OneShot {
+            ep,
+            model: self.settings.model(),
+        })
     }
 
     pub fn set_provider(&mut self, provider: Provider) {
