@@ -608,6 +608,9 @@ pub struct TitleOutput {
     /// The empty part of the bar (what `background` returned): drag the window with it,
     /// double-click to maximize.
     pub drag: Response,
+    /// Each control's rectangle, in the order drawn, so an app can publish them as targets for
+    /// scripts and tests. A document tab's close button is [`TitleAction::CloseDocument`].
+    pub targets: Vec<(TitleAction, Rect)>,
 }
 
 fn icon_button(ui: &mut Ui, look: &Look, icon: &str, label: &str, size: f32) -> Response {
@@ -725,6 +728,7 @@ pub fn title_bar_with(
     let rect = Rect::from_min_size(full.min, vec2(full.width(), layout::TITLE_BAR));
     let drag = background(ui, rect);
     let mut action = None;
+    let mut targets: Vec<(TitleAction, Rect)> = Vec::new();
     let controls = Rect::from_min_max(
         pos2(rect.right() - bar.controls_width, rect.top()),
         rect.right_bottom(),
@@ -755,10 +759,14 @@ pub fn title_bar_with(
     }
     ui.add_space(10.0);
     let l = &bar.labels;
-    if icon_button(ui, look, "home", l.home, 30.0).clicked() {
+    let home = icon_button(ui, look, "home", l.home, 30.0);
+    targets.push((TitleAction::Home, home.rect));
+    if home.clicked() {
         action = Some(TitleAction::Home);
     }
-    if text_button(ui, look, l.file).clicked() {
+    let file = text_button(ui, look, l.file);
+    targets.push((TitleAction::File, file.rect));
+    if file.clicked() {
         action = Some(TitleAction::File);
     }
     for &a in bar.quick_access {
@@ -768,25 +776,32 @@ pub fn title_bar_with(
             TitleAction::Redo => ("redo", l.redo),
             _ => continue,
         };
-        if icon_button(ui, look, icon, name, 30.0).clicked() {
+        let button = icon_button(ui, look, icon, name, 30.0);
+        targets.push((a, button.rect));
+        if button.clicked() {
             action = Some(a);
         }
     }
     ui.add_space(8.0);
     for (i, doc) in bar.documents.iter().enumerate() {
         let (tab, closed) = document_tab(ui, look, doc, bar.active == Some(i), l.close_document);
+        targets.push((TitleAction::Document(i), tab.rect));
         if closed {
             action = Some(TitleAction::CloseDocument(i));
         } else if tab.clicked() {
             action = Some(TitleAction::Document(i));
         }
     }
-    if icon_button(ui, look, "plus", l.new_document, 28.0).clicked() {
+    let plus = icon_button(ui, look, "plus", l.new_document, 28.0);
+    targets.push((TitleAction::NewDocument, plus.rect));
+    if plus.clicked() {
         action = Some(TitleAction::NewDocument);
     }
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
         ui.add_space(bar.controls_width);
-        if icon_button(ui, look, "menu", l.menu, 30.0).clicked() {
+        let menu = icon_button(ui, look, "menu", l.menu, 30.0);
+        targets.push((TitleAction::Menu, menu.rect));
+        if menu.clicked() {
             action = Some(TitleAction::Menu);
         }
         ui.add_space(4.0);
@@ -815,6 +830,7 @@ pub fn title_bar_with(
             body(),
             color(p.text_tertiary),
         );
+        targets.push((TitleAction::Search, r));
         if search.clicked() {
             action = Some(TitleAction::Search);
         }
@@ -823,6 +839,7 @@ pub fn title_bar_with(
         action,
         controls,
         drag,
+        targets,
     }
 }
 
