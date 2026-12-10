@@ -409,6 +409,41 @@ pub fn ribbon_tab(ui: &mut Ui, look: &Look, text: &str, selected: bool) -> Respo
     resp
 }
 
+/// The tab row of the ribbon: `tabs` on the left (the workspaces, in the order of the app's
+/// flow), `trailing` laid out from the right (a search, a share button), and a hairline under
+/// the row. `selected` is the open tab (`None`: none is, as on Home). Returns the tab clicked.
+pub fn ribbon_tabs(
+    ui: &mut Ui,
+    look: &Look,
+    tabs: &[&str],
+    selected: Option<usize>,
+    trailing: impl FnOnce(&mut Ui),
+) -> Option<usize> {
+    let width = ui.available_width();
+    let mut clicked = None;
+    let row = ui.allocate_ui_with_layout(
+        vec2(width, layout::RIBBON_TABS),
+        egui::Layout::left_to_right(egui::Align::Center),
+        |ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            for (i, text) in tabs.iter().enumerate() {
+                if ribbon_tab(ui, look, text, selected == Some(i)).clicked() {
+                    clicked = Some(i);
+                }
+            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), trailing);
+        },
+    );
+    let rect = row.response.rect;
+    ui.painter().hline(
+        rect.x_range(),
+        rect.bottom(),
+        Stroke::new(1.0, color(look.palette.border_subtle)),
+    );
+    ui.add_space(4.0);
+    clicked
+}
+
 /// The size of a ribbon tool: the standard cell, widened when its label needs more room so two
 /// neighbouring labels never overlap ("Compare" next to "Save report").
 fn tool_size(ui: &Ui, text: &str) -> egui::Vec2 {
