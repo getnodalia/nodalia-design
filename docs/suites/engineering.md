@@ -265,3 +265,19 @@ tolerante (un archivo roto da los valores por defecto, nunca un error).
 | Preferencias | descrita | — | — | — |
 | Barra de estado (`status_bar`, `status_value`, `status_toggle`) | sí | — | — | — |
 | Barra de vista flotante (`view_bar`) | sí | — | — | — |
+
+## Preferencias comunes
+
+Todas las apps de ingeniería usan `engineering::preferences`: una barra lateral de 220 pt con
+buscador y páginas agrupadas (Interfaz, Diseño…), y a la derecha las filas de la página elegida.
+Una fila es una etiqueta con su descripción a la izquierda y el control a la derecha, separadas
+por una línea fina; la sección es un rótulo en versalitas. El buscador mira etiquetas y
+descripciones de todas las páginas a la vez. Las apps que aún no han pasado sus filas usan
+`Cx::block` con las palabras de la página, y las pasan poco a poco.
+
+Los controles en reposo y al pasar el puntero no llevan contorno (`flat_controls`): son una
+superficie algo más clara que el panel. El anillo de foco y los separadores se conservan.
+Torno conserva su propio sistema de bordes configurable y no lo usa.
+
+Estado (2026-12-10): Forja (Opciones), Ábaco, Circuito y Vortia lo usan; Torno tiene sus propias
+Preferencias completas; Nexo y Código quedan fuera de esta pasada.
