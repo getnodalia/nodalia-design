@@ -1280,3 +1280,31 @@ pub fn recent_documents_with(
     }
     picked
 }
+
+#[cfg(test)]
+mod shell_tests {
+    use super::*;
+
+    #[test]
+    fn the_tab_row_draws_and_reports_no_click_without_input() {
+        let ctx = egui::Context::default();
+        let look = Look::new(crate::Mode::Dark.palette_with(crate::Accent::Abaco));
+        let mut clicked = Some(9);
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            clicked = ribbon_tabs(ui, &look, &["Document", "Script"], Some(0), |_| {});
+        });
+        out.textures_delta.clear();
+        assert_eq!(clicked, None);
+    }
+
+    #[test]
+    fn flat_controls_removes_resting_outlines_only() {
+        let mut v = egui::Visuals::dark();
+        v.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, egui::Color32::WHITE);
+        v.widgets.active.bg_stroke = egui::Stroke::new(1.0, egui::Color32::WHITE);
+        flat_controls(&mut v);
+        assert_eq!(v.widgets.inactive.bg_stroke, egui::Stroke::NONE);
+        assert_eq!(v.widgets.hovered.bg_stroke, egui::Stroke::NONE);
+        assert_eq!(v.widgets.active.bg_stroke.width, 1.0);
+    }
+}
