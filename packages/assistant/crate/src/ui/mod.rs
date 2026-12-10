@@ -93,8 +93,15 @@ pub fn badge(painter: &Painter, look: &Look, rect: Rect, provider: Provider, act
 /// The button for the app's title bar: the selected provider's badge. Click it to open or close
 /// the panel. A dot says the assistant is working, or waiting for you.
 pub fn button(ui: &mut Ui, look: &Look, assistant: &mut Assistant) -> Response {
+    button_sized(ui, look, assistant, BUTTON_SIZE)
+}
+
+/// [`button`] at `size` points square, for a title bar whose controls are shorter than
+/// [`BUTTON_SIZE`]: the open state's fill must not stand taller than the bar's other controls.
+pub fn button_sized(ui: &mut Ui, look: &Look, assistant: &mut Assistant, size: f32) -> Response {
+    let size = size.clamp(20.0, BUTTON_SIZE);
     let p = &look.palette;
-    let (rect, resp) = ui.allocate_exact_size(vec2(BUTTON_SIZE, BUTTON_SIZE), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(size, size), Sense::click());
     resp.widget_info(|| {
         egui::WidgetInfo::selected(
             egui::Role::Button,
@@ -112,7 +119,10 @@ pub fn button(ui: &mut Ui, look: &Look, assistant: &mut Assistant) -> Response {
     badge(
         painter,
         look,
-        Rect::from_center_size(rect.center(), vec2(24.0, 24.0)),
+        Rect::from_center_size(
+            rect.center(),
+            vec2(24.0_f32.min(size - 6.0), 24.0_f32.min(size - 6.0)),
+        ),
         assistant.settings.provider,
         assistant.open,
     );

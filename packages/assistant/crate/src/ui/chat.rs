@@ -424,8 +424,15 @@ fn composer(ui: &mut Ui, look: &Look, a: &mut Assistant, acts: &mut Vec<Act>) {
     let lang = a.lang;
     let id = ui.make_persistent_id("ndl_assistant_input");
     // Enter sends, Shift+Enter breaks the line.
+    // `consume_key(NONE)` also matches Shift+Enter, so Shift is tested apart and left to the box.
     let enter = ui.memory(|m| m.has_focus(id))
-        && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
+        && ui.input_mut(|i| {
+            // The event's own modifiers, as the keys are matched: `i.modifiers` can lag a frame.
+            let shifted = i.events.iter().any(|e| {
+                matches!(e, egui::Event::Key { key: Key::Enter, pressed: true, modifiers, .. } if modifiers.shift)
+            });
+            !shifted && !i.modifiers.shift && i.consume_key(Modifiers::NONE, Key::Enter)
+        });
     Frame::new()
         .fill(color(p.control_field_bg))
         .stroke(Stroke::new(1.0, color(p.border_default)))
