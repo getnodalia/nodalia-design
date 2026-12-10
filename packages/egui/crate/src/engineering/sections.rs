@@ -54,17 +54,21 @@ pub fn search_field(ui: &mut Ui, look: &Look, text: &mut String, hint: &str) -> 
     )
 }
 
+/// What [`section_nav`] reports.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct NavOutput {
+    /// The index clicked this frame; the caller stores it.
+    pub clicked: Option<usize>,
+    /// The rectangle of every row, in section order (for tests and automation).
+    pub rows: Vec<Rect>,
+}
+
 /// Draws the sections as rows, with a small uppercase caption where a group starts. The
 /// selected row takes the accent's soft tint with accent ink and the medium face. Returns the
 /// index clicked this frame, if any; the caller stores it.
-pub fn section_nav(
-    ui: &mut Ui,
-    look: &Look,
-    selected: usize,
-    sections: &[Section],
-) -> Option<usize> {
+pub fn section_nav(ui: &mut Ui, look: &Look, selected: usize, sections: &[Section]) -> NavOutput {
     let p = &look.palette;
-    let mut clicked = None;
+    let mut out = NavOutput::default();
     for (index, section) in sections.iter().enumerate() {
         if let Some(group) = section.group {
             ui.add_space(if index == 0 { 2.0 } else { 12.0 });
@@ -108,11 +112,12 @@ pub fn section_nav(
             ink,
         );
         if resp.clicked() {
-            clicked = Some(index);
+            out.clicked = Some(index);
         }
+        out.rows.push(rect);
         ui.add_space(2.0);
     }
-    clicked
+    out
 }
 
 #[cfg(test)]
@@ -120,10 +125,10 @@ mod tests {
     use super::*;
     use crate::{Accent, Mode};
 
-    fn run(selected: usize, sections: &[Section]) -> (Option<usize>, f32) {
+    fn run(selected: usize, sections: &[Section]) -> (NavOutput, f32) {
         let ctx = egui::Context::default();
         let look = Look::new(Mode::Dark.palette_with(Accent::Torno));
-        let mut out = (None, 0.0);
+        let mut out = (NavOutput::default(), 0.0);
         let input = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(300.0, 600.0))),
             ..Default::default()
@@ -156,14 +161,15 @@ mod tests {
                 group: Some("Design"),
             },
         ];
-        let (clicked, height) = run(0, &sections);
-        assert_eq!(clicked, None);
+        let (nav, height) = run(0, &sections);
+        assert_eq!(nav.clicked, None);
+        assert_eq!(nav.rows.len(), 3);
         // Three rows plus two captions and their gaps.
         assert!(height > 3.0 * SECTION_ROW + 2.0 * 20.0, "{height}");
     }
 
     #[test]
     fn an_empty_list_draws_nothing() {
-        assert_eq!(run(0, &[]), (None, 0.0));
+        assert_eq!(run(0, &[]), (NavOutput::default(), 0.0));
     }
 }
