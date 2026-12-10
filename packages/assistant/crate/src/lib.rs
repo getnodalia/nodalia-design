@@ -45,7 +45,7 @@ pub mod wire;
 #[cfg(feature = "egui")]
 pub mod ui;
 
-pub use agent::{Assistant, Item, ModelList, Note, ToolItem, ToolState, Waker};
+pub use agent::{Assistant, Item, ModelList, Note, OneShot, ToolItem, ToolState, Waker};
 pub use host::{Host, ToolSpec};
 pub use lang::Lang;
 pub use provider::{Protocol, Provider};
