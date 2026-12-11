@@ -96,7 +96,14 @@ D-Bus; la barra de menús dentro de la ventana solo aparece si el escritorio no 
   activa, sin caja.
 - Debajo, **grupos de herramientas** (`ribbon_group`): botones de 60×48 (`ribbon_tool`) con un
   icono CAD de 22 sobre la etiqueta, y el nombre del grupo en `caption` debajo, separados por una
-  línea fina. Un grupo puede terminar en una flecha que despliega sus herramientas menos usadas.
+  línea fina. Cuando las herramientas no caben en la fila hay dos piezas, ambas con las mismas partes
+  que el resto del ribbon:
+  - el **botón dividido** (`ribbon_split_tool`, y `ribbon_small_split_tool` para los pequeños de
+    24×24): el icono ejecuta la herramienta y la fila de la etiqueta, con su flecha, abre las
+    variantes en un menú (`menu::item`). La app decide qué variante ejecuta y si recuerda la última.
+  - el **grupo con panel** (`ribbon_group_more`): el nombre del grupo lleva una flecha y es un
+    botón que abre debajo el panel con las herramientas menos usadas. El panel solo se construye
+    mientras está abierto.
 - El ribbon se puede plegar a solo pestañas (doble clic en una pestaña), y el estado se recuerda.
 
 ### Navegador (izquierda)
