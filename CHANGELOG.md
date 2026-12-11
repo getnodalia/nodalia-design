@@ -5,6 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Cambiado
+- `nodalia-theme`: la línea que separa los grupos de la cinta de ingeniería se ve en el tema claro (usaba un tono idéntico al fondo de la ventana); nuevo `engineering::group_divider`. El tema oscuro no cambia.
 - `nodalia-assistant`: la marca del botón de la barra de título es más grande, a la escala del icono de comentarios, con la misma zona pulsable y el mismo color.
 - `nodalia-assistant`: el botón del asistente en la barra de título es plano, como el de comentarios: sin ficha ni fondo fijos, solo un ligero resalte al pasar el ratón y al pulsar, abierto o no. `badge` (la ficha con relleno) no cambia.
 
