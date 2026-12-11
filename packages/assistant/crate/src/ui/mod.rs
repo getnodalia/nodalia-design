@@ -76,6 +76,11 @@ pub fn badge(painter: &Painter, look: &Look, rect: Rect, provider: Provider, act
         (color(p.control_bg), color(p.text_primary))
     };
     painter.rect_filled(rect, rect.height() * 0.3, fill);
+    mark_in(painter, look, rect, provider, ink);
+}
+
+/// The provider's mark alone, in `ink`, with no tile behind it.
+fn mark_in(painter: &Painter, look: &Look, rect: Rect, provider: Provider, ink: Color32) {
     let inner = rect.shrink(rect.height() * 0.22);
     if let Some(mark) = mark_of(provider) {
         mark(painter, inner, ink);
@@ -111,12 +116,19 @@ pub fn button_sized(ui: &mut Ui, look: &Look, assistant: &mut Assistant, size: f
         )
     });
     let painter = ui.painter();
-    if assistant.open {
-        painter.rect_filled(rect, 10.0, color(p.accent_subtle));
+    if resp.is_pointer_button_down_on() {
+        painter.rect_filled(rect, 10.0, color(p.control_bg_pressed));
     } else if resp.hovered() {
         painter.rect_filled(rect, 10.0, color(p.control_bg_hover));
     }
-    badge(
+    // Flat like the title bar's other buttons: no tile, only the mark; the fill above shows
+    // only on hover and press, so an idle button, open or not, leaves no outline.
+    let ink = if resp.hovered() {
+        p.text_primary
+    } else {
+        p.text_secondary
+    };
+    mark_in(
         painter,
         look,
         Rect::from_center_size(
@@ -124,7 +136,7 @@ pub fn button_sized(ui: &mut Ui, look: &Look, assistant: &mut Assistant, size: f
             vec2(24.0_f32.min(size - 6.0), 24.0_f32.min(size - 6.0)),
         ),
         assistant.settings.provider,
-        assistant.open,
+        color(ink),
     );
     if assistant.waiting_for_approval() || assistant.busy() {
         let dot = if assistant.waiting_for_approval() {

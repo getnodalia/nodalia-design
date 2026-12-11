@@ -4,6 +4,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+### Cambiado
+- `nodalia-assistant`: el botón del asistente en la barra de título es plano, como el de comentarios: sin ficha ni fondo fijos, solo un ligero resalte al pasar el ratón y al pulsar, abierto o no. `badge` (la ficha con relleno) no cambia.
+
 ### Añadido
 - `nodalia-assistant`: `Assistant::one_shot()` da un `OneShot` (`Send`, clonable) con el proveedor, la clave y el modelo que la persona ya eligió, y `OneShot::ask(sistema, pregunta)` hace una consulta suelta, sin herramientas ni memoria, desde un hilo de trabajo. Sirve para funciones de la app que necesitan al modelo fuera del chat (por ejemplo, funciones de hoja de cálculo).
 - `nodalia-theme`: `engineering::sections`, la barra lateral de secciones de las ventanas de ajustes de la suite de ingeniería (`section_nav`: filas con icono, rótulos de grupo, fila activa con el tinte suave del acento; `search_field`: buscador redondeado sin contorno), para que Preferencias se lea igual en Torno, Vortia, Forja, Circuito y Ábaco. Solo dibuja; la app guarda la selección y lo que busca.
