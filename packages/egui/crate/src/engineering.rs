@@ -715,7 +715,7 @@ fn document_tab(
     doc: &Document,
     active: bool,
     close: &str,
-) -> (Response, bool) {
+) -> (Response, bool, Rect) {
     let p = &look.palette;
     let ink = if active {
         p.text_primary
@@ -751,7 +751,7 @@ fn document_tab(
         let r = Rect::from_center_size(x.center(), vec2(12.0, 12.0));
         icons::paint(painter, r, glyph, icons::Style::bold(color(ink)));
     }
-    (resp, close_resp.clicked())
+    (resp, close_resp.clicked(), x)
 }
 
 /// The window's title bar ([`layout::TITLE_BAR`] high): app name, Home, File, quick access
@@ -838,8 +838,10 @@ pub fn title_bar_with(
     }
     ui.add_space(8.0);
     for (i, doc) in bar.documents.iter().enumerate() {
-        let (tab, closed) = document_tab(ui, look, doc, bar.active == Some(i), l.close_document);
+        let (tab, closed, x) =
+            document_tab(ui, look, doc, bar.active == Some(i), l.close_document);
         targets.push((TitleAction::Document(i), tab.rect));
+        targets.push((TitleAction::CloseDocument(i), x));
         if closed {
             action = Some(TitleAction::CloseDocument(i));
         } else if tab.clicked() {
