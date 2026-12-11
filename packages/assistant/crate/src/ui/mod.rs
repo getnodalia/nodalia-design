@@ -76,12 +76,20 @@ pub fn badge(painter: &Painter, look: &Look, rect: Rect, provider: Provider, act
         (color(p.control_bg), color(p.text_primary))
     };
     painter.rect_filled(rect, rect.height() * 0.3, fill);
-    mark_in(painter, look, rect, provider, ink);
+    mark_in(painter, look, rect, 0.22, provider, ink);
 }
 
 /// The provider's mark alone, in `ink`, with no tile behind it.
-fn mark_in(painter: &Painter, look: &Look, rect: Rect, provider: Provider, ink: Color32) {
-    let inner = rect.shrink(rect.height() * 0.22);
+/// `inset` is the share of `rect`'s height left empty on each side.
+fn mark_in(
+    painter: &Painter,
+    look: &Look,
+    rect: Rect,
+    inset: f32,
+    provider: Provider,
+    ink: Color32,
+) {
+    let inner = rect.shrink(rect.height() * inset);
     if let Some(mark) = mark_of(provider) {
         mark(painter, inner, ink);
     } else if !marks::draw(painter, inner, provider, ink) {
@@ -123,18 +131,19 @@ pub fn button_sized(ui: &mut Ui, look: &Look, assistant: &mut Assistant, size: f
     }
     // Flat like the title bar's other buttons: no tile, only the mark; the fill above shows
     // only on hover and press, so an idle button, open or not, leaves no outline.
+    // The mark fills most of the button, as large as the comments icon beside it; only the
+    // clickable area is `size`. The colour is unchanged.
     let ink = if resp.hovered() {
         p.text_primary
     } else {
         p.text_secondary
     };
+    let side = (size - 4.0).clamp(14.0, 18.0);
     mark_in(
         painter,
         look,
-        Rect::from_center_size(
-            rect.center(),
-            vec2(24.0_f32.min(size - 6.0), 24.0_f32.min(size - 6.0)),
-        ),
+        Rect::from_center_size(rect.center(), vec2(side, side)),
+        0.04,
         assistant.settings.provider,
         color(ink),
     );
