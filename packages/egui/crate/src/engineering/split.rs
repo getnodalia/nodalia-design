@@ -242,7 +242,7 @@ pub fn ribbon_group_more<R>(
             pos2(rect.center().x, rect.top() + 6.0),
             pos2(rect.center().x, rect.bottom() - 4.0),
         ],
-        Stroke::new(1.0, color(p.border_subtle)),
+        Stroke::new(1.0, color(super::group_divider(p))),
     );
     GroupOut {
         inner,

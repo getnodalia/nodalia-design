@@ -568,3 +568,13 @@ fn the_shared_about_window_is_drawn_in_the_suite_faces() {
         out.textures_delta.clear();
     }
 }
+
+#[test]
+fn the_ribbon_group_divider_can_be_seen_in_both_themes() {
+    let light = Mode::Light.palette_with(Accent::Torno);
+    let dark = Mode::Dark.palette_with(Accent::Torno);
+    // Light `border_subtle` is the window colour, so the divider needs the default border there.
+    assert!(nodalia_theme::contrast(eng::group_divider(&light), light.surface_panel) >= 1.7);
+    assert_eq!(eng::group_divider(&light), light.border_default);
+    assert_eq!(eng::group_divider(&dark), dark.border_subtle);
+}
