@@ -138,7 +138,7 @@ pub fn button_sized(ui: &mut Ui, look: &Look, assistant: &mut Assistant, size: f
     } else {
         p.text_secondary
     };
-    let side = (size - 4.0).clamp(16.0, 22.0);
+    let side = (size - 4.0).clamp(14.0, 18.0);
     mark_in(
         painter,
         look,
