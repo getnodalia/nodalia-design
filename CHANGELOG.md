@@ -4,6 +4,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+### Cambiado
+- `nodalia-theme`: la línea que separa los grupos de la cinta de ingeniería se ve en el tema claro (usaba un tono idéntico al fondo de la ventana); nuevo `engineering::group_divider`. El tema oscuro no cambia.
+
 ### Añadido
 - Iconografía de aplicación: el icono de Ágora es el retrato de Alexander Graham Bell (antes Sócrates) y se añade a la tabla de `docs/iconography.md`. `tools/app-portrait/portrait.py` hace que un polígono de `--add-mask` tome los colores del retrato original en lugar del gris que deja el modelo.
 - Iconografía de aplicación: el icono de Código es ahora el retrato de Alan Turing (antes Grace Hopper), el de Ábaco el de Carl Friedrich Gauss (antes John Napier) y el de Orbe el de John von Neumann (antes Johannes Kepler); la tabla de `docs/iconography.md` queda al día.
