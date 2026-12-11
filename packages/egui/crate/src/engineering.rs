@@ -26,6 +26,7 @@ pub mod density;
 pub mod menu;
 pub mod preferences;
 pub mod semantic;
+pub mod split;
 pub mod workspace;
 
 use std::sync::Arc;
@@ -33,6 +34,10 @@ use std::sync::Arc;
 use egui::{
     pos2, vec2, Align2, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Frame, Margin,
     Rect, Response, RichText, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo,
+};
+
+pub use split::{
+    ribbon_group_more, ribbon_small_split_tool, ribbon_split_tool, GroupOut, SplitOut, SplitTool,
 };
 
 use crate::{for_egui::color, icons, Palette};
