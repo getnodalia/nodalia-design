@@ -10,7 +10,10 @@ fn visuals_follow_the_palette_in_every_mode() {
         let v = for_egui::visuals(mode);
         assert_eq!(v.dark_mode, mode.is_dark(), "{}", mode.name());
         assert_eq!(v.panel_fill, color(p.surface_panel));
-        assert_eq!(v.widgets.inactive.bg_fill, color(p.control_bg));
+        assert_eq!(
+            v.widgets.inactive.bg_fill,
+            color(for_egui::control_fills(p)[0])
+        );
         assert_eq!(
             v.widgets.noninteractive.fg_stroke.color,
             color(p.text_primary)
@@ -159,4 +162,29 @@ fn an_app_accent_changes_the_accent_and_nothing_else() {
         style.visuals.selection.bg_fill,
         color(Mode::Light.palette_with(Accent::Luz).selection_bg)
     );
+}
+
+#[test]
+fn controls_have_no_outline_and_stay_a_shade_off_their_background() {
+    for mode in Mode::ALL {
+        let v = for_egui::visuals(mode);
+        let p = mode.palette();
+        for w in [
+            &v.widgets.inactive,
+            &v.widgets.hovered,
+            &v.widgets.active,
+            &v.widgets.open,
+        ] {
+            assert_eq!(w.bg_stroke.width, 0.0, "{mode:?}: a button has no outline");
+        }
+        assert_ne!(
+            v.widgets.inactive.bg_fill,
+            color(p.surface_panel),
+            "{mode:?}: a button differs from its panel"
+        );
+        assert_ne!(
+            v.widgets.inactive.bg_fill, v.window_fill,
+            "{mode:?}: a button differs from the dialog it sits on"
+        );
+    }
 }
