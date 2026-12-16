@@ -165,13 +165,9 @@ fn radius(rect: Rect) -> f32 {
 
 /// A chip of one colour, with its rims.
 pub fn solid(painter: &Painter, inks: &Inks, rect: Rect, hole: f32, fill: Color32) {
-    let r = radius(rect);
-    if hole > 0.0 {
-        let width = r - hole;
-        painter.circle_stroke(rect.center(), hole + width / 2.0, Stroke::new(width, fill));
-    } else {
-        painter.circle_filled(rect.center(), r, fill);
-    }
+    // A ring is the disc with its opening filled by `rims`: a thick circle stroke is not drawn
+    // centred on its path, so it would leave the band off the rims.
+    painter.circle_filled(rect.center(), radius(rect), fill);
     rims(painter, inks, rect, hole);
 }
 
@@ -243,8 +239,9 @@ pub fn slash(painter: &Painter, rect: Rect) {
     );
 }
 
-/// A chip's rims: a light line inside a dark one, so any colour reads against the toolbar. A ring
-/// has them round its opening too, which this fills with the toolbar's colour.
+/// A chip's rims: a light line inside a dark one, so any colour reads against the toolbar. A ring's
+/// opening, which this fills with the toolbar's colour, gets the dark line alone: a second light
+/// one would leave a thin band more line than colour.
 pub fn rims(painter: &Painter, inks: &Inks, rect: Rect, hole: f32) {
     let (c, r) = (rect.center(), radius(rect));
     if hole > 0.0 {
@@ -253,7 +250,6 @@ pub fn rims(painter: &Painter, inks: &Inks, rect: Rect, hole: f32) {
     painter.circle_stroke(c, r - 0.5, Stroke::new(1.0, inks.rim_light));
     painter.circle_stroke(c, r + 0.5, Stroke::new(1.0, inks.rim_dark));
     if hole > 1.0 {
-        painter.circle_stroke(c, hole + 0.5, Stroke::new(1.0, inks.rim_light));
         painter.circle_stroke(c, hole - 0.5, Stroke::new(1.0, inks.rim_dark));
     }
 }
