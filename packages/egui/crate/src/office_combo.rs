@@ -54,6 +54,8 @@ pub struct Combo<'a> {
     /// Spoken name and hover hint of the field (already translated).
     pub hint: &'a str,
     pub enabled: bool,
+    /// Moves the keyboard focus into the field this frame (a key tip or a shortcut).
+    pub focus: bool,
     /// Draws an entry itself instead of as plain text.
     pub preview: Option<Preview<'a>>,
 }
@@ -74,6 +76,7 @@ impl<'a> Combo<'a> {
             list_width: 0.0,
             hint: "",
             enabled: true,
+            focus: false,
             preview: None,
         }
     }
@@ -140,6 +143,11 @@ fn select_all(ctx: &egui::Context, id: Id, text: &str) {
 
 /// Draws the combo. Returns the entry chosen or the text applied this frame.
 pub fn combo(ui: &mut Ui, c: Combo<'_>) -> Option<String> {
+    show(ui, c).0
+}
+
+/// [`combo`], with the response of the whole field (for a key tip or a tooltip) too.
+pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
     let id = ui.make_persistent_id(("ndl.office.combo", c.id));
     let te_id = id.with("edit");
     let mut st: State = ui.data(|d| d.get_temp(id)).unwrap_or_default();
@@ -149,6 +157,10 @@ pub fn combo(ui: &mut Ui, c: Combo<'_>) -> Option<String> {
     let arrow_rect = Rect::from_min_max(pos2(frame.right() - ARROW, frame.top()), frame.right_bottom());
     let text_rect = Rect::from_min_max(frame.min, pos2(arrow_rect.left(), frame.bottom()));
     let bg = ui.painter().add(Shape::Noop);
+    let whole = ui.interact(frame, id.with("whole"), Sense::hover());
+    if c.focus && c.enabled {
+        ui.memory_mut(|m| m.request_focus(te_id));
+    }
 
     let mut text = st.draft.clone().unwrap_or_else(|| c.current.to_string());
     let had_focus = ui.memory(|m| m.has_focus(te_id));
@@ -306,7 +318,7 @@ pub fn combo(ui: &mut Ui, c: Combo<'_>) -> Option<String> {
     }
 
     ui.data_mut(|d| d.insert_temp(id, st));
-    picked
+    (picked, whole)
 }
 
 fn draw_rows(
