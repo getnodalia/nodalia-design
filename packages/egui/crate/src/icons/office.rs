@@ -89,18 +89,23 @@ impl Kind {
 }
 
 /// Paints `icon` into the square `rect` in the NDL Office style: a tinted tile with the bold
-/// glyph in the tool's colour. `ink` is the theme's icon colour, used for neutral tools, for
-/// glyphs too small for a tile, and when `enabled` is false or `ink` is translucent (a disabled
+/// glyph in the tool's colour (from 22 points up; smaller icons are the coloured glyph alone). `ink` is the theme's icon colour, used for neutral tools, for
+/// glyphs too small to colour, and when `enabled` is false or `ink` is translucent (a disabled
 /// tool is the plain glyph at the ink it was given, with no tile). The theme (light or dark) is
 /// read from the painter's context. False when the icon cannot be drawn.
 pub fn paint_office(p: &Painter, rect: Rect, icon: &Icon, ink: Color32, enabled: bool) -> bool {
     let kind = Kind::of(icon);
     let dark = p.ctx().global_style().visuals.dark_mode;
     let side = rect.width().min(rect.height());
-    let plain = !enabled || ink.a() < 255 || side < 13.0;
+    let plain = !enabled || ink.a() < 255 || side < 12.0;
     let Some(tint) = kind.color(dark).filter(|_| !plain) else {
         return paint(p, rect, icon, Style::bold(ink));
     };
+    // Small icons (menus, small ribbon buttons) are the coloured glyph alone: a tile would leave
+    // the glyph too small to read. Large ribbon icons sit on the tile.
+    if side < 22.0 {
+        return paint(p, rect, icon, Style::bold(tint));
+    }
     let tile = Rect::from_center_size(rect.center(), egui::vec2(side, side));
     let radius = (side * 0.24).round().clamp(0.0, 255.0) as u8;
     let alpha = if dark { 0.24 } else { 0.14 };
