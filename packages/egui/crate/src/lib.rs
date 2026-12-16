@@ -32,6 +32,8 @@ pub mod icons;
 #[cfg(feature = "egui")]
 pub mod office;
 #[cfg(feature = "egui")]
+pub mod office_chrome;
+#[cfg(feature = "egui")]
 pub mod office_combo;
 #[cfg(feature = "egui")]
 pub mod titlebar;
