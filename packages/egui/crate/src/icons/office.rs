@@ -1,9 +1,10 @@
-//! The NDL Office icon style: the bold NDL glyph in the colour of what the tool does, on a soft
-//! tile of the same colour. Letra, Celdas and Lámina draw their ribbon and menu icons with it so
-//! the three read as one suite; the colour tells the kind of tool (file, insert, format, review,
-//! view, delete) rather than the app. No gradients and no glows: a flat tint and a flat glyph.
+//! The NDL Office icon style. The tools worth it are composed drawings in several flat colours
+//! (`composed`: a clipboard with its sheet, a table with its header, a chart with its bars); the
+//! rest are the bold NDL glyph, in the colour of what the tool does or, for typography and
+//! paragraph tools, in the theme's ink. Letra, Celdas and Lámina draw their ribbon and menu icons
+//! with it so the three read as one suite. No gradients, no glows, no tiles.
 
-use egui::{Color32, CornerRadius, Painter, Rect};
+use egui::{Color32, Painter, Rect};
 
 use super::{paint, Icon, Style};
 
@@ -34,8 +35,38 @@ impl Kind {
         let n = icon.name;
         let has = |keys: &[&str]| keys.iter().any(|k| n.contains(k));
         if has(&[
-            "chevron", "arrow", "caret", "close", "more", "menu", "dropdown", "expand", "collapse",
-            "check", "dots",
+            "chevron",
+            "arrow",
+            "caret",
+            "close",
+            "more",
+            "menu",
+            "dropdown",
+            "expand",
+            "collapse",
+            "check",
+            "dots",
+            "bold",
+            "italic",
+            "underline",
+            "strike",
+            "subscript",
+            "superscript",
+            "align",
+            "indent",
+            "outdent",
+            "justify",
+            "bullets",
+            "numbering",
+            "multilevel",
+            "line-spacing",
+            "pilcrow",
+            "paragraph",
+            "font-grow",
+            "font-shrink",
+            "change-case",
+            "undo",
+            "redo",
         ]) {
             Kind::Neutral
         } else if has(&["delete", "remove", "clear", "erase", "trash", "cut"]) {
@@ -160,30 +191,23 @@ impl Kind {
     }
 }
 
-/// Paints `icon` into the square `rect` in the NDL Office style: a tinted tile with the bold
-/// glyph in the tool's colour (from 22 points up; smaller icons are the coloured glyph alone). `ink` is the theme's icon colour, used for neutral tools, for
-/// glyphs too small to colour, and when `enabled` is false or `ink` is translucent (a disabled
-/// tool is the plain glyph at the ink it was given, with no tile). The theme (light or dark) is
-/// read from the painter's context. False when the icon cannot be drawn.
+/// Paints `icon` into the square `rect` in the NDL Office style: its composed drawing when it
+/// has one, else the bold glyph in the tool's colour. `ink` is the theme's icon colour, used for
+/// outlines, for neutral tools, for glyphs too small to colour, and when `enabled` is false or
+/// `ink` is translucent (a disabled tool is the plain glyph at the ink it was given). The theme
+/// (light or dark) is read from the painter's context. False when the icon cannot be drawn.
 pub fn paint_office(p: &Painter, rect: Rect, icon: &Icon, ink: Color32, enabled: bool) -> bool {
-    let kind = Kind::of(icon);
     let dark = p.ctx().global_style().visuals.dark_mode;
     let side = rect.width().min(rect.height());
     let plain = !enabled || ink.a() < 255 || side < 12.0;
-    let Some(tint) = kind.color(dark).filter(|_| !plain) else {
+    if plain {
         return paint(p, rect, icon, Style::bold(ink));
-    };
-    // Small icons (menus, small ribbon buttons) are the coloured glyph alone: a tile would leave
-    // the glyph too small to read. Large ribbon icons sit on the tile.
-    if side < 22.0 {
-        return paint(p, rect, icon, Style::bold(tint));
     }
-    let tile = Rect::from_center_size(rect.center(), egui::vec2(side, side));
-    let radius = (side * 0.24).round().clamp(0.0, 255.0) as u8;
-    let alpha = if dark { 0.24 } else { 0.14 };
-    p.rect_filled(tile, CornerRadius::same(radius), tint.gamma_multiply(alpha));
-    let glyph = Rect::from_center_size(rect.center(), egui::vec2(side * 0.74, side * 0.74));
-    paint(p, glyph, icon, Style::bold(tint))
+    if super::composed::paint_composed(p, rect, icon.name, ink, dark) {
+        return true;
+    }
+    let color = Kind::of(icon).color(dark).unwrap_or(ink);
+    paint(p, rect, icon, Style::bold(color))
 }
 
 #[cfg(test)]
@@ -196,8 +220,10 @@ mod tests {
         let kind = |n: &str| Kind::of(get(n).unwrap_or_else(|| panic!("no icon {n}")));
         assert_eq!(kind("save"), Kind::File);
         assert_eq!(kind("table"), Kind::Insert);
-        assert_eq!(kind("bold"), Kind::Format);
-        assert_eq!(kind("align-left"), Kind::Text);
+        assert_eq!(kind("bold"), Kind::Neutral);
+        assert_eq!(kind("fill"), Kind::Format);
+        assert_eq!(kind("align-left"), Kind::Neutral);
+        assert_eq!(kind("wrap-text"), Kind::Text);
         assert_eq!(kind("delete"), Kind::Remove);
     }
 
