@@ -309,7 +309,7 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
         })
         .filter(|s| !s.is_empty());
         st = State::default();
-    } else if focused && ui.input(|i| i.key_pressed(Key::Escape)) {
+    } else if (focused || lost) && ui.input(|i| i.key_pressed(Key::Escape)) {
         st = State::default();
     }
 
