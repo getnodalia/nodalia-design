@@ -4,6 +4,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+### Añadido
+- `nodalia-theme`: módulo `office_chrome` (feature `egui`) para la suite de oficina (Letra, Celdas, Lámina): `palette` da la paleta NDL con el modo oscuro más claro (ventana, cinta y paneles se distinguen unos de otros, y los controles se ven), `paint_swatch` y `paint_color_bar` dibujan muestras y barras de color con un borde que se adapta al contraste con la superficie (un color oscuro sobre tema oscuro y uno claro sobre tema claro ya se ven), `dialog_style`, `footer_style` y `primary_button` dan botones rellenos, sin contorno, con el principal en el acento, y `disabled_ink` calcula la tinta opaca de las herramientas no disponibles.
+- Iconos: `grow-font` y `shrink-font` (una A con un triángulo, en lugar de dos letras sueltas) y, para la pestaña Vista de las apps de oficina, `view-outline`, `view-sorter`, `view-reading` y `notes-pane`; todos con composición en color en `icons::composed` (también `fit`, `grayscale`, `gridlines`, `handout-master`, `moon`, `notes-master`, `slide-master`, `view-normal`, `view-notes-page` y `window`).
+
+### Corregido
+- `nodalia-theme`: los iconos de las herramientas no disponibles de las apps de oficina ya no salen borrosos: se dibujan con una tinta opaca en vez de un trazo translúcido.
+
 ### Cambiado
 - `nodalia-assistant`: la marca del botón de la barra de título es más grande, a la escala del icono de comentarios, con la misma zona pulsable y el mismo color.
 - `nodalia-assistant`: el botón del asistente en la barra de título es plano, como el de comentarios: sin ficha ni fondo fijos, solo un ligero resalte al pasar el ratón y al pulsar, abierto o no. `badge` (la ficha con relleno) no cambia.
