@@ -424,7 +424,10 @@ fn lines(c: &Combo<'_>, list: &[Entry]) -> Vec<Line> {
 fn draw_rows(ui: &mut Ui, c: &Combo<'_>, list: &[Entry], st: &mut State, current_row: Option<usize>, clicked: &mut Option<String>) {
     let rows = lines(c, list);
     ui.spacing_mut().item_spacing.y = 0.0;
-    let mut area = egui::ScrollArea::vertical().max_height(MAX_LIST).auto_shrink([false, true]);
+    // The height is known from the row count, so the list is the right size on the frame its
+    // content changes (a shrinking, then regrowing viewport would otherwise draw too few rows).
+    let height = (rows.len() as f32 * ROW).min(MAX_LIST);
+    let mut area = egui::ScrollArea::vertical().max_height(height).min_scrolled_height(height).auto_shrink([false, false]);
     if st.reveal {
         let target = st.highlight.and_then(|h| rows.iter().position(|l| matches!(l, Line::Entry(i) if *i == h)));
         if let Some(t) = target {
