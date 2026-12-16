@@ -315,8 +315,6 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
         })
         .filter(|s| !s.is_empty() || st.typed);
         st = State::default();
-        // The key is spent: a dialog the commit raises in this frame must not see it as its own.
-        ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
     } else if (focused || lost) && ui.input(|i| i.key_pressed(Key::Escape)) {
         st = State::default();
     }
