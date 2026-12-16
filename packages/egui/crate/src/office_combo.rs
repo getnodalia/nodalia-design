@@ -326,11 +326,14 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
     let v = ui.visuals();
     let fill = if !c.enabled {
         v.widgets.noninteractive.weak_bg_fill
-    } else if hovered && !(focused || st.open) {
+    } else if focused || st.open {
+        v.text_edit_bg_color()
+    } else if hovered {
         v.widgets.hovered.weak_bg_fill
     } else {
-        // The fill a text field has in this theme: it is what sets the box apart from its surface.
-        v.text_edit_bg_color()
+        // A shade off the theme's field fill, away from the surface's lightness: the fill alone sets the box
+        // apart from its surface, so it has to be a clear step from it.
+        v.text_edit_bg_color().lerp_to_gamma(if v.dark_mode { Color32::WHITE } else { Color32::BLACK }, 0.06)
     };
     let ring = if focused || st.open { v.selection.stroke } else { Stroke::NONE };
     let ink = if c.enabled { v.widgets.inactive.fg_stroke.color } else { v.widgets.noninteractive.fg_stroke.color.gamma_multiply(0.5) };
