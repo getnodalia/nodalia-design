@@ -72,6 +72,8 @@ pub(crate) fn shadow(value: Shadow) -> ::egui::Shadow {
     }
 }
 
+/// A control's look. Outside the high-contrast modes a control has no outline: it reads as a
+/// control by being a shade darker or lighter than the surface under it.
 fn widget(fill: Rgba, border: Rgba, border_width: f32, text: Rgba) -> WidgetVisuals {
     WidgetVisuals {
         bg_fill: color(fill),
@@ -131,6 +133,19 @@ pub fn visuals_with(mode: Mode, accent: Accent) -> Visuals {
         border_width::THIN,
         p.text_primary,
     );
+
+    // Buttons have no outline (a few pixels of black around a button read as a box, not a
+    // button): the fill is what sets a control apart. High contrast keeps its outlines.
+    if !mode.is_high_contrast() {
+        for w in [
+            &mut v.widgets.inactive,
+            &mut v.widgets.hovered,
+            &mut v.widgets.active,
+            &mut v.widgets.open,
+        ] {
+            w.bg_stroke = Stroke::NONE;
+        }
+    }
 
     // egui uses the selection stroke both for selected content and for the keyboard focus outline.
     v.selection = Selection {
