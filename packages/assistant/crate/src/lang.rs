@@ -113,6 +113,10 @@ fn spanish(key: &str) -> Option<&'static str> {
         "It can read your document and, with your approval, change it." => {
             "Puede leer tu documento y, con tu permiso, modificarlo."
         }
+        "It reads your document and works on it from what you ask. One click undoes everything it did." => {
+            "Lee tu documento y trabaja sobre él a partir de lo que pidas. Un clic deshace todo lo que hizo."
+        }
+        "Checked the result and asked for fixes" => "Revisó el resultado y pidió correcciones",
         "Ask something…" => "Escribe algo…",
         "Send" => "Enviar",
         "Stop" => "Detener",
@@ -167,6 +171,15 @@ fn spanish(key: &str) -> Option<&'static str> {
         "Choose a model" => "Elige un modelo",
         "Ask before changing the document" => "Preguntar antes de modificar el documento",
         "Show the assistant button" => "Mostrar el botón del asistente",
+        "Let the assistant see the result" => "Dejar que el asistente vea el resultado",
+        "It sends the model pictures of your pages so it can check its own work. Turn it off for a model that cannot read images." => {
+            "Envía al modelo imágenes de tus páginas para que revise su propio trabajo. Desactívalo con un modelo que no lea imágenes."
+        }
+        "Use different settings in {app}" => "Usar otros ajustes en {app}",
+        "These settings are shared by the Nodalia apps on this computer." => {
+            "Estos ajustes se comparten entre las apps de Nodalia de este equipo."
+        }
+        "These settings apply to {app} only." => "Estos ajustes solo se aplican a {app}.",
         "Your key stays on this computer, in the system keychain, and goes only to the provider you chose. You pay the provider for what you use; Nodalia charges nothing." => {
             "Tu clave se queda en este equipo, en el llavero del sistema, y solo va al proveedor que elijas. Pagas al proveedor lo que uses; Nodalia no cobra nada."
         }

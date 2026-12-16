@@ -27,7 +27,7 @@ use crate::agent::Assistant;
 use crate::provider::Provider;
 
 pub use chat::{panel, Outcome};
-pub use prefs::preferences;
+pub use prefs::{preferences, preferences_for};
 
 /// The width of the chat panel's content.
 pub const PANEL_WIDTH: f32 = 400.0;
