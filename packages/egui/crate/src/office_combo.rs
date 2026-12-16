@@ -162,7 +162,8 @@ fn entries(c: &Combo<'_>, st: &State, query: &str) -> Vec<Entry> {
     if filtering {
         out.extend(matches(query, c.items).into_iter().map(Entry::Item));
     } else {
-        out.extend((0..c.items.len()).map(Entry::Item));
+        // The current family is marked under Recently Used only: under All as well it would look like two were chosen.
+        out.extend((0..c.items.len()).filter(|i| c.items.get(*i).is_none_or(|it| !(it == c.current && c.recent.contains(it)))).map(Entry::Item));
     }
     if !filtering {
         out.extend((0..c.actions.len()).map(Entry::Action));
