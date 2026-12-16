@@ -31,6 +31,7 @@ use egui::{
 
 use crate::{for_egui::color, icons, Palette};
 
+pub mod color_pair;
 pub mod home;
 
 /// The suite's measures, in points.
