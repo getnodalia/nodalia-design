@@ -162,7 +162,7 @@ fn entries(c: &Combo<'_>, st: &State, query: &str) -> Vec<Entry> {
     if filtering {
         out.extend(matches(query, c.items).into_iter().map(Entry::Item));
     } else {
-        out.extend((0..c.items.len()).filter(|i| c.items.get(*i).is_none_or(|it| !c.recent.contains(it))).map(Entry::Item));
+        out.extend((0..c.items.len()).map(Entry::Item));
     }
     if !filtering {
         out.extend((0..c.actions.len()).map(Entry::Action));
@@ -531,9 +531,9 @@ mod tests {
         c.actions = &actions;
         c.search = true;
         let all = entries(&c, &State::default(), "");
-        assert_eq!(all, vec![Entry::Recent(0), Entry::Item(0), Entry::Action(0)]);
+        assert_eq!(all, vec![Entry::Recent(0), Entry::Item(0), Entry::Item(1), Entry::Action(0)]);
         assert_eq!(all[0].value(&c), "Calibri");
-        assert_eq!(all[2].value(&c), "add");
+        assert_eq!(all[3].value(&c), "add");
         let typing = State { typed: true, ..State::default() };
         assert_eq!(entries(&c, &typing, "cal"), vec![Entry::Item(1)]);
     }
