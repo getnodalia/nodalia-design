@@ -54,6 +54,8 @@ pub struct Combo<'a> {
     /// Spoken name and hover hint of the field (already translated).
     pub hint: &'a str,
     pub enabled: bool,
+    /// Called each frame with the entry the pointer is over (a live preview of a font).
+    pub on_hover: Option<&'a dyn Fn(&str)>,
     /// A note shown with a warning mark inside the field (a font that is not installed).
     pub warning: Option<&'a str>,
     /// Moves the keyboard focus into the field this frame (a key tip or a shortcut).
@@ -78,6 +80,7 @@ impl<'a> Combo<'a> {
             list_width: 0.0,
             hint: "",
             enabled: true,
+            on_hover: None,
             warning: None,
             focus: false,
             preview: None,
@@ -434,6 +437,11 @@ fn draw_rows(ui: &mut Ui, c: &Combo<'_>, list: &[Entry], st: &mut State, current
                         _ => {
                             let color = if is_current { v.selection.stroke.color } else { v.widgets.inactive.fg_stroke.color };
                             ui.painter().text(pos2(rect.left() + 10.0, rect.center().y), Align2::LEFT_CENTER, label, FontId::proportional(13.0), color);
+                        }
+                    }
+                    if resp.hovered() && !matches!(entry, Entry::Action(_)) {
+                        if let Some(f) = c.on_hover {
+                            f(entry.label(c));
                         }
                     }
                     if resp.clicked() {
