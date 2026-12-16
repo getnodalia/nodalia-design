@@ -1,8 +1,17 @@
-//! What the person chose in Preferences, kept in one small JSON file shared by the office apps,
+//! What the person chose in Preferences, kept in one small JSON file shared by the Nodalia apps,
 //! so the provider and model are picked once. The file holds no secret.
+//!
+//! The shared file is `nodalia/assistant.json` in the person's configuration folder, and the
+//! keys are in the system keychain under the service `Nodalia Assistant`, one account per
+//! provider id. Anything that writes both (an app's Preferences, or Nodalia Launcher as the one
+//! place to manage accounts) sets the assistant up for every app. An app whose person wants it
+//! different keeps its own `nodalia/assistant-<app>.json`, which wins over the shared file for
+//! that app alone ([`Store`]). Fields this version does not know are kept when the file is
+//! written, so a newer app or the Launcher can add to it.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use serde_json::{json, Value};
 
@@ -12,9 +21,9 @@ use crate::provider::Provider;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Approval {
     /// Show what a tool is about to do and wait for Apply or Skip.
-    #[default]
     Ask,
-    /// Apply as the model goes; the turn can still be undone as a whole.
+    /// Work through the whole request; the turn can still be undone as a whole.
+    #[default]
     Auto,
 }
 
@@ -28,6 +37,9 @@ pub struct Settings {
     pub approval: Approval,
     /// Whether the person turned the assistant on. Off hides the button.
     pub enabled: bool,
+    /// Whether the model is shown pictures of the document, where the person said so; without
+    /// an entry the provider's usual answer holds ([`Provider::sees_pictures`]).
+    pub pictures: HashMap<Provider, bool>,
 }
 
 impl Default for Settings {
@@ -36,8 +48,9 @@ impl Default for Settings {
             provider: Provider::Claude,
             models: HashMap::new(),
             addresses: HashMap::new(),
-            approval: Approval::Ask,
+            approval: Approval::Auto,
             enabled: true,
+            pictures: HashMap::new(),
         }
     }
 }
@@ -70,16 +83,31 @@ impl Settings {
         );
     }
 
+    /// Whether the tools that render a page for the model to look at are offered.
+    pub fn pictures(&self) -> bool {
+        self.pictures
+            .get(&self.provider)
+            .copied()
+            .unwrap_or_else(|| self.provider.sees_pictures())
+    }
+
+    pub fn set_pictures(&mut self, on: bool) {
+        self.pictures.insert(self.provider, on);
+    }
+
     pub fn to_json(&self) -> Value {
         let mut models: Vec<_> = self.models.iter().collect();
         models.sort_by_key(|(p, _)| p.id());
         let mut addresses: Vec<_> = self.addresses.iter().collect();
         addresses.sort_by_key(|(p, _)| p.id());
+        let mut pictures: Vec<_> = self.pictures.iter().collect();
+        pictures.sort_by_key(|(p, _)| p.id());
         json!({
             "provider": self.provider.id(),
             "models": models.into_iter().map(|(p, m)| (p.id().to_string(), json!(m))).collect::<serde_json::Map<_, _>>(),
             "addresses": addresses.into_iter().map(|(p, a)| (p.id().to_string(), json!(a))).collect::<serde_json::Map<_, _>>(),
-            "approval": match self.approval { Approval::Ask => "ask", Approval::Auto => "auto" },
+            "autonomy": match self.approval { Approval::Ask => "ask", Approval::Auto => "auto" },
+            "pictures": pictures.into_iter().map(|(p, on)| (p.id().to_string(), json!(on))).collect::<serde_json::Map<_, _>>(),
             "enabled": self.enabled,
         })
     }
@@ -105,9 +133,18 @@ impl Settings {
         };
         s.models = read("models");
         s.addresses = read("addresses");
-        if v.get("approval").and_then(Value::as_str) == Some("auto") {
-            s.approval = Approval::Auto;
+        // `autonomy` is the person's choice. Files from before it existed said `approval: ask`
+        // whether or not anyone had chosen, so that older field is not read.
+        if v.get("autonomy").and_then(Value::as_str) == Some("ask") {
+            s.approval = Approval::Ask;
         }
+        s.pictures = v
+            .get("pictures")
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+            .filter_map(|(id, val)| Some((Provider::from_id(id)?, val.as_bool()?)))
+            .collect();
         if let Some(e) = v.get("enabled").and_then(Value::as_bool) {
             s.enabled = e;
         }
@@ -127,8 +164,19 @@ impl Settings {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
+        // What another writer put in the file and this version does not know stays there.
+        let mut whole = std::fs::read_to_string(path)
+            .ok()
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            .filter(Value::is_object)
+            .unwrap_or_else(|| json!({}));
+        if let (Some(o), Value::Object(mine)) = (whole.as_object_mut(), self.to_json()) {
+            // The field older versions read, so they do not start asking again.
+            o.remove("approval");
+            o.extend(mine);
+        }
         let tmp = path.with_extension("json.tmp");
-        std::fs::write(&tmp, serde_json::to_vec_pretty(&self.to_json())?)?;
+        std::fs::write(&tmp, serde_json::to_vec_pretty(&whole)?)?;
         std::fs::rename(&tmp, path)
     }
 
@@ -144,8 +192,132 @@ impl Settings {
     }
 }
 
+/// Where an app's assistant settings live: the file every Nodalia app shares, or the app's own
+/// when the person wants this app different.
+#[derive(Clone, Debug)]
+pub struct Store {
+    dir: Option<PathBuf>,
+    app: Option<String>,
+    own: bool,
+    seen: Option<SystemTime>,
+}
+
+impl Store {
+    /// The shared file only, as before apps had a choice.
+    pub fn shared() -> Store {
+        Store::in_dir(default_dir(), None)
+    }
+
+    /// The store of `app` (a lowercase machine name: `letra`, `celdas`, `lamina`). It uses the
+    /// app's own file when there is one.
+    pub fn for_app(app: &str) -> Store {
+        Store::in_dir(default_dir(), Some(app))
+    }
+
+    pub fn in_dir(dir: Option<PathBuf>, app: Option<&str>) -> Store {
+        let app = app
+            .map(|a| {
+                a.chars()
+                    .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
+                    .collect::<String>()
+            })
+            .filter(|a| !a.is_empty());
+        let mut s = Store {
+            dir,
+            app,
+            own: false,
+            seen: None,
+        };
+        s.own = s.own_path().is_some_and(|p| p.is_file());
+        s
+    }
+
+    fn shared_path(&self) -> Option<PathBuf> {
+        self.dir.as_ref().map(|d| d.join("assistant.json"))
+    }
+
+    fn own_path(&self) -> Option<PathBuf> {
+        let app = self.app.as_ref()?;
+        self.dir
+            .as_ref()
+            .map(|d| d.join(format!("assistant-{app}.json")))
+    }
+
+    /// The file in use.
+    pub fn path(&self) -> Option<PathBuf> {
+        if self.own {
+            self.own_path()
+        } else {
+            self.shared_path()
+        }
+    }
+
+    /// Whether this app can keep settings of its own.
+    pub fn can_own(&self) -> bool {
+        self.app.is_some()
+    }
+
+    /// Whether this app uses its own settings instead of the shared ones.
+    pub fn own(&self) -> bool {
+        self.own
+    }
+
+    pub fn load(&mut self) -> Settings {
+        let path = self.path();
+        self.seen = path.as_deref().and_then(modified);
+        path.map_or_else(Settings::default, |p| Settings::load_from(&p))
+    }
+
+    pub fn save(&mut self, settings: &Settings) -> std::io::Result<()> {
+        let Some(path) = self.path() else {
+            return Ok(());
+        };
+        settings.save_to(&path)?;
+        self.seen = modified(&path);
+        Ok(())
+    }
+
+    /// Switches between the app's own settings and the shared ones. Going own starts from
+    /// `current`; going back removes the app's file and returns the shared settings.
+    pub fn set_own(&mut self, own: bool, current: &Settings) -> std::io::Result<Settings> {
+        if !self.can_own() || own == self.own {
+            return Ok(current.clone());
+        }
+        if own {
+            self.own = true;
+            self.save(current)?;
+            Ok(current.clone())
+        } else {
+            if let Some(p) = self.own_path() {
+                match std::fs::remove_file(&p) {
+                    Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+                    _ => {}
+                }
+            }
+            self.own = false;
+            Ok(self.load())
+        }
+    }
+
+    /// The settings, when the file changed since this store last read or wrote it: another
+    /// Nodalia app, or the Launcher, set something.
+    pub fn reload_if_changed(&mut self) -> Option<Settings> {
+        let now = self.path().as_deref().and_then(modified);
+        (now != self.seen).then(|| self.load())
+    }
+}
+
+fn modified(path: &Path) -> Option<SystemTime> {
+    std::fs::metadata(path).ok()?.modified().ok()
+}
+
 /// `…/nodalia/assistant.json` in the person's configuration folder.
 pub fn default_path() -> Option<PathBuf> {
+    default_dir().map(|d| d.join("assistant.json"))
+}
+
+/// `…/nodalia` in the person's configuration folder.
+pub fn default_dir() -> Option<PathBuf> {
     let var = |k: &str| {
         std::env::var_os(k)
             .map(PathBuf::from)
@@ -158,7 +330,7 @@ pub fn default_path() -> Option<PathBuf> {
     } else {
         var("XDG_CONFIG_HOME").or_else(|| var("HOME").map(|h| h.join(".config")))?
     };
-    Some(base.join("nodalia").join("assistant.json"))
+    Some(base.join("nodalia"))
 }
 
 #[cfg(test)]
@@ -194,6 +366,117 @@ mod tests {
         assert_eq!(back.address(), "http://localhost:9999/v1");
         assert!(!std::fs::read_to_string(&path).unwrap().contains("key"));
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn the_assistant_works_on_its_own_unless_the_person_says_ask() {
+        assert_eq!(Settings::default().approval, Approval::Auto);
+        // A file from before the choice existed always said `approval: ask`.
+        assert_eq!(
+            Settings::from_json(&json!({"approval": "ask"})).approval,
+            Approval::Auto
+        );
+        assert_eq!(
+            Settings::from_json(&json!({"autonomy": "ask"})).approval,
+            Approval::Ask
+        );
+        let asked = Settings {
+            approval: Approval::Ask,
+            ..Settings::default()
+        };
+        assert_eq!(
+            Settings::from_json(&asked.to_json()).approval,
+            Approval::Ask
+        );
+    }
+
+    #[test]
+    fn pictures_follow_the_provider_until_the_person_chooses() {
+        let mut s = Settings::default();
+        assert!(s.pictures());
+        s.provider = Provider::Ollama;
+        assert!(!s.pictures());
+        s.set_pictures(true);
+        assert!(s.pictures());
+        let back = Settings::from_json(&s.to_json());
+        assert!(back.pictures());
+        assert_eq!(back, s);
+    }
+
+    #[test]
+    fn fields_another_writer_added_survive_a_save() {
+        let path = temp("foreign");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(
+            &path,
+            r#"{"managed_by": "launcher", "approval": "ask", "cloud": {"account": "a"}}"#,
+        )
+        .unwrap();
+        let mut s = Settings::load_from(&path);
+        s.set_model("claude-opus-5-5");
+        s.save_to(&path).unwrap();
+        let v: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(v["managed_by"], "launcher");
+        assert_eq!(v["cloud"]["account"], "a");
+        assert_eq!(v["models"]["claude"], "claude-opus-5-5");
+        assert!(v.get("approval").is_none());
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn an_app_can_keep_its_own_settings_and_go_back_to_the_shared_ones() {
+        let dir = temp("store").parent().unwrap().to_path_buf();
+        let mut shared = Store::in_dir(Some(dir.clone()), None);
+        let mut everyone = Settings::default();
+        everyone.set_model("claude-opus-5-5");
+        shared.save(&everyone).unwrap();
+
+        let mut letra = Store::in_dir(Some(dir.clone()), Some("letra"));
+        assert!(letra.can_own() && !letra.own());
+        assert_eq!(letra.load(), everyone);
+        let mut mine = letra.set_own(true, &everyone).unwrap();
+        mine.provider = Provider::Ollama;
+        mine.set_model("llama3");
+        letra.save(&mine).unwrap();
+        // The shared file is untouched, and a fresh store of the app finds its own.
+        assert_eq!(shared.load(), everyone);
+        let mut again = Store::in_dir(Some(dir.clone()), Some("letra"));
+        assert!(again.own());
+        assert_eq!(again.load(), mine);
+        // Another app still reads the shared file.
+        assert_eq!(
+            Store::in_dir(Some(dir.clone()), Some("celdas")).load(),
+            everyone
+        );
+        // Going back removes the app's file.
+        assert_eq!(again.set_own(false, &mine).unwrap(), everyone);
+        assert!(!Store::in_dir(Some(dir.clone()), Some("letra")).own());
+        assert!(!shared.can_own());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_change_made_elsewhere_is_noticed() {
+        let dir = temp("reload").parent().unwrap().to_path_buf();
+        let mut a = Store::in_dir(Some(dir.clone()), Some("letra"));
+        let first = a.load();
+        assert!(a.reload_if_changed().is_none());
+        let mut other = Store::in_dir(Some(dir.clone()), None);
+        let mut changed = first.clone();
+        changed.provider = Provider::Gemini;
+        other.save(&changed).unwrap();
+        assert_eq!(a.reload_if_changed(), Some(changed));
+        assert!(a.reload_if_changed().is_none());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn an_app_name_cannot_leave_the_folder() {
+        let s = Store::in_dir(Some(PathBuf::from("/cfg/nodalia")), Some("../../etc/x"));
+        assert_eq!(
+            s.own_path(),
+            Some(PathBuf::from("/cfg/nodalia/assistant-etcx.json"))
+        );
     }
 
     #[test]
