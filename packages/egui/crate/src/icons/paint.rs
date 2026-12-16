@@ -63,11 +63,23 @@ pub fn paint(p: &Painter, rect: Rect, icon: &Icon, style: Style) -> bool {
         return false;
     };
     let s = rect.width() / 24.0;
-    let at = |(x, y): (f32, f32)| pos2(rect.min.x + x * s, rect.min.y + y * s);
+    let ppp = p.ctx().pixels_per_point();
+    let ppp = if ppp.is_finite() && ppp > 0.0 {
+        ppp
+    } else {
+        1.0
+    };
     let w = style
         .stroke
         .filter(|w| w.is_finite() && *w > 0.0)
         .unwrap_or(if style.bold { BOLD_STROKE } else { STROKE } * s);
+    // A whole number of device pixels, so a straight stroke can sit exactly on them.
+    let w_px = (w * ppp).round().max(1.0);
+    let w = w_px / ppp;
+    let odd = w_px as i64 % 2 == 1;
+    let hint_x = Hint::new(&elements, false, rect.min.x, s, ppp, odd);
+    let hint_y = Hint::new(&elements, true, rect.min.y, s, ppp, odd);
+    let at = |(x, y): (f32, f32)| pos2(hint_x.at(x), hint_y.at(y));
     for (i, el) in elements.iter().enumerate() {
         let color = match style.accent {
             Some(accent) if icon.accent.contains(&i) => accent,
@@ -112,6 +124,100 @@ pub fn paint(p: &Painter, rect: Rect, icon: &Icon, style: Style) -> bool {
         }
     }
     true
+}
+
+/// Fits an icon's straight horizontal and vertical edges to the device's pixels on one axis, so
+/// they are drawn sharp at any size and scale instead of smeared over two pixel rows. The
+/// coordinates between two fitted edges move with them (linearly), so curves stay smooth; nothing
+/// moves by more than half a pixel.
+struct Hint {
+    origin: f32,
+    scale: f32,
+    /// Grid coordinate of each fitted edge and how far it moves, in points; sorted by coordinate.
+    stems: Vec<(f32, f32)>,
+}
+
+impl Hint {
+    /// The shortest straight run, on the 24 grid, that counts as an edge worth fitting.
+    const MIN_RUN: f32 = 1.5;
+
+    fn new(
+        elements: &[Element],
+        vertical: bool,
+        origin: f32,
+        scale: f32,
+        ppp: f32,
+        odd: bool,
+    ) -> Self {
+        // (grid coordinate, on a stroke's centre line rather than a bare fill's edge)
+        let mut found: Vec<(f32, bool)> = Vec::new();
+        for el in elements {
+            if !(el.fill || el.stroke) {
+                continue;
+            }
+            for o in &el.outlines {
+                let n = o.pts.len();
+                let last = if o.closed { n } else { n.saturating_sub(1) };
+                for i in 0..last {
+                    let (Some(&a), Some(&b)) = (o.pts.get(i), o.pts.get((i + 1) % n.max(1))) else {
+                        continue;
+                    };
+                    let (a, b) = if vertical {
+                        ((a.1, a.0), (b.1, b.0))
+                    } else {
+                        (a, b)
+                    };
+                    if (a.0 - b.0).abs() < 1e-3 && (a.1 - b.1).abs() >= Self::MIN_RUN {
+                        found.push((a.0, el.stroke));
+                    }
+                }
+            }
+        }
+        found.retain(|(g, _)| g.is_finite());
+        found.sort_by(|a, b| a.0.total_cmp(&b.0));
+        found.dedup_by(|b, a| (a.0 - b.0).abs() < 1e-3);
+        let mut stems: Vec<(f32, f32)> = Vec::with_capacity(found.len());
+        let mut previous: Option<(f32, f32)> = None; // (unfitted, fitted) device pixels
+        for (g, stroke) in found {
+            let px = (origin + g * scale) * ppp;
+            // An odd-width stroke is sharp centred on a pixel; anything else on a pixel boundary.
+            let mut fitted = if stroke && odd {
+                (px - 0.5).round() + 0.5
+            } else {
+                px.round()
+            };
+            if let Some((before, before_fitted)) = previous {
+                // Two edges that would land on the same pixel keep their distance instead.
+                if fitted - before_fitted < (px - before).min(1.0) {
+                    fitted = before_fitted + (px - before);
+                }
+            }
+            previous = Some((px, fitted));
+            stems.push((g, (fitted - px) / ppp));
+        }
+        Self {
+            origin,
+            scale,
+            stems,
+        }
+    }
+
+    /// The screen coordinate, in points, of grid coordinate `g`.
+    fn at(&self, g: f32) -> f32 {
+        let plain = self.origin + g * self.scale;
+        let after = self.stems.partition_point(|(sg, _)| *sg < g);
+        let shift = match (
+            after.checked_sub(1).and_then(|i| self.stems.get(i)),
+            self.stems.get(after),
+        ) {
+            (Some(&(g0, d0)), Some(&(g1, d1))) if g1 - g0 > 1e-6 => {
+                d0 + (d1 - d0) * ((g - g0) / (g1 - g0))
+            }
+            (Some(&(_, d)), _) | (None, Some(&(_, d))) => d,
+            (None, None) => 0.0,
+        };
+        plain + shift
+    }
 }
 
 /// One flattened outline on the 24 grid: its points, whether it closes, and the indices of its
@@ -857,13 +963,14 @@ mod tests {
             stroke: Some(1.25),
             ..regular
         };
-        // The style's own stroke grows with the icon: 1.75 on the grid is 2.33 pt at 32 pt.
+        // The style's own stroke grows with the icon (1.75 on the grid is 2.33 pt at 32 pt), and
+        // every width is a whole number of device pixels (one per point here).
         assert!(stroke_widths("line", 32.0, regular)
             .iter()
-            .all(|w| (*w - 1.75 * 32.0 / 24.0).abs() < 1e-3));
+            .all(|w| (*w - 2.0).abs() < 1e-3));
         assert!(stroke_widths("line", 32.0, fine)
             .iter()
-            .all(|w| (*w - 1.25).abs() < 1e-3));
+            .all(|w| (*w - 1.0).abs() < 1e-3));
         // A nonsense width keeps the style's.
         let bad = Style {
             stroke: Some(f32::NAN),
@@ -871,6 +978,58 @@ mod tests {
         };
         assert!(stroke_widths("line", 24.0, bad)
             .iter()
-            .all(|w| (*w - 1.75).abs() < 1e-3));
+            .all(|w| (*w - 2.0).abs() < 1e-3));
+    }
+
+    #[test]
+    fn straight_edges_land_on_device_pixels() {
+        let rect = parse_element(r#"<rect x="4" y="5" width="15" height="13" rx="2"/>"#).unwrap();
+        let fill =
+            parse_element(r#"<rect x="4" y="5" width="15" height="13" fill="1" stroke="none"/>"#)
+                .unwrap();
+        // A 16 pt icon at an awkward origin, at 1x and 2x.
+        for ppp in [1.0_f32, 2.0] {
+            let odd = Hint::new(
+                std::slice::from_ref(&rect),
+                false,
+                10.3,
+                16.0 / 24.0,
+                ppp,
+                true,
+            );
+            let even = Hint::new(
+                std::slice::from_ref(&rect),
+                false,
+                10.3,
+                16.0 / 24.0,
+                ppp,
+                false,
+            );
+            let edge = Hint::new(
+                std::slice::from_ref(&fill),
+                false,
+                10.3,
+                16.0 / 24.0,
+                ppp,
+                true,
+            );
+            for g in [4.0, 19.0] {
+                let plain = 10.3 + g * 16.0 / 24.0;
+                // Centre of a pixel for an odd stroke, a pixel boundary otherwise.
+                assert!(
+                    ((odd.at(g) * ppp).fract() - 0.5).abs() < 1e-3,
+                    "{g} at {ppp}x"
+                );
+                for h in [&even, &edge] {
+                    let f = (h.at(g) * ppp).fract();
+                    assert!(!(1e-3..=1.0 - 1e-3).contains(&f), "{g} at {ppp}x");
+                    assert!((h.at(g) - plain).abs() * ppp <= 0.5 + 1e-3);
+                }
+            }
+            // Between two fitted edges the grid stays monotonic, and it is untouched without any.
+            assert!(odd.at(8.0) < odd.at(12.0) && odd.at(12.0) < odd.at(19.0));
+            let none = Hint::new(&[], false, 10.3, 16.0 / 24.0, ppp, true);
+            assert!((none.at(7.0) - (10.3 + 7.0 * 16.0 / 24.0)).abs() < 1e-6);
+        }
     }
 }

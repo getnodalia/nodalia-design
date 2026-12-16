@@ -15,6 +15,8 @@
 mod data;
 
 #[cfg(feature = "egui")]
+pub mod composed;
+#[cfg(feature = "egui")]
 pub mod office;
 #[cfg(feature = "egui")]
 mod paint;
