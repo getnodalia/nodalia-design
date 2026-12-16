@@ -4,6 +4,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+### Añadido
+- `nodalia-cloud` (crate nuevo, `packages/cloud`): archivos en la nube de cada persona para todas las apps. Cuentas compartidas por la suite en `…/nodalia/cloud.json` (sin secretos; las contraseñas van al llavero bajo «Nodalia Cloud») con elección opcional por app; nubes WebDAV (Nextcloud, ownCloud, NAS) y carpeta sincronizada tras una misma interfaz `Backend`; `Mirror`, la copia de trabajo local, que solo descarga lo que cambió, encola las subidas sin conexión y, si otra persona guardó antes, sube la versión local como copia en conflicto en vez de sobrescribir. Sin interfaz todavía.
+
 ### Cambiado
 - `nodalia-theme`: los botones y demás controles de egui ya no llevan contorno (ni en reposo, ni al pasar el ratón, ni pulsados, ni abiertos): se distinguen por un relleno un tono más claro o más oscuro que el fondo, en claro y oscuro. Los campos de texto que serían del color de su panel toman el relleno de control para seguir viéndose.
 - `nodalia-theme`: la línea que separa los grupos de la cinta de ingeniería se ve en el tema claro (usaba un tono idéntico al fondo de la ventana); nuevo `engineering::group_divider`. El tema oscuro no cambia.
