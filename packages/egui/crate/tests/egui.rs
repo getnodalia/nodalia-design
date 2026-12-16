@@ -171,3 +171,24 @@ fn scroll_areas_keep_a_small_bounce() {
         "lists and side bars keep the small bounce at their ends"
     );
 }
+
+#[test]
+fn controls_have_no_outline_and_stay_a_shade_off_their_background() {
+    for mode in Mode::ALL {
+        let v = for_egui::visuals(mode);
+        let p = mode.palette();
+        for w in [
+            &v.widgets.inactive,
+            &v.widgets.hovered,
+            &v.widgets.active,
+            &v.widgets.open,
+        ] {
+            assert_eq!(w.bg_stroke.width, 0.0, "{mode:?}: a button has no outline");
+        }
+        assert_ne!(
+            v.widgets.inactive.bg_fill,
+            color(p.surface_panel),
+            "{mode:?}: a button differs from its panel"
+        );
+    }
+}
