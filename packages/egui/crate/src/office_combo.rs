@@ -16,7 +16,7 @@ use egui::{
 };
 
 /// Height of the field, the same in every office app.
-pub const HEIGHT: f32 = 26.0;
+pub const HEIGHT: f32 = 24.0;
 /// Width of the chevron's area.
 const ARROW: f32 = 22.0;
 /// Height of one row of the list.
