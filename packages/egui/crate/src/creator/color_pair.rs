@@ -8,8 +8,9 @@
 //! on the rectangles and runs its own commands.
 //!
 //! A chip is a disc, or a ring when `hole` (the radius of its opening) is above zero: Pluma's
-//! stroke. Nothing here paints outside the chip's own shape, so what lies under an upper chip's
-//! corners, or shows through a ring, stays as it was drawn.
+//! stroke. A ring's opening is the toolbar's colour, never see-through, so an upper ring reads
+//! as one shape. Nothing here paints outside the chip's circle, so what lies under an upper
+//! chip's corners stays as it was drawn.
 
 use std::f32::consts::{PI, TAU};
 
@@ -243,9 +244,12 @@ pub fn slash(painter: &Painter, rect: Rect) {
 }
 
 /// A chip's rims: a light line inside a dark one, so any colour reads against the toolbar. A ring
-/// has them round its opening too.
+/// has them round its opening too, which this fills with the toolbar's colour.
 pub fn rims(painter: &Painter, inks: &Inks, rect: Rect, hole: f32) {
     let (c, r) = (rect.center(), radius(rect));
+    if hole > 0.0 {
+        painter.circle_filled(c, hole, inks.ground);
+    }
     painter.circle_stroke(c, r - 0.5, Stroke::new(1.0, inks.rim_light));
     painter.circle_stroke(c, r + 0.5, Stroke::new(1.0, inks.rim_dark));
     if hole > 1.0 {
@@ -256,15 +260,8 @@ pub fn rims(painter: &Painter, inks: &Inks, rect: Rect, hole: f32) {
 
 /// The gap of toolbar colour that sets the upper chip off the lower one. Paint it after the
 /// lower chip and before the upper one.
-pub fn lift(painter: &Painter, inks: &Inks, rect: Rect, hole: f32) {
-    let (c, r) = (rect.center(), radius(rect));
-    if hole > GAP + 1.0 {
-        let stroke = Stroke::new(GAP + 1.0, inks.ground);
-        painter.circle_stroke(c, r + (GAP - 1.0) / 2.0 + 0.5, stroke);
-        painter.circle_stroke(c, hole - (GAP - 1.0) / 2.0 - 0.5, stroke);
-    } else {
-        painter.circle_filled(c, r + GAP, inks.ground);
-    }
+pub fn lift(painter: &Painter, inks: &Inks, rect: Rect) {
+    painter.circle_filled(rect.center(), radius(rect) + GAP, inks.ground);
 }
 
 /// Marks the chip a panel is editing: a line round it, clear of its rims.

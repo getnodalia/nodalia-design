@@ -290,10 +290,10 @@ fn the_colour_pair_paints_discs_rings_gradients_and_its_buttons() {
                 egui::Color32::from_gray((u.x * 255.0) as u8)
             });
             pair::rims(p, &inks, l.back, ring);
-            pair::lift(p, &inks, l.front, 0.0);
+            pair::lift(p, &inks, l.front);
             pair::solid(p, &inks, l.front, 0.0, egui::Color32::WHITE);
             pair::slash(p, l.front);
-            pair::lift(p, &inks, l.back, ring);
+            pair::lift(p, &inks, l.back);
             pair::solid(p, &inks, l.back, ring, egui::Color32::RED);
             pair::focus(p, &inks, l.front);
             let d = pair::diagonal(Rect::from_min_size(pos2(0.0, 0.0), vec2(36.0, 36.0)), 22.0);
