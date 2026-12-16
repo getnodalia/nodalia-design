@@ -60,18 +60,6 @@ pub fn preferences_for(ui: &mut Ui, look: &Look, a: &mut Assistant, app: &str) {
             }
         }
         ui.add_space(6.0);
-        office::hint(
-            ui,
-            look,
-            lang.t("It sends the model pictures of your pages so it can check its own work. Turn it off for a model that cannot read images."),
-        );
-        let scope = if a.own_settings() && !app.is_empty() {
-            lang.fill("These settings apply to {app} only.", &[("app", app)])
-        } else {
-            lang.t("These settings are shared by the Nodalia apps on this computer.")
-                .to_string()
-        };
-        office::hint(ui, look, &scope);
         let note = if a.settings.provider.needs_key() {
             lang.t("Your key stays on this computer, in the system keychain, and goes only to the provider you chose. You pay the provider for what you use; Nodalia charges nothing.")
         } else {
