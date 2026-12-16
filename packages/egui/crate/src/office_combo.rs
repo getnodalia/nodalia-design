@@ -162,7 +162,7 @@ fn entries(c: &Combo<'_>, st: &State, query: &str) -> Vec<Entry> {
     if filtering {
         out.extend(matches(query, c.items).into_iter().map(Entry::Item));
     } else {
-        out.extend((0..c.items.len()).map(Entry::Item));
+        out.extend((0..c.items.len()).filter(|i| c.items.get(*i).is_none_or(|it| !c.recent.contains(it))).map(Entry::Item));
     }
     if !filtering {
         out.extend((0..c.actions.len()).map(Entry::Action));
@@ -191,6 +191,9 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
     let id = ui.make_persistent_id(("ndl.office.combo", c.id));
     let te_id = id.with("edit");
     let mut st: State = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+    if !st.open {
+        egui::Popup::close_id(ui.ctx(), id.with("list"));
+    }
     let mut picked: Option<String> = None;
 
     let (frame, _) = ui.allocate_exact_size(vec2(c.width, HEIGHT), Sense::hover());
@@ -379,11 +382,10 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
     }
 
     // Mirror the list into egui's popup state so the rest of the UI (and tests) see it open.
-    let popup_id = id.with("list");
+    // Closing lags one frame (it happens at the start of the next call), so a click that picks a row
+    // is still seen as "over a popup" by whatever sits under the list in the same frame.
     if st.open {
-        egui::Popup::open_id(ui.ctx(), popup_id);
-    } else {
-        egui::Popup::close_id(ui.ctx(), popup_id);
+        egui::Popup::open_id(ui.ctx(), id.with("list"));
     }
     ui.data_mut(|d| d.insert_temp(id, st));
     (picked, whole)
@@ -451,7 +453,8 @@ fn draw_rows(ui: &mut Ui, c: &Combo<'_>, list: &[Entry], st: &mut State, current
                 Line::Entry(i) => {
                     let Some(entry) = list.get(i).copied() else { continue };
                     let is_current = Some(i) == current_row;
-                    if st.highlight == Some(i) || resp.hovered() {
+                    let over = resp.hovered() || ui.rect_contains_pointer(rect);
+                    if st.highlight == Some(i) || over {
                         ui.painter().rect_filled(rect, CornerRadius::same(6), v.widgets.hovered.weak_bg_fill);
                     } else if is_current {
                         ui.painter().rect_filled(rect, CornerRadius::same(6), v.selection.bg_fill.gamma_multiply(0.5));
@@ -469,7 +472,7 @@ fn draw_rows(ui: &mut Ui, c: &Combo<'_>, list: &[Entry], st: &mut State, current
                             ui.painter().text(pos2(rect.left() + 10.0, rect.center().y), Align2::LEFT_CENTER, label, FontId::proportional(13.0), color);
                         }
                     }
-                    if resp.hovered() && !matches!(entry, Entry::Action(_)) {
+                    if over && !matches!(entry, Entry::Action(_)) {
                         if let Some(f) = c.on_hover {
                             f(entry.label(c));
                         }
@@ -528,9 +531,9 @@ mod tests {
         c.actions = &actions;
         c.search = true;
         let all = entries(&c, &State::default(), "");
-        assert_eq!(all, vec![Entry::Recent(0), Entry::Item(0), Entry::Item(1), Entry::Action(0)]);
+        assert_eq!(all, vec![Entry::Recent(0), Entry::Item(0), Entry::Action(0)]);
         assert_eq!(all[0].value(&c), "Calibri");
-        assert_eq!(all[3].value(&c), "add");
+        assert_eq!(all[2].value(&c), "add");
         let typing = State { typed: true, ..State::default() };
         assert_eq!(entries(&c, &typing, "cal"), vec![Entry::Item(1)]);
     }
