@@ -103,34 +103,30 @@ pub fn visuals_with(mode: Mode, accent: Accent) -> Visuals {
     v.weak_text_color = Some(color(p.text_secondary));
 
     // Static content draws on a panel; controls stack the three control backgrounds.
+    // Controls have no outline: they read as buttons by being a shade off the background.
     v.widgets.noninteractive = widget(
         p.surface_panel,
         p.border_subtle,
         border_width::THIN,
         p.text_primary,
     );
-    v.widgets.inactive = widget(
-        p.control_bg,
-        p.border_default,
-        border_width::THIN,
-        p.text_primary,
-    );
+    v.widgets.inactive = widget(p.control_bg, Rgba::new(0, 0, 0, 0), 0.0, p.text_primary);
     v.widgets.hovered = widget(
         p.control_bg_hover,
-        p.border_strong,
-        border_width::THIN,
+        Rgba::new(0, 0, 0, 0),
+        0.0,
         p.text_primary,
     );
     v.widgets.active = widget(
         p.control_bg_pressed,
-        p.border_focus,
-        border_width::THIN,
+        Rgba::new(0, 0, 0, 0),
+        0.0,
         p.text_primary,
     );
     v.widgets.open = widget(
         p.control_bg_hover,
-        p.border_default,
-        border_width::THIN,
+        Rgba::new(0, 0, 0, 0),
+        0.0,
         p.text_primary,
     );
 
@@ -156,7 +152,15 @@ pub fn visuals_with(mode: Mode, accent: Accent) -> Visuals {
     v.hyperlink_color = color(p.text_link);
     v.faint_bg_color = color(p.surface_sunken);
     v.extreme_bg_color = color(p.control_field_bg);
-    v.text_edit_bg_color = Some(color(p.control_field_bg));
+    // Fields lose their outline with the other controls, so a field that would be the colour of
+    // its panel takes the control fill to stay visible.
+    let field = if p.control_field_bg == p.surface_panel || p.control_field_bg == p.surface_overlay
+    {
+        p.control_bg
+    } else {
+        p.control_field_bg
+    };
+    v.text_edit_bg_color = Some(color(field));
     v.warn_fg_color = color(p.status_warning_fg);
     v.error_fg_color = color(p.status_danger_fg);
 
