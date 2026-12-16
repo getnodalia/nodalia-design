@@ -53,6 +53,8 @@ pub struct Combo<'a> {
     pub list_width: f32,
     /// Spoken name and hover hint of the field (already translated).
     pub hint: &'a str,
+    /// Name a screen reader gives the arrow button (for example "Font options"); empty: derived from `hint`.
+    pub arrow_label: &'a str,
     pub enabled: bool,
     /// Called each frame with the entry the pointer is over (a live preview of a font).
     pub on_hover: Option<&'a dyn Fn(&str)>,
@@ -79,6 +81,7 @@ impl<'a> Combo<'a> {
             search: false,
             list_width: 0.0,
             hint: "",
+            arrow_label: "",
             enabled: true,
             on_hover: None,
             warning: None,
@@ -239,6 +242,13 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
     let (gained, lost, changed, focused) =
         ui.data(|d| d.get_temp::<(bool, bool, bool, bool)>(id.with("resp"))).unwrap_or_default();
     let arrow = ui.interact(arrow_rect, id.with("arrow"), Sense::click());
+    {
+        let name = if c.arrow_label.is_empty() { c.hint.to_string() } else { c.arrow_label.to_string() };
+        if !name.is_empty() {
+            let enabled = c.enabled;
+            arrow.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, name.clone()));
+        }
+    }
     if !c.hint.is_empty() {
         arrow.clone().on_hover_text(c.hint);
     }
@@ -320,6 +330,7 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
     );
     chevron(ui, arrow_rect, st.open, ink);
     if let Some(note) = c.warning {
+        ui.ctx().accesskit_node_builder(te_id, |n| n.set_description(note));
         let mark = Rect::from_center_size(pos2(arrow_rect.left() - 9.0, frame.center().y), vec2(14.0, 14.0));
         let warn = ui.visuals().warn_fg_color;
         let tri = vec![pos2(mark.center().x, mark.top() + 1.0), pos2(mark.right() - 1.0, mark.bottom() - 1.0), pos2(mark.left() + 1.0, mark.bottom() - 1.0)];
@@ -409,6 +420,12 @@ fn draw_rows(ui: &mut Ui, c: &Combo<'_>, list: &[Entry], st: &mut State, current
         for line in rows.get(range).unwrap_or(&[]) {
             let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
             let v = ui.visuals().clone();
+            if let Line::Entry(i) = *line {
+                if let Some(entry) = list.get(i).copied() {
+                    let name = entry.label(c).to_string();
+                    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name.clone()));
+                }
+            }
             match *line {
                 Line::Heading(recent) => {
                     let text = if recent { c.recent_heading } else { c.all_heading };
