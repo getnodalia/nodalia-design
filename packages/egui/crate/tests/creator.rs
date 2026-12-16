@@ -408,3 +408,43 @@ fn a_sampled_chip_asks_only_for_points_of_its_own_shape() {
         assert!(!seen.borrow().is_empty());
     }
 }
+
+/// A ring's colour stays between its rims: egui does not draw a thick circle stroke centred on
+/// its path, which once left the band outside the chip and a bare line in its opening.
+#[test]
+fn a_ring_chip_keeps_its_colour_inside_its_rims() {
+    use cr::color_pair::{self as pair, Inks};
+    let inks = Inks::of(&look(Mode::Dark));
+    let ctx = egui::Context::default();
+    let rect = Rect::from_min_size(pos2(20.0, 20.0), vec2(pair::CHIP, pair::CHIP));
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        pair::solid(
+            ui.painter(),
+            &inks,
+            rect,
+            pair::hole(rect, 8.0),
+            egui::Color32::RED,
+        );
+    });
+    out.textures_delta.clear();
+    let mut discs = 0;
+    for clipped in &out.shapes {
+        let egui::Shape::Circle(c) = &clipped.shape else {
+            continue;
+        };
+        let reach = c.radius + c.stroke.width;
+        assert!(
+            reach <= pair::CHIP / 2.0 + 1.5,
+            "a circle reaches {reach} from the centre"
+        );
+        assert!(
+            c.stroke.width <= 1.0,
+            "a thick stroke stands in for the band"
+        );
+        if c.fill == egui::Color32::RED {
+            assert_eq!(c.radius, pair::CHIP / 2.0);
+            discs += 1;
+        }
+    }
+    assert_eq!(discs, 1, "the ring is one disc of its colour");
+}
