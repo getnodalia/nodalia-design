@@ -243,3 +243,77 @@ fn the_picker_is_a_field_that_opens_a_searchable_list() {
     }
     assert!(egui::Popup::is_id_open(&ctx, popup), "the list stays open");
 }
+
+/// Every rectangle `draw` paints, as (fill, outline width).
+fn painted_rects(mut draw: impl FnMut(&mut egui::Ui)) -> Vec<(egui::Color32, f32)> {
+    fn collect(shape: &egui::Shape, out: &mut Vec<(egui::Color32, f32)>) {
+        match shape {
+            egui::Shape::Rect(r) => out.push((r.fill, r.stroke.width)),
+            egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| collect(s, out)),
+            _ => {}
+        }
+    }
+    let ctx = egui::Context::default();
+    let mut rects = Vec::new();
+    for _ in 0..2 {
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| draw(ui));
+        out.textures_delta.clear();
+        rects.clear();
+        for clipped in &out.shapes {
+            collect(&clipped.shape, &mut rects);
+        }
+    }
+    rects
+}
+
+#[test]
+fn a_secondary_button_and_a_field_are_a_fill_with_no_outline() {
+    for mode in [Mode::Light, Mode::Dark] {
+        let look = look(mode);
+        let p = &look.palette;
+
+        let button = painted_rects(|ui| {
+            cr::secondary_button(ui, &look, "Cancel", true);
+        });
+        assert!(
+            button.iter().all(|(_, outline)| *outline == 0.0),
+            "{mode:?}: a secondary button has no outline: {button:?}"
+        );
+        let [rest, hover, pressed] = nodalia_theme::for_egui::control_fills(p);
+        assert!(
+            button.iter().any(|(fill, _)| *fill == color(rest)),
+            "{mode:?}: a secondary button is filled with the control colour: {button:?}"
+        );
+        assert_ne!(
+            rest, p.surface_panel,
+            "{mode:?}: a button differs from its panel"
+        );
+        assert_ne!(
+            rest, p.surface_overlay,
+            "{mode:?}: a button differs from its dialog"
+        );
+        assert_ne!(rest, hover, "{mode:?}: hovering changes the fill");
+        assert_ne!(hover, pressed, "{mode:?}: pressing changes the fill");
+
+        let field = painted_rects(|ui| {
+            cr::field_frame(&look).show(ui, |ui| ui.label("Name"));
+        });
+        let fill = nodalia_theme::for_egui::field_fill(p);
+        assert!(
+            field.iter().all(|(_, outline)| *outline == 0.0),
+            "{mode:?}: a field has no outline: {field:?}"
+        );
+        assert!(
+            field.iter().any(|(f, _)| *f == color(fill)),
+            "{mode:?}: a field is filled: {field:?}"
+        );
+        assert_ne!(
+            fill, p.surface_panel,
+            "{mode:?}: a field differs from its panel"
+        );
+        assert_ne!(
+            fill, p.surface_overlay,
+            "{mode:?}: a field differs from its dialog"
+        );
+    }
+}

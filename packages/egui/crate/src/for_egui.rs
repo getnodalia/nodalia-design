@@ -110,25 +110,11 @@ pub fn visuals_with(mode: Mode, accent: Accent) -> Visuals {
         border_width::THIN,
         p.text_primary,
     );
-    v.widgets.inactive = widget(p.control_bg, Rgba::new(0, 0, 0, 0), 0.0, p.text_primary);
-    v.widgets.hovered = widget(
-        p.control_bg_hover,
-        Rgba::new(0, 0, 0, 0),
-        0.0,
-        p.text_primary,
-    );
-    v.widgets.active = widget(
-        p.control_bg_pressed,
-        Rgba::new(0, 0, 0, 0),
-        0.0,
-        p.text_primary,
-    );
-    v.widgets.open = widget(
-        p.control_bg_hover,
-        Rgba::new(0, 0, 0, 0),
-        0.0,
-        p.text_primary,
-    );
+    let [rest, hover, pressed] = control_fills(p);
+    v.widgets.inactive = widget(rest, Rgba::new(0, 0, 0, 0), 0.0, p.text_primary);
+    v.widgets.hovered = widget(hover, Rgba::new(0, 0, 0, 0), 0.0, p.text_primary);
+    v.widgets.active = widget(pressed, Rgba::new(0, 0, 0, 0), 0.0, p.text_primary);
+    v.widgets.open = widget(hover, Rgba::new(0, 0, 0, 0), 0.0, p.text_primary);
 
     // Buttons have no outline (a few pixels of black around a button read as a box, not a
     // button): the fill is what sets a control apart. High contrast keeps its outlines.
@@ -152,15 +138,7 @@ pub fn visuals_with(mode: Mode, accent: Accent) -> Visuals {
     v.hyperlink_color = color(p.text_link);
     v.faint_bg_color = color(p.surface_sunken);
     v.extreme_bg_color = color(p.control_field_bg);
-    // Fields lose their outline with the other controls, so a field that would be the colour of
-    // its panel takes the control fill to stay visible.
-    let field = if p.control_field_bg == p.surface_panel || p.control_field_bg == p.surface_overlay
-    {
-        p.control_bg
-    } else {
-        p.control_field_bg
-    };
-    v.text_edit_bg_color = Some(color(field));
+    v.text_edit_bg_color = Some(color(field_fill(p)));
     v.warn_fg_color = color(p.status_warning_fg);
     v.error_fg_color = color(p.status_danger_fg);
 
@@ -249,4 +227,39 @@ pub fn apply_system(ctx: &Context, appearance: &Appearance) {
         }),
     );
     ctx.set_theme(ThemePreference::System);
+}
+
+/// The fill of a field (text field, dropdown, picker). Fields have no outline, like every other
+/// control, so a field that would be the colour of its panel or dialog takes the control fill to
+/// stay visible.
+pub fn field_fill(p: &Palette) -> crate::Rgba {
+    if p.control_field_bg == p.surface_panel || p.control_field_bg == p.surface_overlay {
+        p.control_bg
+    } else {
+        p.control_field_bg
+    }
+}
+
+/// The fills of a button at rest, under the pointer and pressed. Buttons have no outline, so the
+/// resting fill must differ from both surfaces a button sits on, the panel and the dialog. Where
+/// the palette's control colour is one of them (the dark palette's is its dialog colour), the
+/// ramp moves up a step: hover's colour at rest, pressed's under the pointer, and a step further
+/// towards the text colour when pressed.
+pub fn control_fills(p: &Palette) -> [Rgba; 3] {
+    if p.control_bg != p.surface_panel && p.control_bg != p.surface_overlay {
+        return [p.control_bg, p.control_bg_hover, p.control_bg_pressed];
+    }
+    let toward_text = |from: u8, to: u8| {
+        let step = (i16::from(to) - i16::from(from)) / 8;
+        u8::try_from(i16::from(from) + step).unwrap_or(from)
+    };
+    let a = p.control_bg_pressed;
+    let t = p.text_primary;
+    let further = Rgba::new(
+        toward_text(a.r, t.r),
+        toward_text(a.g, t.g),
+        toward_text(a.b, t.b),
+        a.a,
+    );
+    [p.control_bg_hover, p.control_bg_pressed, further]
 }
