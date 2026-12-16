@@ -381,7 +381,32 @@ impl StyleManager {
 /// GTK also ships draws nothing, so what is on screen is NDL's or unstyled, never a mix.
 const BASE_THEME: &str = "Empty";
 
+/// GTK's empty theme has one sheet, `gtk.css`. GTK asks a theme for a variant of it when the
+/// desktop prefers dark (`gtk-application-prefer-dark-theme`, as many set in `settings.ini`) or
+/// more contrast: `gtk-dark.css`, `gtk-hc.css` or `gtk-hc-dark.css`. The empty theme has none of
+/// them, and GTK then falls back to that variant of its *default* theme. Adwaita's dark sheet
+/// ended up under NDL's light one: white row titles and entry text on white cards. This resource
+/// adds the three variants, as empty as the first, so the lookup never leaves the empty theme.
+const BASE_THEME_VARIANTS: &[u8] = include_bytes!("base-theme/empty-variants.gresource");
+
+/// The variants GTK may ask the base theme for, besides the plain one it ships.
+#[cfg(test)]
+const BASE_THEME_VARIANT_NAMES: [&str; 3] = ["dark", "hc", "hc-dark"];
+
+fn base_theme_variants() -> Result<gtk::gio::Resource, glib::Error> {
+    gtk::gio::Resource::from_data(&glib::Bytes::from_static(BASE_THEME_VARIANTS))
+}
+
+fn register_base_theme_variants() {
+    // A resource that does not load leaves GTK as it was before: nothing to report to the user.
+    if let Ok(resource) = base_theme_variants() {
+        gtk::gio::resources_register(&resource);
+    }
+}
+
 fn replace_base_theme(settings: &gtk::Settings) {
+    // Before the theme is named: naming it is what makes GTK look the variant up.
+    register_base_theme_variants();
     settings.set_gtk_theme_name(Some(BASE_THEME));
     settings.connect_gtk_theme_name_notify(|settings| {
         if settings.gtk_theme_name().as_deref() != Some(BASE_THEME) {
@@ -393,6 +418,20 @@ fn replace_base_theme(settings: &gtk::Settings) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_base_theme_has_every_variant_gtk_may_ask_for() {
+        let resource = base_theme_variants().expect("the embedded resource loads");
+        for variant in BASE_THEME_VARIANT_NAMES {
+            let path = format!("/org/gtk/libgtk/theme/{BASE_THEME}/gtk-{variant}.css");
+            assert!(
+                resource
+                    .lookup_data(&path, gtk::gio::ResourceLookupFlags::NONE)
+                    .is_ok(),
+                "{path} is missing: GTK would fall back to its default theme's {variant} sheet"
+            );
+        }
+    }
 
     #[test]
     #[cfg(not(target_os = "linux"))]
