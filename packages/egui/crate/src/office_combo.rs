@@ -234,6 +234,9 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
         if !c.hint.is_empty() {
             let hint = c.hint.to_string();
             resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, hint.clone()));
+            if !st.open {
+                let r: egui::Response = (*resp).clone(); r.on_hover_text(c.hint);
+            }
         }
         // Everything below reads the field through `resp` after this closure.
         let flags = (resp.gained_focus(), resp.lost_focus(), resp.changed(), resp.has_focus());
