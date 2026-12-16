@@ -315,6 +315,8 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
         })
         .filter(|s| !s.is_empty() || st.typed);
         st = State::default();
+        // The key is spent: a dialog the commit raises in this frame must not see it as its own.
+        ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
     } else if (focused || lost) && ui.input(|i| i.key_pressed(Key::Escape)) {
         st = State::default();
     }
@@ -324,12 +326,11 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
     let v = ui.visuals();
     let fill = if !c.enabled {
         v.widgets.noninteractive.weak_bg_fill
-    } else if focused || st.open {
-        v.extreme_bg_color
-    } else if hovered {
+    } else if hovered && !(focused || st.open) {
         v.widgets.hovered.weak_bg_fill
     } else {
-        v.widgets.inactive.weak_bg_fill
+        // The fill a text field has in this theme: it is what sets the box apart from its surface.
+        v.text_edit_bg_color()
     };
     let ring = if focused || st.open { v.selection.stroke } else { Stroke::NONE };
     let ink = if c.enabled { v.widgets.inactive.fg_stroke.color } else { v.widgets.noninteractive.fg_stroke.color.gamma_multiply(0.5) };
