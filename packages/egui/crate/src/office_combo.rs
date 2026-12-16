@@ -155,7 +155,7 @@ impl Entry {
 /// actions.
 fn entries(c: &Combo<'_>, st: &State, query: &str) -> Vec<Entry> {
     let mut out = Vec::new();
-    let filtering = c.search && st.typed;
+    let filtering = c.search && st.typed && !query.trim().is_empty();
     if !filtering {
         out.extend((0..c.recent.len()).map(Entry::Recent));
     }
