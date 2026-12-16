@@ -243,3 +243,94 @@ fn the_picker_is_a_field_that_opens_a_searchable_list() {
     }
     assert!(egui::Popup::is_id_open(&ctx, popup), "the list stays open");
 }
+
+#[test]
+fn the_colour_pair_keeps_its_chips_inside_the_block_and_apart_from_its_buttons() {
+    use cr::color_pair::{self as pair, Arrangement};
+    for arrangement in [Arrangement::Stacked, Arrangement::Side] {
+        for extra in [0.0, 9.0, 40.0] {
+            let block =
+                Rect::from_min_size(pos2(10.0, 20.0), pair::size(arrangement) + vec2(extra, 0.0));
+            let l = pair::layout(block, arrangement);
+            for r in [l.front, l.back] {
+                assert_eq!(r.size(), vec2(pair::CHIP, pair::CHIP));
+                assert!(
+                    block.contains_rect(r),
+                    "{arrangement:?} {extra}: {r:?} leaves {block:?}"
+                );
+            }
+            assert!(
+                block.expand(0.5).contains_rect(l.swap),
+                "{arrangement:?} {extra}: swap leaves the block"
+            );
+            assert!(!l.default.intersects(l.swap));
+            // The chips are centred in the block, to the pixel.
+            let mid = (l.front.left() + l.back.right()) / 2.0;
+            assert!((mid - block.center().x).abs() <= 0.5);
+        }
+    }
+}
+
+#[test]
+fn the_colour_pair_paints_discs_rings_gradients_and_its_buttons() {
+    use cr::color_pair::{self as pair, Arrangement, Inks};
+    for mode in [Mode::Light, Mode::Dark] {
+        let look = look(mode);
+        let inks = Inks::of(&look);
+        assert_ne!(inks.rim_light, inks.rim_dark);
+        run(|ui| {
+            let (rect, _) =
+                ui.allocate_exact_size(pair::size(Arrangement::Stacked), egui::Sense::hover());
+            let l = pair::layout(rect, Arrangement::Stacked);
+            let p = ui.painter();
+            let ring = pair::hole(l.back, 8.0);
+            assert_eq!(ring, 7.0);
+            pair::checker(p, l.back, ring);
+            pair::sampled(p, l.back, ring, |u| {
+                egui::Color32::from_gray((u.x * 255.0) as u8)
+            });
+            pair::rims(p, &inks, l.back, ring);
+            pair::lift(p, &inks, l.front, 0.0);
+            pair::solid(p, &inks, l.front, 0.0, egui::Color32::WHITE);
+            pair::slash(p, l.front);
+            pair::lift(p, &inks, l.back, ring);
+            pair::solid(p, &inks, l.back, ring, egui::Color32::RED);
+            pair::focus(p, &inks, l.front);
+            let d = pair::diagonal(Rect::from_min_size(pos2(0.0, 0.0), vec2(36.0, 36.0)), 22.0);
+            assert_eq!(d.back.max, pos2(36.0, 36.0));
+            assert!(!d.swap.intersects(d.default));
+            pair::swap_curve(p, &inks, l.swap, true);
+            pair::default_dots(
+                p,
+                &inks,
+                l.default,
+                true,
+                egui::Color32::BLACK,
+                egui::Color32::WHITE,
+            );
+        });
+    }
+}
+
+#[test]
+fn a_sampled_chip_asks_only_for_points_of_its_own_shape() {
+    use cr::color_pair as pair;
+    let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(30.0, 30.0));
+    for hole in [0.0, 7.0] {
+        let seen = std::cell::RefCell::new(Vec::new());
+        run(|ui| {
+            pair::sampled(ui.painter(), rect, hole, |u| {
+                seen.borrow_mut().push(u);
+                egui::Color32::WHITE
+            });
+        });
+        for u in seen.borrow().iter() {
+            let d = (*u - vec2(0.5, 0.5)).length() * 30.0;
+            assert!(
+                d <= 15.0 + 1e-3 && d >= hole - 1e-3,
+                "{u:?} is outside the chip (hole {hole})"
+            );
+        }
+        assert!(!seen.borrow().is_empty());
+    }
+}
