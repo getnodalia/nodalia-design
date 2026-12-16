@@ -198,7 +198,9 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
     let text_rect = Rect::from_min_max(frame.min, pos2(arrow_rect.left(), frame.bottom()));
     let bg = ui.painter().add(Shape::Noop);
     let whole = ui.interact(frame, id.with("whole"), Sense::hover());
-    if c.focus && c.enabled {
+    // The padding around the text focuses the field too; the field itself is added on top of this.
+    let pad = ui.interact(text_rect, id.with("pad"), Sense::click());
+    if (c.focus || pad.clicked()) && c.enabled {
         ui.memory_mut(|m| m.request_focus(te_id));
     }
 
@@ -301,13 +303,13 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
 
     // Enter applies the highlighted entry when the person typed or moved, else the text as it is.
     if lost && ui.input(|i| i.key_pressed(Key::Enter)) && c.enabled {
-        let by_list = (st.typed || st.moved) && st.open;
+        let by_list = (st.moved || (st.typed && !text.trim().is_empty())) && st.open;
         let hl = st.highlight.and_then(|h| list.get(h));
         picked = Some(match (by_list, hl) {
             (true, Some(e)) => e.value(&c).to_string(),
             _ => text.trim().to_string(),
         })
-        .filter(|s| !s.is_empty());
+        .filter(|s| !s.is_empty() || st.typed);
         st = State::default();
     } else if (focused || lost) && ui.input(|i| i.key_pressed(Key::Escape)) {
         st = State::default();
