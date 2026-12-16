@@ -54,6 +54,8 @@ pub struct Combo<'a> {
     /// Spoken name and hover hint of the field (already translated).
     pub hint: &'a str,
     pub enabled: bool,
+    /// A note shown with a warning mark inside the field (a font that is not installed).
+    pub warning: Option<&'a str>,
     /// Moves the keyboard focus into the field this frame (a key tip or a shortcut).
     pub focus: bool,
     /// Draws an entry itself instead of as plain text.
@@ -76,6 +78,7 @@ impl<'a> Combo<'a> {
             list_width: 0.0,
             hint: "",
             enabled: true,
+            warning: None,
             focus: false,
             preview: None,
         }
@@ -116,17 +119,48 @@ pub fn matches(query: &str, items: &[String]) -> Vec<usize> {
     exact
 }
 
+/// One selectable entry of the list, by position in the app's slices (nothing is copied: a font
+/// list holds thousands of families).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Entry {
+    Recent(usize),
+    Item(usize),
+    Action(usize),
+}
+
+impl Entry {
+    fn label<'a>(self, c: &'a Combo<'_>) -> &'a str {
+        match self {
+            Entry::Recent(i) => c.recent.get(i).map_or("", String::as_str),
+            Entry::Item(i) => c.items.get(i).map_or("", String::as_str),
+            Entry::Action(i) => c.actions.get(i).map_or("", |a| a.1),
+        }
+    }
+
+    fn value<'a>(self, c: &'a Combo<'_>) -> &'a str {
+        match self {
+            Entry::Action(i) => c.actions.get(i).map_or("", |a| a.0),
+            other => other.label(c),
+        }
+    }
+}
+
 /// Every selectable entry in the order the list shows them: recents, then the matches, then the
-/// actions. Returns `(label, value)`.
-fn entries(c: &Combo<'_>, st: &State, query: &str) -> Vec<(String, String)> {
+/// actions.
+fn entries(c: &Combo<'_>, st: &State, query: &str) -> Vec<Entry> {
     let mut out = Vec::new();
     let filtering = c.search && st.typed;
     if !filtering {
-        out.extend(c.recent.iter().map(|r| (r.clone(), r.clone())));
+        out.extend((0..c.recent.len()).map(Entry::Recent));
     }
-    let idx = if filtering { matches(query, c.items) } else { (0..c.items.len()).collect() };
-    out.extend(idx.into_iter().filter_map(|i| c.items.get(i)).map(|s| (s.clone(), s.clone())));
-    out.extend(c.actions.iter().map(|(v, l)| (l.to_string(), v.to_string())));
+    if filtering {
+        out.extend(matches(query, c.items).into_iter().map(Entry::Item));
+    } else {
+        out.extend((0..c.items.len()).map(Entry::Item));
+    }
+    if !filtering {
+        out.extend((0..c.actions.len()).map(Entry::Action));
+    }
     out
 }
 
@@ -188,7 +222,7 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
             .font(FontId::proportional(13.0))
             .frame(egui::Frame::NONE)
             .align(Align2::LEFT_CENTER)
-            .desired_width(text_rect.width() - 14.0);
+            .desired_width(text_rect.width() - if c.warning.is_some() { 30.0 } else { 14.0 });
         let out = edit.show(ui);
         let resp = out.response;
         if !c.hint.is_empty() {
@@ -231,7 +265,7 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
 
     // The list, with the highlight kept on a valid row.
     let list = entries(&c, &st, &text);
-    let current_row = list.iter().position(|(_, v)| v == c.current);
+    let current_row = list.iter().position(|e| !matches!(e, Entry::Action(_)) && e.value(&c) == c.current);
     if st.open {
         if !st.moved {
             st.highlight = if st.typed { (!list.is_empty()).then_some(0) } else { current_row };
@@ -254,7 +288,7 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
         let by_list = (st.typed || st.moved) && st.open;
         let hl = st.highlight.and_then(|h| list.get(h));
         picked = Some(match (by_list, hl) {
-            (true, Some((_, v))) => v.clone(),
+            (true, Some(e)) => e.value(&c).to_string(),
             _ => text.trim().to_string(),
         })
         .filter(|s| !s.is_empty());
@@ -282,6 +316,16 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
         egui::epaint::RectShape::new(frame, CornerRadius::same(RADIUS), fill, ring, egui::StrokeKind::Inside),
     );
     chevron(ui, arrow_rect, st.open, ink);
+    if let Some(note) = c.warning {
+        let mark = Rect::from_center_size(pos2(arrow_rect.left() - 9.0, frame.center().y), vec2(14.0, 14.0));
+        let warn = ui.visuals().warn_fg_color;
+        let tri = vec![pos2(mark.center().x, mark.top() + 1.0), pos2(mark.right() - 1.0, mark.bottom() - 1.0), pos2(mark.left() + 1.0, mark.bottom() - 1.0)];
+        ui.painter().add(Shape::closed_line(tri, Stroke::new(1.5, warn)));
+        ui.painter().line_segment([pos2(mark.center().x, mark.top() + 5.0), pos2(mark.center().x, mark.bottom() - 5.0)], Stroke::new(1.5, warn));
+        ui.painter().circle_filled(pos2(mark.center().x, mark.bottom() - 3.0), 0.9, warn);
+        let hit = ui.interact(mark, id.with("warn"), Sense::hover());
+        hit.on_hover_text(note);
+    }
 
     if st.open {
         let width = frame.width().max(c.list_width);
@@ -294,9 +338,7 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
             .show(ui.ctx(), |ui| {
                 egui::Frame::popup(ui.style()).corner_radius(CornerRadius::same(RADIUS)).inner_margin(4.0).show(ui, |ui| {
                     ui.set_width(width - 8.0);
-                    egui::ScrollArea::vertical().max_height(MAX_LIST).auto_shrink([false, true]).show(ui, |ui| {
-                        draw_rows(ui, &c, &list, &mut st, current_row, &mut clicked);
-                    });
+                    draw_rows(ui, &c, &list, &mut st, current_row, &mut clicked);
                 });
             });
         let popup_rect = area.response.rect;
@@ -321,63 +363,86 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
     (picked, whole)
 }
 
-fn draw_rows(
-    ui: &mut Ui,
-    c: &Combo<'_>,
-    list: &[(String, String)],
-    st: &mut State,
-    current_row: Option<usize>,
-    clicked: &mut Option<String>,
-) {
-    let recent = if c.search && st.typed { 0 } else { c.recent.len() };
-    let actions_from = list.len().saturating_sub(c.actions.len());
-    let heading = |ui: &mut Ui, text: &str| {
-        if !text.is_empty() {
-            ui.add_space(2.0);
-            ui.label(egui::RichText::new(text).small().weak());
-        }
-    };
-    for (i, (label, value)) in list.iter().enumerate() {
-        if i == 0 && recent > 0 {
-            heading(ui, c.recent_heading);
-        }
-        if i == recent && recent > 0 {
-            heading(ui, c.all_heading);
-        }
-        if i == actions_from && !c.actions.is_empty() {
-            ui.separator();
-        }
-        let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
-        let v = ui.visuals().clone();
-        let is_current = Some(i) == current_row;
-        let is_highlight = st.highlight == Some(i);
-        if is_highlight || resp.hovered() {
-            ui.painter().rect_filled(rect, CornerRadius::same(6), v.widgets.hovered.weak_bg_fill);
-        } else if is_current {
-            ui.painter().rect_filled(rect, CornerRadius::same(6), v.selection.bg_fill.gamma_multiply(0.5));
-        }
-        let drawn = match (&c.preview, i >= actions_from && !c.actions.is_empty()) {
-            (Some(preview), false) => {
-                let mut row = ui.new_child(
-                    UiBuilder::new().max_rect(rect.shrink2(vec2(8.0, 0.0))).layout(Layout::left_to_right(Align::Center)).sense(Sense::hover()),
-                );
-                preview(&mut row, label);
-                true
+/// A line of the list: a heading, a rule, or an entry (by position in the entry list).
+#[derive(Clone, Copy)]
+enum Line {
+    Heading(bool),
+    Rule,
+    Entry(usize),
+}
+
+fn lines(c: &Combo<'_>, list: &[Entry]) -> Vec<Line> {
+    let mut out = Vec::with_capacity(list.len() + 4);
+    let mut was = None;
+    for (i, e) in list.iter().enumerate() {
+        let kind = std::mem::discriminant(e);
+        if was != Some(kind) {
+            match e {
+                Entry::Recent(_) if !c.recent_heading.is_empty() => out.push(Line::Heading(true)),
+                Entry::Item(_) if !c.recent.is_empty() && !c.all_heading.is_empty() && was.is_some() => out.push(Line::Heading(false)),
+                Entry::Action(_) if was.is_some() => out.push(Line::Rule),
+                _ => {}
             }
-            _ => false,
-        };
-        if !drawn {
-            let color = if is_current { v.selection.stroke.color } else { v.widgets.inactive.fg_stroke.color };
-            ui.painter().text(pos2(rect.left() + 10.0, rect.center().y), Align2::LEFT_CENTER, label, FontId::proportional(13.0), color);
+            was = Some(kind);
         }
-        if st.reveal && is_highlight {
-            ui.scroll_to_rect(rect, None);
-        }
-        if resp.clicked() {
-            *clicked = Some(value.clone());
-        }
+        out.push(Line::Entry(i));
     }
-    st.reveal = false;
+    out
+}
+
+/// The list's rows, only those in view built (a font list is thousands of rows long).
+fn draw_rows(ui: &mut Ui, c: &Combo<'_>, list: &[Entry], st: &mut State, current_row: Option<usize>, clicked: &mut Option<String>) {
+    let rows = lines(c, list);
+    ui.spacing_mut().item_spacing.y = 0.0;
+    let mut area = egui::ScrollArea::vertical().max_height(MAX_LIST).auto_shrink([false, true]);
+    if st.reveal {
+        let target = st.highlight.and_then(|h| rows.iter().position(|l| matches!(l, Line::Entry(i) if *i == h)));
+        if let Some(t) = target {
+            area = area.vertical_scroll_offset((t as f32 * ROW - MAX_LIST / 2.0).max(0.0));
+        }
+        st.reveal = false;
+    }
+    area.show_rows(ui, ROW, rows.len(), |ui, range| {
+        for line in rows.get(range).unwrap_or(&[]) {
+            let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
+            let v = ui.visuals().clone();
+            match *line {
+                Line::Heading(recent) => {
+                    let text = if recent { c.recent_heading } else { c.all_heading };
+                    ui.painter().text(pos2(rect.left() + 10.0, rect.center().y), Align2::LEFT_CENTER, text, FontId::proportional(11.0), v.weak_text_color());
+                }
+                Line::Rule => {
+                    let y = rect.center().y;
+                    ui.painter().hline(rect.x_range(), y, Stroke::new(1.0, v.widgets.noninteractive.bg_fill));
+                }
+                Line::Entry(i) => {
+                    let Some(entry) = list.get(i).copied() else { continue };
+                    let is_current = Some(i) == current_row;
+                    if st.highlight == Some(i) || resp.hovered() {
+                        ui.painter().rect_filled(rect, CornerRadius::same(6), v.widgets.hovered.weak_bg_fill);
+                    } else if is_current {
+                        ui.painter().rect_filled(rect, CornerRadius::same(6), v.selection.bg_fill.gamma_multiply(0.5));
+                    }
+                    let label = entry.label(c);
+                    match (&c.preview, entry) {
+                        (Some(preview), Entry::Recent(_) | Entry::Item(_)) => {
+                            let mut row = ui.new_child(
+                                UiBuilder::new().max_rect(rect.shrink2(vec2(8.0, 0.0))).layout(Layout::left_to_right(Align::Center)),
+                            );
+                            preview(&mut row, label);
+                        }
+                        _ => {
+                            let color = if is_current { v.selection.stroke.color } else { v.widgets.inactive.fg_stroke.color };
+                            ui.painter().text(pos2(rect.left() + 10.0, rect.center().y), Align2::LEFT_CENTER, label, FontId::proportional(13.0), color);
+                        }
+                    }
+                    if resp.clicked() {
+                        *clicked = Some(entry.value(c).to_string());
+                    }
+                }
+            }
+        }
+    });
 }
 
 fn chevron(ui: &Ui, area: Rect, open: bool, ink: Color32) {
@@ -412,18 +477,40 @@ mod tests {
         let st = State { typed: true, ..State::default() };
         assert_eq!(entries(&c, &st, "1").len(), 3);
         c.search = true;
-        assert_eq!(entries(&c, &st, "1").len(), 1);
+        assert_eq!(entries(&c, &st, "1"), vec![Entry::Item(2)]);
     }
 
     #[test]
     fn recents_come_first_and_vanish_while_typing() {
         let list = items(&["Arial", "Calibri"]);
         let recent = items(&["Calibri"]);
+        let actions = [("add", "Add Font…")];
         let mut c = Combo::new("font", 150.0, "Arial", &list);
         c.recent = &recent;
+        c.actions = &actions;
         c.search = true;
-        assert_eq!(entries(&c, &State::default(), "")[0].0, "Calibri");
+        let all = entries(&c, &State::default(), "");
+        assert_eq!(all, vec![Entry::Recent(0), Entry::Item(0), Entry::Item(1), Entry::Action(0)]);
+        assert_eq!(all[0].value(&c), "Calibri");
+        assert_eq!(all[3].value(&c), "add");
         let typing = State { typed: true, ..State::default() };
-        assert_eq!(entries(&c, &typing, "cal").len(), 1);
+        assert_eq!(entries(&c, &typing, "cal"), vec![Entry::Item(1)]);
+    }
+
+    #[test]
+    fn headings_and_rules_split_the_sections() {
+        let list = items(&["Arial"]);
+        let recent = items(&["Calibri"]);
+        let actions = [("add", "Add Font…")];
+        let mut c = Combo::new("font", 150.0, "Arial", &list);
+        c.recent = &recent;
+        c.recent_heading = "Recent";
+        c.all_heading = "All";
+        c.actions = &actions;
+        let l = lines(&c, &entries(&c, &State::default(), ""));
+        assert_eq!(l.len(), 3 + 1 + 1 + 1);
+        assert!(matches!(l[0], Line::Heading(true)));
+        assert!(matches!(l[2], Line::Heading(false)));
+        assert!(matches!(l[4], Line::Rule));
     }
 }
