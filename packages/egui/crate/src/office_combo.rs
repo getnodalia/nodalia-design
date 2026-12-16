@@ -324,13 +324,12 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
     // Painted last so hover and focus are known; sits under the field and the chevron.
     let hovered = ui.rect_contains_pointer(frame) && c.enabled;
     let v = ui.visuals();
-    let fill = if !c.enabled {
-        v.widgets.noninteractive.weak_bg_fill
-    } else if focused || st.open {
+    let fill = if c.enabled && (focused || st.open) {
         v.text_edit_bg_color()
     } else if hovered {
         v.widgets.hovered.weak_bg_fill
     } else {
+        // (A disabled box keeps this fill: only its text and chevron fade.)
         // A shade off the theme's field fill, away from the surface's lightness: the fill alone sets the box
         // apart from its surface, so it has to be a clear step from it.
         v.text_edit_bg_color().lerp_to_gamma(if v.dark_mode { Color32::WHITE } else { Color32::BLACK }, 0.06)
