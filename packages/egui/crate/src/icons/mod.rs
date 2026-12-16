@@ -18,6 +18,8 @@ mod data;
 mod paint;
 pub mod volumetric;
 #[cfg(feature = "egui")]
+pub mod office;
+#[cfg(feature = "egui")]
 pub use paint::{paint, Style};
 
 /// The regular stroke on the 24 grid.
