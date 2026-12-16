@@ -990,13 +990,13 @@ export const ICONS = {
     '<circle cx="16.75" cy="15.25" r="2.75"/>',
     '<path d="M19.5 12.5V18"/>',
   ] },
-  "grow-font": { group: "text", body: [
-    '<path d="M3.5 19 8 6.5l4.5 12.5M5.1 14.75h5.8"/>',
-    '<path d="M17.5 13V5.5M14.75 8.25l2.75-2.75 2.75 2.75"/>',
+  "grow-font": { group: "text", fill: [1], body: [
+    '<path d="M3 19.5 8.5 5l5.5 14.5M4.9 14.5h7.2"/>',
+    '<path d="M15.5 9.5 18.25 5.5 21 9.5z"/>',
   ] },
-  "shrink-font": { group: "text", body: [
-    '<path d="M3.5 19 8 6.5l4.5 12.5M5.1 14.75h5.8"/>',
-    '<path d="M17.5 5.5V13M14.75 10.25l2.75 2.75 2.75-2.75"/>',
+  "shrink-font": { group: "text", fill: [1], body: [
+    '<path d="M4 19.5 8.5 9l4.5 10.5M5.5 16h6"/>',
+    '<path d="M15.5 5.5h5.5L18.25 9.5z"/>',
   ] },
   "subscript": { group: "text", body: [
     '<path d="M4 6l7.5 9M11.5 6 4 15"/>',
@@ -1551,6 +1551,27 @@ export const ICONS = {
     '<path d="M8.5 4.5v15"/>',
     '<rect x="11" y="7" width="7" height="6" rx="0.75"/>',
     '<path d="M11 16.5h7"/>',
+  ] },
+  "view-outline": { group: "slides", body: [
+    '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/>',
+    '<path d="M7 9h.5M7 16h.5M9.5 12.5h.5"/>',
+    '<path d="M10.5 9h6.5M13 12.5h4M10.5 16h6.5"/>',
+  ] },
+  "view-sorter": { group: "slides", fill: [0,1,2,3], body: [
+    '<rect x="3.5" y="5" width="7" height="5.5" rx="1"/>',
+    '<rect x="13.5" y="5" width="7" height="5.5" rx="1"/>',
+    '<rect x="3.5" y="13.5" width="7" height="5.5" rx="1"/>',
+    '<rect x="13.5" y="13.5" width="7" height="5.5" rx="1"/>',
+  ] },
+  "view-reading": { group: "slides", body: [
+    '<path d="M12 6.5C10 5 7.5 4.5 4 4.5V18c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4.5c-3.5 0-6 .5-8 2z"/>',
+    '<path d="M12 6.5V20"/>',
+    '<path d="M6.5 8.5c1.2 0 2.2.2 3 .5M6.5 12c1.2 0 2.2.2 3 .5"/>',
+  ] },
+  "notes-pane": { group: "slides", body: [
+    '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/>',
+    '<path d="M3.5 14h17"/>',
+    '<path d="M7 16.75h7"/>',
   ] },
   "view-notes-page": { group: "slides", fill: [1], body: [
     '<rect x="5" y="3" width="14" height="18" rx="1.5"/>',
