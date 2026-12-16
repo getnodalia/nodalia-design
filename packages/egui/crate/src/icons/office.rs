@@ -38,7 +38,7 @@ impl Kind {
         } else if has(&["delete", "remove", "clear", "erase", "trash", "cut"]) {
             Kind::Remove
         } else if has(&[
-            "save", "open", "print", "export", "import", "share", "download", "upload", "file", "folder", "send", "mail",
+            "paste", "clipboard", "copy", "save", "open", "print", "export", "import", "share", "download", "upload", "file", "folder", "send", "mail",
         ]) {
             Kind::File
         } else if has(&[
