@@ -33,7 +33,9 @@ impl Kind {
     pub fn of(icon: &Icon) -> Kind {
         let n = icon.name;
         let has = |keys: &[&str]| keys.iter().any(|k| n.contains(k));
-        if has(&["delete", "remove", "clear", "erase", "trash", "cut"]) {
+        if has(&["chevron", "arrow", "caret", "close", "more", "menu", "dropdown", "expand", "collapse", "check", "dots"]) {
+            Kind::Neutral
+        } else if has(&["delete", "remove", "clear", "erase", "trash", "cut"]) {
             Kind::Remove
         } else if has(&[
             "save", "open", "print", "export", "import", "share", "download", "upload", "file", "folder", "send", "mail",
@@ -87,15 +89,18 @@ impl Kind {
 }
 
 /// Paints `icon` into the square `rect` in the NDL Office style: a tinted tile with the bold
-/// glyph in the tool's colour. `ink` is the theme's icon colour, used for neutral tools and
-/// when `enabled` is false (a disabled tool is the plain glyph at the ink it was given, with no
-/// tile). False when the icon cannot be drawn.
-pub fn paint_office(p: &Painter, rect: Rect, icon: &Icon, ink: Color32, dark: bool, enabled: bool) -> bool {
+/// glyph in the tool's colour. `ink` is the theme's icon colour, used for neutral tools, for
+/// glyphs too small for a tile, and when `enabled` is false or `ink` is translucent (a disabled
+/// tool is the plain glyph at the ink it was given, with no tile). The theme (light or dark) is
+/// read from the painter's context. False when the icon cannot be drawn.
+pub fn paint_office(p: &Painter, rect: Rect, icon: &Icon, ink: Color32, enabled: bool) -> bool {
     let kind = Kind::of(icon);
-    let Some(tint) = kind.color(dark).filter(|_| enabled) else {
+    let dark = p.ctx().global_style().visuals.dark_mode;
+    let side = rect.width().min(rect.height());
+    let plain = !enabled || ink.a() < 255 || side < 13.0;
+    let Some(tint) = kind.color(dark).filter(|_| !plain) else {
         return paint(p, rect, icon, Style::bold(ink));
     };
-    let side = rect.width().min(rect.height());
     let tile = Rect::from_center_size(rect.center(), egui::vec2(side, side));
     let radius = (side * 0.24).round().clamp(0.0, 255.0) as u8;
     let alpha = if dark { 0.24 } else { 0.14 };
