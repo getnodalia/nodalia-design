@@ -163,7 +163,15 @@ fn entries(c: &Combo<'_>, st: &State, query: &str) -> Vec<Entry> {
         out.extend(matches(query, c.items).into_iter().map(Entry::Item));
     } else {
         // The current family is marked under Recently Used only: under All as well it would look like two were chosen.
-        out.extend((0..c.items.len()).filter(|i| c.items.get(*i).is_none_or(|it| !(it == c.current && c.recent.contains(it)))).map(Entry::Item));
+        out.extend(
+            (0..c.items.len())
+                .filter(|i| {
+                    c.items
+                        .get(*i)
+                        .is_none_or(|it| !(it == c.current && c.recent.contains(it)))
+                })
+                .map(Entry::Item),
+        );
     }
     if !filtering {
         out.extend((0..c.actions.len()).map(Entry::Action));
@@ -198,7 +206,10 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
     let mut picked: Option<String> = None;
 
     let (frame, _) = ui.allocate_exact_size(vec2(c.width, HEIGHT), Sense::hover());
-    let arrow_rect = Rect::from_min_max(pos2(frame.right() - ARROW, frame.top()), frame.right_bottom());
+    let arrow_rect = Rect::from_min_max(
+        pos2(frame.right() - ARROW, frame.top()),
+        frame.right_bottom(),
+    );
     let text_rect = Rect::from_min_max(frame.min, pos2(arrow_rect.left(), frame.bottom()));
     let bg = ui.painter().add(Shape::Noop);
     let whole = ui.interact(frame, id.with("whole"), Sense::hover());
@@ -239,23 +250,38 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
         let resp = out.response;
         if !c.hint.is_empty() {
             let hint = c.hint.to_string();
-            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, hint.clone()));
+            resp.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::Role::TextInput, true, hint.clone())
+            });
             if !st.open {
-                let r: egui::Response = (*resp).clone(); r.on_hover_text(c.hint);
+                let r: egui::Response = (*resp).clone();
+                r.on_hover_text(c.hint);
             }
         }
         // Everything below reads the field through `resp` after this closure.
-        let flags = (resp.gained_focus(), resp.lost_focus(), resp.changed(), resp.has_focus());
+        let flags = (
+            resp.gained_focus(),
+            resp.lost_focus(),
+            resp.changed(),
+            resp.has_focus(),
+        );
         ui.data_mut(|d| d.insert_temp(id.with("resp"), flags));
     });
-    let (gained, lost, changed, focused) =
-        ui.data(|d| d.get_temp::<(bool, bool, bool, bool)>(id.with("resp"))).unwrap_or_default();
+    let (gained, lost, changed, focused) = ui
+        .data(|d| d.get_temp::<(bool, bool, bool, bool)>(id.with("resp")))
+        .unwrap_or_default();
     let arrow = ui.interact(arrow_rect, id.with("arrow"), Sense::click());
     {
-        let name = if c.arrow_label.is_empty() { c.hint.to_string() } else { c.arrow_label.to_string() };
+        let name = if c.arrow_label.is_empty() {
+            c.hint.to_string()
+        } else {
+            c.arrow_label.to_string()
+        };
         if !name.is_empty() {
             let enabled = c.enabled;
-            arrow.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, name.clone()));
+            arrow.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::Role::Button, enabled, name.clone())
+            });
         }
     }
     if !c.hint.is_empty() {
@@ -287,10 +313,16 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
 
     // The list, with the highlight kept on a valid row.
     let list = entries(&c, &st, &text);
-    let current_row = list.iter().position(|e| !matches!(e, Entry::Action(_)) && e.value(&c) == c.current);
+    let current_row = list
+        .iter()
+        .position(|e| !matches!(e, Entry::Action(_)) && e.value(&c) == c.current);
     if st.open {
         if !st.moved {
-            st.highlight = if st.typed { (!list.is_empty()).then_some(0) } else { current_row };
+            st.highlight = if st.typed {
+                (!list.is_empty()).then_some(0)
+            } else {
+                current_row
+            };
         }
         if step != 0 && !list.is_empty() {
             st.moved = true;
@@ -330,23 +362,60 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
         // (A disabled box keeps this fill: only its text and chevron fade.)
         // A shade off the theme's field fill, away from the surface's lightness: the fill alone sets the box
         // apart from its surface, so it has to be a clear step from it.
-        v.text_edit_bg_color().lerp_to_gamma(if v.dark_mode { Color32::WHITE } else { Color32::BLACK }, 0.06)
+        v.text_edit_bg_color().lerp_to_gamma(
+            if v.dark_mode {
+                Color32::WHITE
+            } else {
+                Color32::BLACK
+            },
+            0.06,
+        )
     };
-    let ring = if focused || st.open { v.selection.stroke } else { Stroke::NONE };
-    let ink = if c.enabled { v.widgets.inactive.fg_stroke.color } else { v.widgets.noninteractive.fg_stroke.color.gamma_multiply(0.5) };
+    let ring = if focused || st.open {
+        v.selection.stroke
+    } else {
+        Stroke::NONE
+    };
+    let ink = if c.enabled {
+        v.widgets.inactive.fg_stroke.color
+    } else {
+        v.widgets.noninteractive.fg_stroke.color.gamma_multiply(0.5)
+    };
     ui.painter().set(
         bg,
-        egui::epaint::RectShape::new(frame, CornerRadius::same(RADIUS), fill, ring, egui::StrokeKind::Inside),
+        egui::epaint::RectShape::new(
+            frame,
+            CornerRadius::same(RADIUS),
+            fill,
+            ring,
+            egui::StrokeKind::Inside,
+        ),
     );
     chevron(ui, arrow_rect, st.open, ink);
     if let Some(note) = c.warning {
-        ui.ctx().accesskit_node_builder(te_id, |n| n.set_description(note));
-        let mark = Rect::from_center_size(pos2(arrow_rect.left() - 9.0, frame.center().y), vec2(14.0, 14.0));
+        ui.ctx()
+            .accesskit_node_builder(te_id, |n| n.set_description(note));
+        let mark = Rect::from_center_size(
+            pos2(arrow_rect.left() - 9.0, frame.center().y),
+            vec2(14.0, 14.0),
+        );
         let warn = ui.visuals().warn_fg_color;
-        let tri = vec![pos2(mark.center().x, mark.top() + 1.0), pos2(mark.right() - 1.0, mark.bottom() - 1.0), pos2(mark.left() + 1.0, mark.bottom() - 1.0)];
-        ui.painter().add(Shape::closed_line(tri, Stroke::new(1.5, warn)));
-        ui.painter().line_segment([pos2(mark.center().x, mark.top() + 5.0), pos2(mark.center().x, mark.bottom() - 5.0)], Stroke::new(1.5, warn));
-        ui.painter().circle_filled(pos2(mark.center().x, mark.bottom() - 3.0), 0.9, warn);
+        let tri = vec![
+            pos2(mark.center().x, mark.top() + 1.0),
+            pos2(mark.right() - 1.0, mark.bottom() - 1.0),
+            pos2(mark.left() + 1.0, mark.bottom() - 1.0),
+        ];
+        ui.painter()
+            .add(Shape::closed_line(tri, Stroke::new(1.5, warn)));
+        ui.painter().line_segment(
+            [
+                pos2(mark.center().x, mark.top() + 5.0),
+                pos2(mark.center().x, mark.bottom() - 5.0),
+            ],
+            Stroke::new(1.5, warn),
+        );
+        ui.painter()
+            .circle_filled(pos2(mark.center().x, mark.bottom() - 3.0), 0.9, warn);
         let hit = ui.interact(mark, id.with("warn"), Sense::hover());
         hit.on_hover_text(note);
     }
@@ -360,10 +429,13 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
             .fixed_pos(pos)
             .constrain(true)
             .show(ui.ctx(), |ui| {
-                egui::Frame::popup(ui.style()).corner_radius(CornerRadius::same(RADIUS)).inner_margin(4.0).show(ui, |ui| {
-                    ui.set_width(width - 8.0);
-                    draw_rows(ui, &c, &list, &mut st, current_row, &mut clicked);
-                });
+                egui::Frame::popup(ui.style())
+                    .corner_radius(CornerRadius::same(RADIUS))
+                    .inner_margin(4.0)
+                    .show(ui, |ui| {
+                        ui.set_width(width - 8.0);
+                        draw_rows(ui, &c, &list, &mut st, current_row, &mut clicked);
+                    });
             });
         let popup_rect = area.response.rect;
         picked = picked.or(clicked);
@@ -409,7 +481,11 @@ fn lines(c: &Combo<'_>, list: &[Entry]) -> Vec<Line> {
         if was != Some(kind) {
             match e {
                 Entry::Recent(_) if !c.recent_heading.is_empty() => out.push(Line::Heading(true)),
-                Entry::Item(_) if !c.recent.is_empty() && !c.all_heading.is_empty() && was.is_some() => out.push(Line::Heading(false)),
+                Entry::Item(_)
+                    if !c.recent.is_empty() && !c.all_heading.is_empty() && was.is_some() =>
+                {
+                    out.push(Line::Heading(false))
+                }
                 Entry::Action(_) if was.is_some() => out.push(Line::Rule),
                 _ => {}
             }
@@ -421,15 +497,28 @@ fn lines(c: &Combo<'_>, list: &[Entry]) -> Vec<Line> {
 }
 
 /// The list's rows, only those in view built (a font list is thousands of rows long).
-fn draw_rows(ui: &mut Ui, c: &Combo<'_>, list: &[Entry], st: &mut State, current_row: Option<usize>, clicked: &mut Option<String>) {
+fn draw_rows(
+    ui: &mut Ui,
+    c: &Combo<'_>,
+    list: &[Entry],
+    st: &mut State,
+    current_row: Option<usize>,
+    clicked: &mut Option<String>,
+) {
     let rows = lines(c, list);
     ui.spacing_mut().item_spacing.y = 0.0;
     // The height is known from the row count, so the list is the right size on the frame its
     // content changes (a shrinking, then regrowing viewport would otherwise draw too few rows).
     let height = (rows.len() as f32 * ROW).min(MAX_LIST);
-    let mut area = egui::ScrollArea::vertical().max_height(height).min_scrolled_height(height).auto_shrink([false, false]);
+    let mut area = egui::ScrollArea::vertical()
+        .max_height(height)
+        .min_scrolled_height(height)
+        .auto_shrink([false, false]);
     if st.reveal {
-        let target = st.highlight.and_then(|h| rows.iter().position(|l| matches!(l, Line::Entry(i) if *i == h)));
+        let target = st.highlight.and_then(|h| {
+            rows.iter()
+                .position(|l| matches!(l, Line::Entry(i) if *i == h))
+        });
         if let Some(t) = target {
             area = area.vertical_scroll_offset((t as f32 * ROW - MAX_LIST / 2.0).max(0.0));
         }
@@ -437,38 +526,71 @@ fn draw_rows(ui: &mut Ui, c: &Combo<'_>, list: &[Entry], st: &mut State, current
     }
     area.show_rows(ui, ROW, rows.len(), |ui, range| {
         for line in rows.get(range).unwrap_or(&[]) {
-            let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
+            let (rect, resp) =
+                ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
             let v = ui.visuals().clone();
             if let Line::Entry(i) = *line {
-                if let Some(entry) = list.get(i).copied().filter(|e| c.preview.is_none() || matches!(e, Entry::Action(_))) {
+                if let Some(entry) = list
+                    .get(i)
+                    .copied()
+                    .filter(|e| c.preview.is_none() || matches!(e, Entry::Action(_)))
+                {
                     let name = entry.label(c).to_string();
-                    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name.clone()));
+                    resp.widget_info(|| {
+                        egui::WidgetInfo::labeled(egui::Role::Button, true, name.clone())
+                    });
                 }
             }
             match *line {
                 Line::Heading(recent) => {
-                    let text = if recent { c.recent_heading } else { c.all_heading };
+                    let text = if recent {
+                        c.recent_heading
+                    } else {
+                        c.all_heading
+                    };
                     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, text));
-                    ui.painter().text(pos2(rect.left() + 10.0, rect.center().y), Align2::LEFT_CENTER, text, FontId::proportional(11.0), v.weak_text_color());
+                    ui.painter().text(
+                        pos2(rect.left() + 10.0, rect.center().y),
+                        Align2::LEFT_CENTER,
+                        text,
+                        FontId::proportional(11.0),
+                        v.weak_text_color(),
+                    );
                 }
                 Line::Rule => {
                     let y = rect.center().y;
-                    ui.painter().hline(rect.x_range(), y, Stroke::new(1.0, v.widgets.noninteractive.bg_fill));
+                    ui.painter().hline(
+                        rect.x_range(),
+                        y,
+                        Stroke::new(1.0, v.widgets.noninteractive.bg_fill),
+                    );
                 }
                 Line::Entry(i) => {
-                    let Some(entry) = list.get(i).copied() else { continue };
+                    let Some(entry) = list.get(i).copied() else {
+                        continue;
+                    };
                     let is_current = Some(i) == current_row;
                     let over = resp.hovered() || ui.rect_contains_pointer(rect);
                     if st.highlight == Some(i) || over {
-                        ui.painter().rect_filled(rect, CornerRadius::same(6), v.widgets.hovered.weak_bg_fill);
+                        ui.painter().rect_filled(
+                            rect,
+                            CornerRadius::same(6),
+                            v.widgets.hovered.weak_bg_fill,
+                        );
                     } else if is_current {
-                        ui.painter().rect_filled(rect, CornerRadius::same(6), v.selection.bg_fill.gamma_multiply(0.5));
+                        ui.painter().rect_filled(
+                            rect,
+                            CornerRadius::same(6),
+                            v.selection.bg_fill.gamma_multiply(0.5),
+                        );
                     }
                     let label = entry.label(c);
                     match (&c.preview, entry) {
                         (Some(preview), Entry::Recent(_) | Entry::Item(_)) => {
                             let mut row = ui.new_child(
-                                UiBuilder::new().max_rect(rect.shrink2(vec2(8.0, 0.0))).layout(Layout::left_to_right(Align::Center)),
+                                UiBuilder::new()
+                                    .max_rect(rect.shrink2(vec2(8.0, 0.0)))
+                                    .layout(Layout::left_to_right(Align::Center)),
                             );
                             let r = preview(&mut row, label);
                             if r.clicked() {
@@ -476,8 +598,18 @@ fn draw_rows(ui: &mut Ui, c: &Combo<'_>, list: &[Entry], st: &mut State, current
                             }
                         }
                         _ => {
-                            let color = if is_current { v.selection.stroke.color } else { v.widgets.inactive.fg_stroke.color };
-                            ui.painter().text(pos2(rect.left() + 10.0, rect.center().y), Align2::LEFT_CENTER, label, FontId::proportional(13.0), color);
+                            let color = if is_current {
+                                v.selection.stroke.color
+                            } else {
+                                v.widgets.inactive.fg_stroke.color
+                            };
+                            ui.painter().text(
+                                pos2(rect.left() + 10.0, rect.center().y),
+                                Align2::LEFT_CENTER,
+                                label,
+                                FontId::proportional(13.0),
+                                color,
+                            );
                         }
                     }
                     if over && !matches!(entry, Entry::Action(_)) {
@@ -497,7 +629,11 @@ fn draw_rows(ui: &mut Ui, c: &Combo<'_>, list: &[Entry], st: &mut State, current
 fn chevron(ui: &Ui, area: Rect, open: bool, ink: Color32) {
     let c = area.center();
     let (dy, w) = (if open { 2.0 } else { -2.0 }, 4.0);
-    let pts = vec![pos2(c.x - w, c.y + dy), pos2(c.x, c.y - dy), pos2(c.x + w, c.y + dy)];
+    let pts = vec![
+        pos2(c.x - w, c.y + dy),
+        pos2(c.x, c.y - dy),
+        pos2(c.x + w, c.y + dy),
+    ];
     ui.painter().add(Shape::line(pts, Stroke::new(1.75, ink)));
 }
 
@@ -511,7 +647,13 @@ mod tests {
 
     #[test]
     fn matches_order_exact_then_prefix_then_inner() {
-        let list = items(&["Times New Roman", "Arial", "Arial Narrow", "Material", "Aria"]);
+        let list = items(&[
+            "Times New Roman",
+            "Arial",
+            "Arial Narrow",
+            "Material",
+            "Aria",
+        ]);
         assert_eq!(matches("arial", &list), vec![1, 2]);
         assert_eq!(matches("ari", &list), vec![1, 2, 4]);
         assert_eq!(matches("ria", &list), vec![1, 2, 3, 4]);
@@ -523,7 +665,10 @@ mod tests {
     fn typed_text_filters_only_when_searching() {
         let list = items(&["8", "9", "10"]);
         let mut c = Combo::new("size", 60.0, "9", &list);
-        let st = State { typed: true, ..State::default() };
+        let st = State {
+            typed: true,
+            ..State::default()
+        };
         assert_eq!(entries(&c, &st, "1").len(), 3);
         c.search = true;
         assert_eq!(entries(&c, &st, "1"), vec![Entry::Item(2)]);
@@ -539,10 +684,21 @@ mod tests {
         c.actions = &actions;
         c.search = true;
         let all = entries(&c, &State::default(), "");
-        assert_eq!(all, vec![Entry::Recent(0), Entry::Item(0), Entry::Item(1), Entry::Action(0)]);
+        assert_eq!(
+            all,
+            vec![
+                Entry::Recent(0),
+                Entry::Item(0),
+                Entry::Item(1),
+                Entry::Action(0)
+            ]
+        );
         assert_eq!(all[0].value(&c), "Calibri");
         assert_eq!(all[3].value(&c), "add");
-        let typing = State { typed: true, ..State::default() };
+        let typing = State {
+            typed: true,
+            ..State::default()
+        };
         assert_eq!(entries(&c, &typing, "cal"), vec![Entry::Item(1)]);
     }
 

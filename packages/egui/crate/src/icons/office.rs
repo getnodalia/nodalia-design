@@ -33,31 +33,103 @@ impl Kind {
     pub fn of(icon: &Icon) -> Kind {
         let n = icon.name;
         let has = |keys: &[&str]| keys.iter().any(|k| n.contains(k));
-        if has(&["chevron", "arrow", "caret", "close", "more", "menu", "dropdown", "expand", "collapse", "check", "dots"]) {
+        if has(&[
+            "chevron", "arrow", "caret", "close", "more", "menu", "dropdown", "expand", "collapse",
+            "check", "dots",
+        ]) {
             Kind::Neutral
         } else if has(&["delete", "remove", "clear", "erase", "trash", "cut"]) {
             Kind::Remove
         } else if has(&[
-            "paste", "clipboard", "copy", "save", "open", "print", "export", "import", "share", "download", "upload", "file", "folder", "send", "mail",
+            "paste",
+            "clipboard",
+            "copy",
+            "save",
+            "open",
+            "print",
+            "export",
+            "import",
+            "share",
+            "download",
+            "upload",
+            "file",
+            "folder",
+            "send",
+            "mail",
         ]) {
             Kind::File
         } else if has(&[
-            "insert", "add", "new", "plus", "table", "chart", "shape", "image", "picture", "link", "smart", "symbol", "equation", "object",
+            "insert", "add", "new", "plus", "table", "chart", "shape", "image", "picture", "link",
+            "smart", "symbol", "equation", "object",
         ]) {
             Kind::Insert
         } else if has(&[
-            "font", "color", "colour", "fill", "paint", "theme", "style", "brush", "highlight", "border", "shade", "effect", "bold",
-            "italic", "underline", "strike", "sub", "super", "format", "margin", "orientation", "size", "background",
+            "font",
+            "color",
+            "colour",
+            "fill",
+            "paint",
+            "theme",
+            "style",
+            "brush",
+            "highlight",
+            "border",
+            "shade",
+            "effect",
+            "bold",
+            "italic",
+            "underline",
+            "strike",
+            "sub",
+            "super",
+            "format",
+            "margin",
+            "orientation",
+            "size",
+            "background",
         ]) {
             Kind::Format
-        } else if has(&["align", "indent", "list", "bullet", "number", "paragraph", "spacing", "wrap", "text", "line-", "column"]) {
+        } else if has(&[
+            "align",
+            "indent",
+            "list",
+            "bullet",
+            "number",
+            "paragraph",
+            "spacing",
+            "wrap",
+            "text",
+            "line-",
+            "column",
+        ]) {
             Kind::Text
         } else if has(&[
-            "comment", "review", "spell", "track", "accept", "reject", "proof", "sort", "filter", "formula", "function", "sum", "data",
-            "validate", "find", "search", "replace", "translate", "thesaurus", "count",
+            "comment",
+            "review",
+            "spell",
+            "track",
+            "accept",
+            "reject",
+            "proof",
+            "sort",
+            "filter",
+            "formula",
+            "function",
+            "sum",
+            "data",
+            "validate",
+            "find",
+            "search",
+            "replace",
+            "translate",
+            "thesaurus",
+            "count",
         ]) {
             Kind::Review
-        } else if has(&["view", "zoom", "show", "play", "present", "preview", "grid", "ruler", "window", "layout", "focus", "full", "video", "audio", "media"]) {
+        } else if has(&[
+            "view", "zoom", "show", "play", "present", "preview", "grid", "ruler", "window",
+            "layout", "focus", "full", "video", "audio", "media",
+        ]) {
             Kind::View
         } else {
             match icon.group {
