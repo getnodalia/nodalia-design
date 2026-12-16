@@ -315,6 +315,8 @@ fn a_secondary_button_and_a_field_are_a_fill_with_no_outline() {
             fill, p.surface_overlay,
             "{mode:?}: a field differs from its dialog"
         );
+    }
+}
 
 #[test]
 fn the_colour_pair_keeps_its_chips_inside_the_block_and_apart_from_its_buttons() {
