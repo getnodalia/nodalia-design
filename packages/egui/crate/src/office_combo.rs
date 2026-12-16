@@ -373,6 +373,13 @@ pub fn show(ui: &mut Ui, c: Combo<'_>) -> (Option<String>, Response) {
         st.typed = false;
     }
 
+    // Mirror the list into egui's popup state so the rest of the UI (and tests) see it open.
+    let popup_id = id.with("list");
+    if st.open {
+        egui::Popup::open_id(ui.ctx(), popup_id);
+    } else {
+        egui::Popup::close_id(ui.ctx(), popup_id);
+    }
     ui.data_mut(|d| d.insert_temp(id, st));
     (picked, whole)
 }
@@ -429,6 +436,7 @@ fn draw_rows(ui: &mut Ui, c: &Combo<'_>, list: &[Entry], st: &mut State, current
             match *line {
                 Line::Heading(recent) => {
                     let text = if recent { c.recent_heading } else { c.all_heading };
+                    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, text));
                     ui.painter().text(pos2(rect.left() + 10.0, rect.center().y), Align2::LEFT_CENTER, text, FontId::proportional(11.0), v.weak_text_color());
                 }
                 Line::Rule => {
