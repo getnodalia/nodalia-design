@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Cambiado
+- `nodalia-theme`: el botón secundario de los diálogos (`creator::secondary_button`: Cancelar, Abrir…), el marco de los campos (`creator::field_frame`) y el selector de la suite Enterprise ya no llevan contorno: son un relleno un tono distinto del fondo. Nuevo `for_egui::control_fills` (reposo, ratón encima, pulsado): donde el color de control coincide con el del panel o el del diálogo (en oscuro coincidía con el del diálogo y el botón desaparecía) la rampa sube un paso. Nuevo `for_egui::field_fill`.
+- `nodalia-theme`: los botones y demás controles de egui ya no llevan contorno (ni en reposo, ni al pasar el ratón, ni pulsados, ni abiertos): se distinguen por un relleno un tono más claro o más oscuro que el fondo, en claro y oscuro. Los campos de texto que serían del color de su panel toman el relleno de control para seguir viéndose.
 - `nodalia-assistant`: la marca del botón de la barra de título es más grande, a la escala del icono de comentarios, con la misma zona pulsable y el mismo color.
 - `nodalia-assistant`: el botón del asistente en la barra de título es plano, como el de comentarios: sin ficha ni fondo fijos, solo un ligero resalte al pasar el ratón y al pulsar, abierto o no. `badge` (la ficha con relleno) no cambia.
 
