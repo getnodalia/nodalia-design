@@ -20,9 +20,9 @@ pub const HEIGHT: f32 = 24.0;
 /// Width of the chevron's area.
 const ARROW: f32 = 22.0;
 /// Height of one row of the list.
-const ROW: f32 = 26.0;
+const ROW: f32 = 24.0;
 /// Most the list shows before it scrolls.
-const MAX_LIST: f32 = 340.0;
+const MAX_LIST: f32 = 440.0;
 /// Radius of the field and of the list.
 const RADIUS: u8 = 8;
 
@@ -436,7 +436,7 @@ fn draw_rows(ui: &mut Ui, c: &Combo<'_>, list: &[Entry], st: &mut State, current
             let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
             let v = ui.visuals().clone();
             if let Line::Entry(i) = *line {
-                if let Some(entry) = list.get(i).copied() {
+                if let Some(entry) = list.get(i).copied().filter(|e| c.preview.is_none() || matches!(e, Entry::Action(_))) {
                     let name = entry.label(c).to_string();
                     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name.clone()));
                 }
@@ -466,7 +466,10 @@ fn draw_rows(ui: &mut Ui, c: &Combo<'_>, list: &[Entry], st: &mut State, current
                             let mut row = ui.new_child(
                                 UiBuilder::new().max_rect(rect.shrink2(vec2(8.0, 0.0))).layout(Layout::left_to_right(Align::Center)),
                             );
-                            preview(&mut row, label);
+                            let r = preview(&mut row, label);
+                            if r.clicked() {
+                                *clicked = Some(entry.value(c).to_string());
+                            }
                         }
                         _ => {
                             let color = if is_current { v.selection.stroke.color } else { v.widgets.inactive.fg_stroke.color };
