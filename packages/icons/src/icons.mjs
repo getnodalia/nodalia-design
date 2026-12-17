@@ -2256,10 +2256,8 @@ export const ICONS = {
     '<path d="M4.5 3.5V19.5H20.5"/>',
     '<path d="M4.5 13.5H10.5V19.5"/>',
   ] },
-  "osnap": { group: "cad", accent: [1], body: [
-    '<path d="M3.5 20.5L9.5 14.5"/>',
-    '<rect x="9" y="6" width="9" height="9" rx="0.8"/>',
-    '<circle cx="13.5" cy="10.5" r="1.4" fill="currentColor" stroke="none"/>',
+  "osnap": { group: "cad", body: [
+    '<path d="M7 7L17 7L17 17L7 17ZM12 2L12 7M12 17L12 22M2 12L7 12M17 12L22 12"/>',
   ] },
   "parallel": { group: "cad", accent: [1], body: [
     '<path d="M4 18L16 4"/>',

@@ -10,7 +10,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - Iconos: `grow-font` y `shrink-font` (una A con un triángulo, en lugar de dos letras sueltas) y, para la pestaña Vista de las apps de oficina, `view-outline`, `view-sorter`, `view-reading` y `notes-pane`; todos con composición en color en `icons::composed` (también `fit`, `grayscale`, `gridlines`, `handout-master`, `moon`, `notes-master`, `slide-master`, `view-normal`, `view-notes-page` y `window`).
 
 ### Cambiado
-- `@nodalia/icons`: segunda tanda del rediseño de los iconos planos de CAD con el mismo lenguaje: radio, diámetro, ángulo (`cad-angle`, para no cambiar `angle` del grupo `model`), cota de arco, rejilla, forzar cursor, orto y referencia a objetos.
+- `@nodalia/icons`: segunda tanda del rediseño de los iconos planos de CAD con el mismo lenguaje: radio, diámetro, ángulo (`cad-angle`, para no cambiar `angle` del grupo `model`), cota de arco, rejilla, forzar cursor y orto.
 - Icono `home`: una casa compacta de una sola silueta, sin el tejado que sobresalía (al estilo de la casa de Home Assistant).
 - Iconos `header`, `footer` y `page-number` (Encabezado y pie, Número de diapositiva): redibujados con más aire, sin rayas discontinuas ni detalles diminutos pegados.
 

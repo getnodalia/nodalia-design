@@ -2966,9 +2966,9 @@ pub(super) static ICONS: [Icon; 708] = [
     Icon {
         name: "osnap",
         group: "cad",
-        body: &[r#"<path d="M3.5 20.5L9.5 14.5"/>"#, r#"<rect x="9" y="6" width="9" height="9" rx="0.8"/>"#, r#"<circle cx="13.5" cy="10.5" r="1.4" fill="currentColor" stroke="none"/>"#],
+        body: &[r#"<path d="M7 7L17 7L17 17L7 17ZM12 2L12 7M12 17L12 22M2 12L7 12M17 12L22 12"/>"#],
         bold: &[],
-        accent: &[1],
+        accent: &[],
     },
     Icon {
         name: "outdent",
