@@ -1769,7 +1769,7 @@ pub(super) static ICONS: [Icon; 706] = [
     Icon {
         name: "footer",
         group: "text",
-        body: &[r#"<rect x="4.5" y="3.5" width="15" height="17" rx="1"/>"#, r#"<path d="M4.5 15h15" stroke-dasharray="1.5 2.5"/>"#, r#"<path d="M7.5 17.75h6"/>"#],
+        body: &[r#"<rect x="4.5" y="3.5" width="15" height="17" rx="1"/>"#, r#"<path d="M4.5 14.5h15"/>"#, r#"<path d="M8 8.5h8"/>"#],
         bold: &[],
         accent: &[],
     },
@@ -2028,7 +2028,7 @@ pub(super) static ICONS: [Icon; 706] = [
     Icon {
         name: "header",
         group: "text",
-        body: &[r#"<rect x="4.5" y="3.5" width="15" height="17" rx="1"/>"#, r#"<path d="M4.5 9h15" stroke-dasharray="1.5 2.5"/>"#, r#"<path d="M7.5 6.25h6"/>"#],
+        body: &[r#"<rect x="4.5" y="3.5" width="15" height="17" rx="1"/>"#, r#"<path d="M4.5 9.5h15"/>"#, r#"<path d="M8 15.5h8"/>"#],
         bold: &[],
         accent: &[],
     },
@@ -2973,7 +2973,7 @@ pub(super) static ICONS: [Icon; 706] = [
     Icon {
         name: "page-number",
         group: "text",
-        body: &[r#"<path d="M13.5 3.5h-7a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-11z"/>"#, r#"<path d="M13.5 3.5v5h5"/>"#, r#"<path d="M10.5 12l-1 6M14 12l-1 6M8.5 14h6.5M8 16.5h6.5"/>"#],
+        body: &[r#"<rect x="4.5" y="3.5" width="15" height="17" rx="1"/>"#, r#"<path d="M10 10.5l2.5-2v8M10 16.5h5"/>"#],
         bold: &[],
         accent: &[],
     },

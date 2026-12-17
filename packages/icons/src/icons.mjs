@@ -1094,18 +1094,17 @@ export const ICONS = {
   ] },
   "header": { group: "text", body: [
     '<rect x="4.5" y="3.5" width="15" height="17" rx="1"/>',
-    '<path d="M4.5 9h15" stroke-dasharray="1.5 2.5"/>',
-    '<path d="M7.5 6.25h6"/>',
+    '<path d="M4.5 9.5h15"/>',
+    '<path d="M8 15.5h8"/>',
   ] },
   "footer": { group: "text", body: [
     '<rect x="4.5" y="3.5" width="15" height="17" rx="1"/>',
-    '<path d="M4.5 15h15" stroke-dasharray="1.5 2.5"/>',
-    '<path d="M7.5 17.75h6"/>',
+    '<path d="M4.5 14.5h15"/>',
+    '<path d="M8 8.5h8"/>',
   ] },
   "page-number": { group: "text", body: [
-    '<path d="M13.5 3.5h-7a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-11z"/>',
-    '<path d="M13.5 3.5v5h5"/>',
-    '<path d="M10.5 12l-1 6M14 12l-1 6M8.5 14h6.5M8 16.5h6.5"/>',
+    '<rect x="4.5" y="3.5" width="15" height="17" rx="1"/>',
+    '<path d="M10 10.5l2.5-2v8M10 16.5h5"/>',
   ] },
   "quick-parts": { group: "text", body: [
     '<rect x="4" y="4" width="7" height="7" rx="1"/>',
