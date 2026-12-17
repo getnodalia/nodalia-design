@@ -161,10 +161,11 @@ export const ICONS = {
     '<path d="M12 12L18 6" stroke-dasharray="2 2.4"/>',
     '<circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
   ] },
-  "radius": { group: "sketch", accent: [1,2], body: [
-    '<circle cx="12" cy="12" r="8"/>',
-    '<path d="M12 12l5.6-5.6"/>',
-    '<circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
+  "radius": { group: "sketch", accent: [2,3], body: [
+    '<circle cx="12" cy="12" r="8.5"/>',
+    '<circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
+    '<path d="M12 12L16.2 7.8"/>',
+    '<path d="M18 6L16.37 10.6L13.4 7.63Z" fill="currentColor" stroke="none"/>',
   ] },
   "nozzle": { group: "sketch", body: [
     '<path d="M3 6c5 0 6 3.5 9 3.5S17 7 21 5"/>',
@@ -2058,9 +2059,11 @@ export const ICONS = {
     '<path d="M18.8 10.68L15.66 14.35L13.97 10.73Z" fill="currentColor" stroke="none"/>',
     '<path d="M9.59 10.81L12.64 9.39"/>',
   ] },
-  "dim-arc": { group: "cad", accent: [1], body: [
-    '<path d="M18.74 14.92A7.17 7.17 0 0 0 5.26 14.92"/>',
-    '<path d="M21.75 12.83A10.75 10.75 0 0 0 2.25 12.83"/>',
+  "dim-arc": { group: "cad", accent: [1,2,3], body: [
+    '<path d="M4.5 20.5A7.5 7.5 0 0 1 19.5 20.5"/>',
+    '<path d="M4.22 15.05A9.5 9.5 0 0 1 19.78 15.05"/>',
+    '<path d="M4.22 15.05L4.66 11.45L7.45 13.4Z" fill="currentColor" stroke="none"/>',
+    '<path d="M19.78 15.05L16.55 13.4L19.34 11.45Z" fill="currentColor" stroke="none"/>',
   ] },
   "dim-baseline": { group: "cad", accent: [1,2,3,4,5,6], body: [
     '<path d="M4 3.5V20.5M12 3.5V20.5M20 3.5V20.5"/>',
@@ -2079,10 +2082,11 @@ export const ICONS = {
     '<circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/>',
   ] },
   "dim-diameter": { group: "cad", accent: [1,2,3], body: [
-    '<circle cx="12" cy="12" r="8"/>',
-    '<path d="M6.4 17.6L17.6 6.4"/>',
-    '<path d="M6.4 17.6L7.53 14.49L9.51 16.47Z" fill="currentColor" stroke="none"/>',
-    '<path d="M17.6 6.4L16.47 9.51L14.49 7.53Z" fill="currentColor" stroke="none"/>',
+    '<circle cx="12" cy="12" r="8.5"/>',
+    '<path d="M8.4 15.6L15.6 8.4"/>',
+    '<path d="M5.5 18.5L7.13 13.9L10.1 16.87Z" fill="currentColor" stroke="none"/>',
+    '<path d="M18.5 5.5L16.87 10.1L13.9 7.13Z" fill="currentColor" stroke="none"/>',
+    '<circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
   ] },
   "dim-ordinate": { group: "cad", accent: [3,4], body: [
     '<path d="M4 3.5V20.5H20.5"/>',
@@ -2141,8 +2145,9 @@ export const ICONS = {
     '<rect x="7" y="11" width="10" height="9" fill="currentColor" stroke="none"/>',
     '<path d="M16 11A4 4 0 0 0 8 11"/>',
   ] },
-  "grid": { group: "cad", body: [
-    '<path d="M4 3L4 21M3 4L21 4M9.33 3L9.33 21M3 9.33L21 9.33M14.66 3L14.66 21M3 14.66L21 14.66M19.99 3L19.99 21M3 19.99L21 19.99"/>',
+  "grid": { group: "cad", accent: [1], body: [
+    '<path d="M5 3.5V20.5M12 3.5V20.5M19 3.5V20.5M3.5 5H20.5M3.5 12H20.5M3.5 19H20.5" stroke-opacity="0.45"/>',
+    '<circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>',
   ] },
   "hatch": { group: "cad", accent: [1], body: [
     '<rect x="4" y="5" width="16" height="14" rx="1"/>',
@@ -2266,11 +2271,16 @@ export const ICONS = {
     '<path d="M4 12.5A7.5 7.5 0 0 1 11.5 20"/>',
     '<path d="M4 5.5A14.5 14.5 0 0 1 18.5 20"/>',
   ] },
-  "ortho": { group: "cad", body: [
-    '<path d="M4 3L4 20L21 20"/>',
+  "ortho": { group: "cad", accent: [2,3], body: [
+    '<path d="M5 19L16 8" stroke-dasharray="1.4 2.4"/>',
+    '<circle cx="5" cy="19" r="1.8" fill="currentColor" stroke="none"/>',
+    '<path d="M5 19L19.5 19"/>',
+    '<path d="M20.5 19L16.3 21.1L16.3 16.9Z" fill="currentColor" stroke="none"/>',
   ] },
-  "osnap": { group: "cad", body: [
-    '<path d="M7 7L17 7L17 17L7 17ZM12 2L12 7M12 17L12 22M2 12L7 12M17 12L22 12"/>',
+  "osnap": { group: "cad", accent: [1], body: [
+    '<path d="M3.5 20.5L9.5 14.5"/>',
+    '<rect x="9" y="6" width="9" height="9" rx="0.8"/>',
+    '<circle cx="13.5" cy="10.5" r="1.4" fill="currentColor" stroke="none"/>',
   ] },
   "parallel": { group: "cad", accent: [1], body: [
     '<path d="M4 18L16 4"/>',
@@ -2356,23 +2366,16 @@ export const ICONS = {
     '<path d="M11 18A8 8 0 0 0 19 10"/>',
     '<circle cx="11" cy="18" r="1.6" fill="currentColor" stroke="none"/>',
   ] },
-  "snap": { group: "cad", body: [
-    '<circle cx="4" cy="4" r="1" fill="currentColor" stroke="none"/>',
-    '<circle cx="4" cy="9.33" r="1" fill="currentColor" stroke="none"/>',
-    '<circle cx="4" cy="14.66" r="1" fill="currentColor" stroke="none"/>',
-    '<circle cx="4" cy="19.99" r="1" fill="currentColor" stroke="none"/>',
-    '<circle cx="9.33" cy="4" r="1" fill="currentColor" stroke="none"/>',
-    '<circle cx="9.33" cy="9.33" r="1" fill="currentColor" stroke="none"/>',
-    '<circle cx="9.33" cy="14.66" r="1" fill="currentColor" stroke="none"/>',
-    '<circle cx="9.33" cy="19.99" r="1" fill="currentColor" stroke="none"/>',
-    '<circle cx="14.66" cy="4" r="1" fill="currentColor" stroke="none"/>',
-    '<circle cx="14.66" cy="9.33" r="1" fill="currentColor" stroke="none"/>',
-    '<circle cx="14.66" cy="14.66" r="1" fill="currentColor" stroke="none"/>',
-    '<circle cx="14.66" cy="19.99" r="1" fill="currentColor" stroke="none"/>',
-    '<circle cx="19.99" cy="4" r="1" fill="currentColor" stroke="none"/>',
-    '<circle cx="19.99" cy="9.33" r="1" fill="currentColor" stroke="none"/>',
-    '<circle cx="19.99" cy="14.66" r="1" fill="currentColor" stroke="none"/>',
-    '<circle cx="19.99" cy="19.99" r="1" fill="currentColor" stroke="none"/>',
+  "snap": { group: "cad", accent: [8], body: [
+    '<circle cx="5" cy="5" r="1.3" fill="currentColor" stroke="none"/>',
+    '<circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none"/>',
+    '<circle cx="5" cy="19" r="1.3" fill="currentColor" stroke="none"/>',
+    '<circle cx="12" cy="5" r="1.3" fill="currentColor" stroke="none"/>',
+    '<circle cx="12" cy="19" r="1.3" fill="currentColor" stroke="none"/>',
+    '<circle cx="19" cy="5" r="1.3" fill="currentColor" stroke="none"/>',
+    '<circle cx="19" cy="12" r="1.3" fill="currentColor" stroke="none"/>',
+    '<circle cx="19" cy="19" r="1.3" fill="currentColor" stroke="none"/>',
+    '<circle cx="12" cy="12" r="3.2"/>',
   ] },
   "snowflake": { group: "cad", accent: [0], body: [
     '<path d="M4 12L20 12M8 5.07L16 18.93M16 5.07L8 18.93"/>',
@@ -2427,6 +2430,12 @@ export const ICONS = {
     '<path d="M20.5 3.5L18.94 8.17L15.83 5.06Z" fill="currentColor" stroke="none"/>',
     '<path d="M3.5 20.5L5.06 15.83L8.17 18.94Z" fill="currentColor" stroke="none"/>',
     '<circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/>',
+  ] },
+  "cad-angle": { group: "cad", accent: [3], body: [
+    '<path d="M4 20L20 20"/>',
+    '<path d="M4 20L15 5"/>',
+    '<circle cx="4" cy="20" r="1.7" fill="currentColor" stroke="none"/>',
+    '<path d="M12.6 20A8.6 8.6 0 0 0 10.2 14.2"/>',
   ] },
   "cad-polygon": { group: "cad", accent: [0], body: [
     '<path d="M12 3L19.79 7.5L19.79 16.5L12 21L4.21 16.5L4.21 7.5Z"/>',
