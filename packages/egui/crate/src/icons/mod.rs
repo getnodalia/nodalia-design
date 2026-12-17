@@ -18,7 +18,7 @@ mod data;
 mod paint;
 pub mod volumetric;
 #[cfg(feature = "egui")]
-pub use paint::{paint, Style};
+pub use paint::{paint, set_faded_backdrop, Style};
 
 /// The regular stroke on the 24 grid.
 pub const STROKE: f32 = 1.75;
