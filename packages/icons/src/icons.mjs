@@ -1644,6 +1644,92 @@ export const ICONS = {
     '<path d="M8 16.5v-4M12 16.5V9M16 16.5v-3"/>',
     '<path d="M17.5 3.5v6M14.5 6.5h6"/>',
   ] },
+  // Raster editing tools (Lienzo): original NDL drawings, so the Creator suite needs no outside icons.
+  "hand": { group: "photo", body: [
+    '<path d="M8 12.5V6.25a1.25 1.25 0 0 1 2.5 0V11"/>',
+    '<path d="M10.5 11V4.75a1.25 1.25 0 0 1 2.5 0V11"/>',
+    '<path d="M13 11V5.75a1.25 1.25 0 0 1 2.5 0V11.5"/>',
+    '<path d="M15.5 11.5V8.25a1.25 1.25 0 0 1 2.5 0V15a6 6 0 0 1-6 6h-.6a5 5 0 0 1-3.9-1.9L4.4 15.2a1.3 1.3 0 0 1 2-1.7L8 15.2V12.5"/>',
+  ] },
+  "heal": { group: "photo", body: [
+    '<path d="M3.4 15.4 15.4 3.4a3.68 3.68 0 0 1 5.2 5.2L8.6 20.6a3.68 3.68 0 0 1-5.2-5.2z"/>',
+    '<path d="M7.9 10.9l5.2 5.2M10.9 7.9l5.2 5.2"/>',
+    '<circle cx="12" cy="12" r="0.9" fill="currentColor" stroke="none"/>',
+  ] },
+  "history-brush": { group: "photo", fill: [3], body: [
+    '<path d="M4.25 13.5A8 8 0 1 0 6.3 6.4"/>',
+    '<path d="M3.5 4.5v4h4"/>',
+    '<path d="M16 8l-3.75 3.75"/>',
+    '<path d="M12.25 11.75c-1.3 0-2.1.85-2.1 2.1 0 .65-.45 1.1-.95 1.4.65.45 1.4.65 2.15.65 1.4 0 2.3-.95 2.3-2.3z"/>',
+  ] },
+  "lasso-magnetic": { group: "photo", body: [
+    '<path d="M8.5 14.9A8 5.5 0 1 1 10.2 15.35"/>',
+    '<circle cx="8.5" cy="15.25" r="1.75"/>',
+    '<path d="M8.5 17c0 1.5-.5 2.5-1.5 3.5"/>',
+    '<rect x="10.6" y="3.1" width="2.8" height="2.8" fill="currentColor" stroke="none"/>',
+    '<rect x="18.6" y="8.6" width="2.8" height="2.8" fill="currentColor" stroke="none"/>',
+    '<rect x="2.6" y="8.6" width="2.8" height="2.8" fill="currentColor" stroke="none"/>',
+  ] },
+  "quick-selection": { group: "photo", fill: [2], body: [
+    '<rect x="3.5" y="4" width="10" height="16" rx="5" stroke-dasharray="2 3"/>',
+    '<path d="M20.5 6.5l-5 5"/>',
+    '<path d="M15.5 11.5c-1.4 0-2.3.9-2.3 2.3 0 .7-.5 1.2-1 1.5.7.5 1.5.7 2.3.7 1.5 0 2.5-1 2.5-2.5z"/>',
+  ] },
+  "eraser-background": { group: "photo", body: [
+    '<path d="M10.5 20 6 15.5a1.4 1.4 0 0 1 0-2l6.5-6.5a1.4 1.4 0 0 1 2 0L19 11.5a1.4 1.4 0 0 1 0 2L12.5 20z"/>',
+    '<path d="M10.5 20h9.5"/>',
+    '<path d="M10 9.5l5.5 5.5"/>',
+    '<rect x="3" y="3" width="6" height="6" rx="1" stroke-dasharray="1.5 2"/>',
+  ] },
+  "eraser-magic": { group: "photo", body: [
+    '<path d="M10.5 20 6 15.5a1.4 1.4 0 0 1 0-2l6.5-6.5a1.4 1.4 0 0 1 2 0L19 11.5a1.4 1.4 0 0 1 0 2L12.5 20z"/>',
+    '<path d="M10.5 20h9.5"/>',
+    '<path d="M10 9.5l5.5 5.5"/>',
+    '<path d="M6 3v6M3 6h6"/>',
+  ] },
+  "dodge": { group: "photo", fill: [0], body: [
+    '<circle cx="10" cy="10" r="5.75"/>',
+    '<path d="M14.2 14.2l6.3 6.3"/>',
+  ] },
+  "burn": { group: "photo", body: [
+    '<path d="M12.5 3c.3 3.2 5 5.2 5 10.5a5.5 5.5 0 0 1-11 0c0-2 .9-3.4 2-4.5.3 1.4 1 2.3 1.9 2.5.3-3.3-.400-5.8 2.1-8.500z"/>',
+  ] },
+  "smudge": { group: "photo", body: [
+    '<path d="M10 13.500V5.500a2 2 0 0 1 4 0v8"/>',
+    '<path d="M10 8.500h4"/>',
+    '<path d="M4.5 17c2.5-1.5 5 1.5 7.5 0c2.5-1.5 5-1.5 7.5 0"/>',
+    '<path d="M7 20.500c1.7-1 3.3 1 5 0c1.7-1 3.3-1 5 0"/>',
+  ] },
+  "marquee-row": { group: "photo", body: [
+    '<path d="M3.5 8.500v7M20.5 8.500v7"/>',
+    '<path d="M6.5 12h11" stroke-dasharray="2 3"/>',
+  ] },
+  "marquee-column": { group: "photo", body: [
+    '<path d="M8.5 3.500h7M8.5 20.500h7"/>',
+    '<path d="M12 6.500v11" stroke-dasharray="2 3"/>',
+  ] },
+  "marquee-ellipse": { group: "photo", body: [
+    '<path d="M3.5 12a8.5 6 0 1 0 17 0a8.5 6 0 1 0-17 0z" stroke-dasharray="2 3"/>',
+  ] },
+  "type-mask": { group: "photo", body: [
+    '<path d="M5.5 7.500V5h13v2.5" stroke-dasharray="2 2.5"/>',
+    '<path d="M12 5v14.5" stroke-dasharray="2 2.5"/>',
+    '<path d="M9.5 19.500h5"/>',
+  ] },
+  "color-sampler": { group: "photo", body: [
+    '<circle cx="12" cy="12" r="4.5"/>',
+    '<path d="M12 3v4.500M12 16.500V21M3 12h4.500M16.5 12H21"/>',
+    '<circle cx="12" cy="12" r="0.9" fill="currentColor" stroke="none"/>',
+  ] },
+  "perspective-crop": { group: "photo", body: [
+    '<path d="M8 6.500h8l3.5 11h-15z"/>',
+    '<path d="M12 6.500v11M6.2 12h11.6"/>',
+    '<path d="M8 3.500v3H5M16 3.500v3h3"/>',
+  ] },
+  "frame": { group: "photo", body: [
+    '<rect x="4" y="5" width="16" height="14" rx="1.5"/>',
+    '<path d="M4.5 5.500l15 13M19.5 5.500l-15 13"/>',
+  ] },
   "compress-pictures": { group: "photo", body: [
     '<rect x="8.5" y="8.5" width="7" height="7" rx="1"/>',
     '<path d="M8.5 14l2.25-2 2 1.75 1.25-1 1.5 1.25"/>',
