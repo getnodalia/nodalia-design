@@ -80,11 +80,12 @@ pub fn paint_handle(
         Touch::Over => (OVER, GROWN_WIDTH),
         Touch::Drag => (DRAG, GROWN_WIDTH),
     };
-    let width = width.min(if vertical {
+    let room = if vertical {
         track.width()
     } else {
         track.height()
-    });
+    };
+    let width = width.min((room - EDGE_GAP).max(1.0));
     let mut shown = handle;
     if vertical {
         shown.min.x = track.max.x - EDGE_GAP - width;
