@@ -1342,9 +1342,9 @@ pub(super) static ICONS: [Icon; 707] = [
     Icon {
         name: "dim-ordinate",
         group: "cad",
-        body: &[r#"<path d="M4 20L4 4M4 20L20 20"/>"#, r#"<path d="M10 20L10 8M16 20L16 11"/>"#],
+        body: &[r#"<path d="M4 3.5V20.5H20.5"/>"#, r#"<circle cx="9" cy="20.5" r="1.6" fill="currentColor" stroke="none"/>"#, r#"<circle cx="15.5" cy="20.5" r="1.6" fill="currentColor" stroke="none"/>"#, r#"<path d="M9 20.5V8H13.5"/>"#, r#"<path d="M15.5 20.5V13.5H20"/>"#],
         bold: &[],
-        accent: &[1],
+        accent: &[3, 4],
     },
     Icon {
         name: "dim-style",
@@ -2749,9 +2749,9 @@ pub(super) static ICONS: [Icon; 707] = [
     Icon {
         name: "move",
         group: "cad",
-        body: &[r#"<path d="M12 6.43L12 17.57M6.43 12L17.57 12"/>"#, r#"<path d="M12 2.25L15.06 7.36L8.94 7.36Z" fill="currentColor" stroke="none"/>"#, r#"<path d="M12 21.75L8.94 16.64L15.06 16.64Z" fill="currentColor" stroke="none"/>"#, r#"<path d="M2.25 12L7.36 8.94L7.36 15.06Z" fill="currentColor" stroke="none"/>"#, r#"<path d="M21.75 12L16.64 15.06L16.64 8.94Z" fill="currentColor" stroke="none"/>"#],
+        body: &[r#"<rect x="3.5" y="12" width="7.5" height="7.5" rx="0.8" stroke-dasharray="2 2.4"/>"#, r#"<rect x="13.5" y="4.5" width="7.5" height="7.5" rx="0.8"/>"#, r#"<circle cx="7.2" cy="15.7" r="1.6" fill="currentColor" stroke="none"/>"#, r#"<path d="M7.2 15.7L10.6 12.3"/>"#, r#"<path d="M12.4 10.5L11.2 14.39L8.51 11.7Z" fill="currentColor" stroke="none"/>"#],
         bold: &[],
-        accent: &[0, 1, 2, 3, 4],
+        accent: &[1],
     },
     Icon {
         name: "move-bottom",
@@ -4212,9 +4212,9 @@ pub(super) static ICONS: [Icon; 707] = [
     Icon {
         name: "stretch",
         group: "cad",
-        body: &[r#"<path d="M3.64 17.57L3.64 8.29L10.14 8.29"/>"#, r#"<path d="M10.14 8.29L19.43 8.29L19.43 17.57L3.64 17.57"/>"#, r#"<path d="M12 5.5L13.39 5.5M14.79 5.5L16.18 5.5M17.57 5.5L18.96 5.5M20.36 5.5L21.75 5.5"/>"#],
+        body: &[r#"<path d="M14 6.5H4V17.5H14"/>"#, r#"<path d="M14 6.5L14 17.5" stroke-dasharray="1.6 2.2"/>"#, r#"<path d="M14 6.5H20.5V17.5H14"/>"#, r#"<circle cx="20.5" cy="12" r="1.9" fill="currentColor" stroke="none"/>"#, r#"<path d="M14 12L18.5 12"/>"#],
         bold: &[],
-        accent: &[1],
+        accent: &[2, 4],
     },
     Icon {
         name: "strikethrough",
