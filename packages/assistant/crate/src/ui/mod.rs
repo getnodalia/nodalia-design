@@ -27,7 +27,7 @@ use crate::agent::Assistant;
 use crate::provider::Provider;
 
 pub use chat::{panel, Outcome};
-pub use prefs::preferences;
+pub use prefs::{preferences, preferences_for};
 
 /// The width of the chat panel's content.
 pub const PANEL_WIDTH: f32 = 400.0;
@@ -356,5 +356,67 @@ mod tests {
         letters.sort_unstable();
         letters.dedup();
         assert_eq!(letters.len(), Provider::ALL.len());
+    }
+
+    struct Long;
+
+    const LONG: &str = "Dale formato de informe con títulos y una tabla de contenido completa";
+
+    impl Host for Long {
+        fn app_name(&self) -> &str {
+            "Letra"
+        }
+        fn guide(&self) -> String {
+            String::new()
+        }
+        fn context(&mut self) -> Result<Value, String> {
+            Ok(json!({}))
+        }
+        fn tools(&self) -> Vec<ToolSpec> {
+            Vec::new()
+        }
+        fn call(&mut self, _: &str, _: &Value) -> Result<Value, String> {
+            Ok(Value::Null)
+        }
+        fn suggestions(&self, _: Lang) -> Vec<String> {
+            vec![LONG.into()]
+        }
+        fn undo_depth(&mut self) -> usize {
+            0
+        }
+        fn undo(&mut self, _: usize) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    /// A suggestion longer than the panel wraps inside its box instead of running past the edge.
+    #[test]
+    fn a_long_suggestion_wraps_inside_the_panel() {
+        let ctx = egui::Context::default();
+        let look = Look::new(Mode::Dark.palette_with(Accent::Celdas));
+        let mut a = assistant(Provider::Ollama, Lang::Spanish);
+        a.settings.set_model("llama3");
+        let mut widest = 0.0_f32;
+        let mut rows = 0;
+        for _ in 0..3 {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(330.0, 800.0))),
+                ..Default::default()
+            };
+            let mut out = ctx.run_ui(input, |ui| {
+                panel(ui, &look, &mut a, &mut Long);
+            });
+            out.textures_delta.clear();
+            for clipped in &out.shapes {
+                if let egui::epaint::Shape::Text(text) = &clipped.shape {
+                    if text.galley.text() == LONG {
+                        rows = text.galley.rows.len();
+                        widest = text.galley.size().x;
+                    }
+                }
+            }
+        }
+        assert!(rows > 1, "the suggestion should wrap, it has {rows} row(s)");
+        assert!(widest <= 330.0 - 24.0, "the suggestion is {widest} wide");
     }
 }

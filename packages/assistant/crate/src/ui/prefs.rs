@@ -12,7 +12,16 @@ use crate::settings::Approval;
 
 /// The "Assistant" section of the app's Preferences page.
 pub fn preferences(ui: &mut Ui, look: &Look, a: &mut Assistant) {
+    preferences_for(ui, look, a, "");
+}
+
+/// The section as `app` shows it (its name as the person reads it: `Letra`). With a name, and
+/// an assistant made with [`Assistant::for_app`], the person can keep this app's settings apart
+/// from the ones the Nodalia apps share.
+pub fn preferences_for(ui: &mut Ui, look: &Look, a: &mut Assistant, app: &str) {
     let lang = a.lang;
+    // Another Nodalia app, or the Launcher, may have changed the shared file meanwhile.
+    a.refresh_settings();
     office::section(ui, look, lang.t("Assistant"), |ui| {
         // The office apps' settings grid, so these controls start where the General ones do.
         office::settings(ui, "ndl_assistant_prefs", |ui| {
@@ -33,9 +42,22 @@ pub fn preferences(ui: &mut Ui, look: &Look, a: &mut Assistant) {
             a.settings.approval = if ask { Approval::Ask } else { Approval::Auto };
             a.save();
         }
+        let name = lang.t("Let the assistant see the result");
+        let mut sees = a.settings.pictures();
+        if ui.checkbox(&mut sees, name).changed() {
+            a.settings.set_pictures(sees);
+            a.save();
+        }
         let name = lang.t("Show the assistant button");
         if ui.checkbox(&mut a.settings.enabled, name).changed() {
             a.save();
+        }
+        if a.can_own_settings() && !app.is_empty() {
+            let name = lang.fill("Use different settings in {app}", &[("app", app)]);
+            let mut own = a.own_settings();
+            if ui.checkbox(&mut own, name).changed() {
+                a.set_own_settings(own);
+            }
         }
         ui.add_space(6.0);
         let note = if a.settings.provider.needs_key() {

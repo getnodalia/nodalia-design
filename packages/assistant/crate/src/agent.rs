@@ -19,16 +19,19 @@ use serde_json::Value;
 
 use crate::host::Host;
 use crate::lang::Lang;
-use crate::message::{for_request, Message, ToolCall, ToolResult, ToolSpec};
+use crate::message::{for_request, Image, Message, ToolCall, ToolResult, ToolSpec};
 use crate::prompt;
 use crate::provider::Provider;
 use crate::secrets::{KeyState, Keys};
-use crate::settings::{Approval, Settings};
+use crate::settings::{Approval, Settings, Store};
 use crate::transport::{self, Endpoint, Failure};
 use crate::wire::Stop;
 
-/// A model that keeps calling tools without answering is stopped after this many rounds.
-const MAX_STEPS: usize = 30;
+/// A model that keeps calling tools without answering is stopped after this many rounds. A deck
+/// or a report built from one prompt takes dozens.
+const MAX_STEPS: usize = 120;
+/// Times the app's own check is given back to the model in one turn.
+const MAX_REVIEWS: usize = 2;
 /// What a request may weigh, in characters, before the oldest turns are dropped.
 const HISTORY_BUDGET: usize = 320_000;
 /// The longest tool answer given to the model.
@@ -75,6 +78,8 @@ pub enum Note {
         steps: usize,
         undone: bool,
     },
+    /// The app checked the result and gave the model what it found to fix.
+    Checked,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -100,6 +105,8 @@ enum Event {
     Push(Message),
     Say(String),
     Call(ToolCall),
+    /// The model thinks it is done after changing the document: the app checks the result.
+    Review,
     Note(Note),
     Finished,
     Failed(Failure),
@@ -110,7 +117,25 @@ struct Answer {
     call_id: String,
     content: String,
     is_error: bool,
+    images: Vec<Image>,
+    /// The call changed the document.
+    changed: bool,
 }
+
+impl Answer {
+    fn error(call_id: String, content: String) -> Self {
+        Answer {
+            call_id,
+            content,
+            is_error: true,
+            images: Vec::new(),
+            changed: false,
+        }
+    }
+}
+
+/// The id the app answers a review under; no provider gives a call this id.
+const REVIEW_ID: &str = "\u{1}review";
 
 struct Run {
     events: Receiver<Event>,
@@ -156,6 +181,7 @@ impl OneShot {
 
 pub struct Assistant {
     pub settings: Settings,
+    store: Store,
     pub keys: Keys,
     pub lang: Lang,
     pub items: Vec<Item>,
@@ -179,15 +205,32 @@ pub struct Assistant {
 }
 
 impl Assistant {
+    /// The assistant on the settings every Nodalia app shares.
     pub fn new(wake: Waker) -> Self {
-        Self::with_settings(Settings::load(), wake)
+        let mut store = Store::shared();
+        let settings = store.load();
+        Self::with_store(settings, store, wake)
     }
 
+    /// The assistant of `app` (its lowercase machine name): the shared settings, or the app's
+    /// own when the person chose to keep this app different.
+    pub fn for_app(app: &str, wake: Waker) -> Self {
+        let mut store = Store::for_app(app);
+        let settings = store.load();
+        Self::with_store(settings, store, wake)
+    }
+
+    /// For tests and previews: nothing is read from or written to disk.
     pub fn with_settings(settings: Settings, wake: Waker) -> Self {
+        Self::with_store(settings, Store::in_dir(None, None), wake)
+    }
+
+    pub fn with_store(settings: Settings, store: Store, wake: Waker) -> Self {
         let (models_tx, models_rx) = channel();
         let mut a = Assistant {
             keys: Keys::new(wake.clone()),
             settings,
+            store,
             lang: Lang::English,
             items: Vec::new(),
             draft: String::new(),
@@ -264,8 +307,43 @@ impl Assistant {
     }
 
     /// Writes the settings; a failure is not worth stopping for.
-    pub fn save(&self) {
-        let _ = self.settings.save();
+    pub fn save(&mut self) {
+        let _ = self.store.save(&self.settings);
+    }
+
+    /// Whether this app can keep settings of its own, apart from the other Nodalia apps.
+    pub fn can_own_settings(&self) -> bool {
+        self.store.can_own()
+    }
+
+    /// Whether this app uses its own settings instead of the shared ones.
+    pub fn own_settings(&self) -> bool {
+        self.store.own()
+    }
+
+    /// Gives this app its own settings (starting from the current ones) or returns it to the
+    /// shared ones.
+    pub fn set_own_settings(&mut self, own: bool) {
+        if let Ok(s) = self.store.set_own(own, &self.settings) {
+            self.settings = s;
+            self.keys.ensure(self.settings.provider);
+        }
+    }
+
+    /// Takes up what another Nodalia app or the Launcher changed in the settings file. Not
+    /// while a turn runs.
+    pub fn refresh_settings(&mut self) -> bool {
+        if self.run.is_some() {
+            return false;
+        }
+        match self.store.reload_if_changed() {
+            Some(s) => {
+                self.settings = s;
+                self.keys.ensure(self.settings.provider);
+                true
+            }
+            None => false,
+        }
     }
 
     /// The models asked for from the current provider.
@@ -301,6 +379,7 @@ impl Assistant {
         if text.is_empty() || self.busy() {
             return;
         }
+        self.refresh_settings();
         self.keys.ensure(self.settings.provider);
         if self.keys.state(self.settings.provider) == KeyState::Loading {
             // The keychain has not answered yet: send as soon as it does.
@@ -320,16 +399,26 @@ impl Assistant {
             .context()
             .ok()
             .map(|c| prompt::context(host.app_name(), &c, MAX_CONTEXT));
-        self.tools = host.tools();
+        let sees = self.settings.pictures();
+        self.tools = host
+            .tools()
+            .into_iter()
+            .filter(|t| sees || !t.visual)
+            .collect();
         self.undo_base = host.undo_depth();
         self.turn_auto = self.settings.approval == Approval::Auto;
         self.items.push(Item::User(text.to_string()));
         self.messages.push(Message::user(text, snapshot));
-        let system = prompt::system(host.app_name(), &host.guide(), self.lang.code());
+        let mode = prompt::Mode {
+            autonomous: self.turn_auto,
+            sees: sees && self.tools.iter().any(|t| t.visual),
+        };
+        let system = prompt::system(host.app_name(), &host.guide(), self.lang.code(), mode);
         let (events_tx, events) = channel();
         let (answers, answers_rx) = channel();
         let cancel = Arc::new(AtomicBool::new(false));
         let job = Job {
+            app: host.app_name().to_string(),
             endpoint: self.endpoint(),
             model: self.settings.model(),
             system,
@@ -449,6 +538,22 @@ impl Assistant {
                 Event::Say(t) => self.items.push(Item::Assistant(t)),
                 Event::Note(n) => self.items.push(Item::Note(n)),
                 Event::Call(call) => self.begin_call(host, call),
+                Event::Review => {
+                    let found = host
+                        .review()
+                        .map(|f| f.trim().to_string())
+                        .unwrap_or_default();
+                    if !found.is_empty() {
+                        self.items.push(Item::Note(Note::Checked));
+                    }
+                    self.answer(Answer {
+                        call_id: REVIEW_ID.into(),
+                        content: found,
+                        is_error: false,
+                        images: Vec::new(),
+                        changed: false,
+                    });
+                }
                 Event::Finished => self.finish(host, None),
                 Event::Failed(f) => self.finish(host, Some(f)),
             }
@@ -470,9 +575,9 @@ impl Assistant {
                 changes: false,
                 state: ToolState::Failed("No such tool.".into()),
             }));
-            self.answer(Answer {
-                call_id: call.id,
-                content: format!(
+            self.answer(Answer::error(
+                call.id,
+                format!(
                     "There is no tool called {}. The tools are: {}.",
                     call.name,
                     self.tools
@@ -481,8 +586,7 @@ impl Assistant {
                         .collect::<Vec<_>>()
                         .join(", ")
                 ),
-                is_error: true,
-            });
+            ));
             return;
         };
         let summary = host
@@ -510,7 +614,7 @@ impl Assistant {
                 decision: None,
             });
         } else {
-            self.execute(host, call, item);
+            self.execute(host, call, item, changes);
         }
     }
 
@@ -521,39 +625,49 @@ impl Assistant {
         match a.decision {
             Some(Decision::Skip) | None => {
                 self.set_state(a.item, ToolState::Skipped);
-                self.answer(Answer {
-                    call_id: a.call.id,
-                    content: "The person chose not to apply this change. Nothing was changed. \
+                self.answer(Answer::error(
+                    a.call.id,
+                    "The person chose not to apply this change. Nothing was changed. \
 Ask what they would like instead."
                         .into(),
-                    is_error: true,
-                });
+                ));
             }
             Some(d) => {
                 if d == Decision::ApplyAll {
                     self.turn_auto = true;
                 }
-                self.execute(host, a.call, a.item);
+                self.execute(host, a.call, a.item, true);
             }
         }
     }
 
-    fn execute(&mut self, host: &mut dyn Host, call: ToolCall, item: usize) {
-        let (content, is_error) = match host.call(&call.name, &call.input) {
-            Ok(v) => {
+    fn execute(&mut self, host: &mut dyn Host, call: ToolCall, item: usize, changes: bool) {
+        let answer = match host.call_rich(&call.name, &call.input) {
+            Ok(out) => {
                 self.set_state(item, ToolState::Done);
-                (render(&v), false)
+                Answer {
+                    call_id: call.id,
+                    content: render(&out.value),
+                    is_error: false,
+                    // A model that was not offered pictures is never sent one.
+                    images: if self.settings.pictures() {
+                        out.images
+                    } else {
+                        Vec::new()
+                    },
+                    changed: changes,
+                }
             }
             Err(e) => {
                 self.set_state(item, ToolState::Failed(crate::wire::truncate(&e, 300)));
-                (e, true)
+                // A tool that failed half way may still have changed something.
+                Answer {
+                    changed: changes,
+                    ..Answer::error(call.id, e)
+                }
             }
         };
-        self.answer(Answer {
-            call_id: call.id,
-            content,
-            is_error,
-        });
+        self.answer(answer);
     }
 
     fn set_state(&mut self, item: usize, state: ToolState) {
@@ -624,6 +738,7 @@ pub fn summarize(name: &str, input: &Value) -> String {
 }
 
 struct Job {
+    app: String,
     endpoint: Endpoint,
     model: String,
     system: String,
@@ -642,6 +757,9 @@ fn work(job: Job) {
         (job.wake)();
     };
     let mut messages = job.messages.clone();
+    // Whether the document changed since the app last checked it, and how often it has.
+    let mut dirty = false;
+    let mut reviews = 0;
     for _ in 0..MAX_STEPS {
         if job.cancel.load(Ordering::Relaxed) {
             return send(Event::Failed(Failure::Cancelled));
@@ -670,18 +788,40 @@ fn work(job: Job) {
             match reply.stop {
                 Stop::Length => send(Event::Note(Note::Truncated)),
                 Stop::Refused => send(Event::Note(Note::Refused)),
-                _ if reply.text.trim().is_empty() => send(Event::Note(Note::Empty)),
-                _ => {}
+                _ => {
+                    if dirty && reviews < MAX_REVIEWS && !job.cancel.load(Ordering::Relaxed) {
+                        dirty = false;
+                        reviews += 1;
+                        send(Event::Review);
+                        let found = wait_for(&job, REVIEW_ID).content;
+                        if !found.trim().is_empty() && !job.cancel.load(Ordering::Relaxed) {
+                            let message = Message::user(prompt::review(&job.app, &found), None);
+                            messages.push(message.clone());
+                            send(Event::Push(message));
+                            continue;
+                        }
+                    }
+                    if reply.text.trim().is_empty() {
+                        send(Event::Note(Note::Empty));
+                    }
+                }
             }
             return send(Event::Finished);
         }
         let mut results = Vec::new();
         for call in &reply.calls {
             let result = if job.cancel.load(Ordering::Relaxed) {
-                cancelled(call)
+                cancelled(&call.id)
             } else {
                 send(Event::Call(call.clone()));
-                wait_for(&job, call)
+                let answer = wait_for(&job, &call.id);
+                dirty |= answer.changed;
+                ToolResult {
+                    call_id: answer.call_id,
+                    content: answer.content,
+                    is_error: answer.is_error,
+                    images: answer.images,
+                }
             };
             results.push(result);
         }
@@ -692,33 +832,32 @@ fn work(job: Job) {
     send(Event::Failed(Failure::TooManySteps))
 }
 
-fn cancelled(call: &ToolCall) -> ToolResult {
+fn cancelled(call_id: &str) -> ToolResult {
     ToolResult {
-        call_id: call.id.clone(),
+        call_id: call_id.to_string(),
         content: "The person stopped the assistant before this ran.".into(),
         is_error: true,
+        images: Vec::new(),
     }
 }
 
-/// Waits for the app's answer to `call`. A stop gives an answer too: the conversation must hold
-/// a result for every call.
-fn wait_for(job: &Job, call: &ToolCall) -> ToolResult {
+/// Waits for the app's answer to the call `id`. A stop gives an answer too: the conversation
+/// must hold a result for every call.
+fn wait_for(job: &Job, id: &str) -> Answer {
+    let stopped = || {
+        let r = cancelled(id);
+        Answer::error(r.call_id, r.content)
+    };
     loop {
         match job.answers.recv_timeout(Duration::from_millis(200)) {
-            Ok(a) if a.call_id == call.id => {
-                return ToolResult {
-                    call_id: a.call_id,
-                    content: a.content,
-                    is_error: a.is_error,
-                }
-            }
+            Ok(a) if a.call_id == id => return a,
             Ok(_) => {}
             Err(RecvTimeoutError::Timeout) => {
                 if job.cancel.load(Ordering::Relaxed) {
-                    return cancelled(call);
+                    return stopped();
                 }
             }
-            Err(RecvTimeoutError::Disconnected) => return cancelled(call),
+            Err(RecvTimeoutError::Disconnected) => return stopped(),
         }
     }
 }

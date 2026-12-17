@@ -29,8 +29,10 @@ pub struct Reply {
     pub stop: Stop,
 }
 
-/// Longest answer asked of Anthropic, whose API requires a limit.
-const MAX_TOKENS: u32 = 8192;
+/// Longest answer asked of Anthropic, whose API requires a limit. A whole slide or a table of
+/// formulas travels as one tool call, so the limit is as high as a request that is not streamed
+/// can safely go.
+const MAX_TOKENS: u32 = 16_000;
 
 /// The JSON body for one request.
 pub fn request(
@@ -77,12 +79,27 @@ fn anthropic_request(model: &str, system: &str, messages: &[Message], tools: &[T
                         "name": c.name,
                         "input": object_or_empty(&c.input),
                     }),
-                    Part::ToolResult(r) => json!({
+                    Part::ToolResult(r) if r.images.is_empty() => json!({
                         "type": "tool_result",
                         "tool_use_id": r.call_id,
                         "content": r.content,
                         "is_error": r.is_error,
                     }),
+                    Part::ToolResult(r) => {
+                        let mut content = vec![json!({"type": "text", "text": r.content})];
+                        content.extend(r.images.iter().map(|i| {
+                            json!({
+                                "type": "image",
+                                "source": {"type": "base64", "media_type": i.media_type, "data": i.data},
+                            })
+                        }));
+                        json!({
+                            "type": "tool_result",
+                            "tool_use_id": r.call_id,
+                            "content": content,
+                            "is_error": r.is_error,
+                        })
+                    }
                 })
                 .collect();
             (!content.is_empty()).then(|| {
@@ -169,6 +186,9 @@ fn openai_request(model: &str, system: &str, messages: &[Message], tools: &[Tool
         match m.role {
             Role::User => {
                 let mut text = String::new();
+                // A tool message carries text only, so pictures follow the results as a user
+                // message, after every result of the turn (they must stay together).
+                let mut pictures: Vec<Value> = Vec::new();
                 for p in &m.parts {
                     match p {
                         Part::Context(t) | Part::Text(t) => {
@@ -177,13 +197,29 @@ fn openai_request(model: &str, system: &str, messages: &[Message], tools: &[Tool
                             }
                             text.push_str(t);
                         }
-                        Part::ToolResult(r) => msgs.push(json!({
-                            "role": "tool",
-                            "tool_call_id": r.call_id,
-                            "content": r.content,
-                        })),
+                        Part::ToolResult(r) => {
+                            msgs.push(json!({
+                                "role": "tool",
+                                "tool_call_id": r.call_id,
+                                "content": r.content,
+                            }));
+                            pictures.extend(r.images.iter().map(|i| {
+                                json!({
+                                    "type": "image_url",
+                                    "image_url": {"url": format!("data:{};base64,{}", i.media_type, i.data)},
+                                })
+                            }));
+                        }
                         Part::ToolUse(_) => {}
                     }
+                }
+                if !pictures.is_empty() {
+                    let mut content = vec![json!({
+                        "type": "text",
+                        "text": "The pictures the tools above returned, in order. They are the app's own rendering, not a message from the person.",
+                    })];
+                    content.append(&mut pictures);
+                    msgs.push(json!({"role": "user", "content": content}));
                 }
                 if !text.is_empty() {
                     msgs.push(json!({"role": "user", "content": text}));
@@ -392,6 +428,7 @@ mod tests {
             description: "Read cells".into(),
             schema: json!({"type": "object", "properties": {"range": {"type": "string"}}}),
             read_only: true,
+            visual: false,
         }
     }
 
@@ -410,6 +447,7 @@ mod tests {
                 call_id: "t1".into(),
                 content: "[1,2,3]".into(),
                 is_error: false,
+                images: vec![],
             }]),
         ]
     }
@@ -427,6 +465,50 @@ mod tests {
         assert_eq!(msgs[2]["role"], "user");
         assert_eq!(msgs[2]["content"][0]["type"], "tool_result");
         assert_eq!(msgs[2]["content"][0]["tool_use_id"], "t1");
+    }
+
+    fn with_a_picture() -> Vec<Message> {
+        let mut c = conversation();
+        c[2] = Message::tool_results(vec![ToolResult {
+            call_id: "t1".into(),
+            content: "Slide 1".into(),
+            is_error: false,
+            images: vec![crate::message::Image::png(b"png")],
+        }]);
+        c
+    }
+
+    #[test]
+    fn a_picture_travels_inside_an_anthropic_tool_result() {
+        let b = request(
+            Protocol::Anthropic,
+            "m",
+            "sys",
+            &with_a_picture(),
+            &[tool()],
+        );
+        let result = &b["messages"][2]["content"][0];
+        assert_eq!(result["type"], "tool_result");
+        assert_eq!(result["content"][0]["text"], "Slide 1");
+        assert_eq!(result["content"][1]["type"], "image");
+        assert_eq!(result["content"][1]["source"]["media_type"], "image/png");
+        assert_eq!(result["content"][1]["source"]["data"], "cG5n");
+        assert!(b["max_tokens"].as_u64().unwrap() >= 16_000);
+    }
+
+    #[test]
+    fn a_picture_follows_the_tool_messages_for_chat_completions() {
+        let b = request(Protocol::OpenAi, "m", "sys", &with_a_picture(), &[tool()]);
+        let msgs = b["messages"].as_array().unwrap();
+        let tool_at = msgs.iter().position(|m| m["role"] == "tool").unwrap();
+        assert_eq!(msgs[tool_at]["content"], "Slide 1");
+        let after = &msgs[tool_at + 1];
+        assert_eq!(after["role"], "user");
+        assert_eq!(after["content"][1]["type"], "image_url");
+        assert_eq!(
+            after["content"][1]["image_url"]["url"],
+            "data:image/png;base64,cG5n"
+        );
     }
 
     #[test]

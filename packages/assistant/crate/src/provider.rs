@@ -108,6 +108,13 @@ impl Provider {
         !matches!(self, Provider::Ollama | Provider::Custom)
     }
 
+    /// Whether the provider's usual models can look at a picture. A model on the person's own
+    /// computer often cannot, and one that cannot refuses the whole request, so those start
+    /// without; Preferences can say otherwise.
+    pub fn sees_pictures(self) -> bool {
+        !matches!(self, Provider::Ollama | Provider::Custom)
+    }
+
     /// Whether the person can change the server address (a local server, or a gateway).
     pub fn custom_address(self) -> bool {
         matches!(self, Provider::Ollama | Provider::Custom)
