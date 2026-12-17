@@ -143,17 +143,24 @@ fn transcript(ui: &mut Ui, look: &Look, a: &Assistant, host: &mut dyn Host, acts
     for (index, item) in a.items.iter().enumerate() {
         match item {
             Item::User(text) => {
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::TOP), |ui| {
+                // Top-down and aligned to the end: the bubble sits at the far side and its text
+                // wraps. In a horizontal layout a label is one line, however long, and a long
+                // message pushed the whole panel wider than its column.
+                let width = ui.available_width();
+                ui.with_layout(egui::Layout::top_down(egui::Align::Max), |ui| {
                     Frame::new()
                         .fill(color(p.accent_subtle))
                         .corner_radius(14)
                         .inner_margin(Margin::symmetric(12, 8))
                         .show(ui, |ui| {
-                            ui.set_max_width(ui.available_width() * 0.88);
-                            ui.label(
-                                RichText::new(text)
-                                    .font(font(look, 14.0))
-                                    .color(color(p.accent_text)),
+                            ui.set_max_width((width * 0.88 - 24.0).max(40.0));
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(text)
+                                        .font(font(look, 14.0))
+                                        .color(color(p.accent_text)),
+                                )
+                                .wrap(),
                             );
                         });
                 });
