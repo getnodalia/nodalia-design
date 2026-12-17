@@ -30,6 +30,8 @@
 //! # }
 //! ```
 
+pub mod prefs;
+
 use egui::{
     pos2, vec2, Align2, CornerRadius, FontFamily, FontId, Frame, Margin, Rect, Response, RichText,
     Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo,

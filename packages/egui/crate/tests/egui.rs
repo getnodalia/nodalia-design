@@ -188,3 +188,52 @@ fn controls_have_no_outline_and_stay_a_shade_off_their_background() {
         );
     }
 }
+
+#[test]
+fn scroll_bars_are_a_pill_with_no_track_that_grows_under_the_pointer() {
+    use nodalia_theme::scroll;
+    let style = for_egui::style(&Appearance::default());
+    let s = style.spacing.scroll;
+    assert!(
+        s.floating,
+        "the bar floats, so it has no track beside the content"
+    );
+    assert_eq!(s.floating_width, scroll::REST_WIDTH);
+    assert_eq!(s.bar_width, scroll::GROWN_WIDTH);
+    assert!(s.floating_width < s.bar_width);
+    // The track is never painted, whatever the pointer does.
+    assert_eq!(
+        (
+            s.dormant_background_opacity,
+            s.active_background_opacity,
+            s.interact_background_opacity
+        ),
+        (0.0, 0.0, 0.0)
+    );
+    // Visible at rest, a little stronger as the pointer gets closer.
+    assert!(0.0 < s.dormant_handle_opacity);
+    assert!(s.dormant_handle_opacity < s.active_handle_opacity);
+    assert!(s.active_handle_opacity < s.interact_handle_opacity);
+    // The room the bar asks for covers its grown handle and its gap to the edge.
+    assert!(s.allocated_width() >= scroll::GROWN_WIDTH);
+}
+
+#[test]
+fn a_hand_drawn_handle_is_a_pill_inside_its_track() {
+    use nodalia_theme::scroll::{self, Touch};
+    let ctx = egui::Context::default();
+    let painter = ctx.layer_painter(egui::LayerId::background());
+    let track = egui::Rect::from_min_max(egui::pos2(90.0, 0.0), egui::pos2(100.0, 200.0));
+    let handle = egui::Rect::from_min_max(egui::pos2(90.0, 20.0), egui::pos2(100.0, 80.0));
+    let ink = egui::Color32::BLACK;
+    let rest = scroll::paint_handle(&painter, track, handle, true, Touch::Rest, ink);
+    let grown = scroll::paint_handle(&painter, track, handle, true, Touch::Over, ink);
+    assert_eq!(rest.width(), scroll::REST_WIDTH);
+    assert!(grown.width() >= rest.width());
+    assert!(track.contains_rect(rest) && track.contains_rect(grown));
+    assert_eq!(
+        (rest.min.y, rest.max.y),
+        (20.0, 80.0),
+        "the scroll position is untouched"
+    );
+}

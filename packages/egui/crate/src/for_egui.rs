@@ -175,7 +175,7 @@ pub fn style(appearance: &Appearance) -> Style {
     s.spacing.icon_spacing = space::SM;
     s.spacing.slider_rail_height = component::SLIDER_TRACK_HEIGHT;
     s.spacing.tooltip_width = size::TOOLTIP_MAX;
-    s.spacing.scroll.bar_width = size::SCROLLBAR;
+    s.spacing.scroll = crate::scroll::style();
 
     // Only sizes are set: NDL does not ship fonts, so the families stay whatever the app loaded.
     for (text_style, font) in &mut s.text_styles {
