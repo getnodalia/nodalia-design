@@ -194,12 +194,17 @@ impl Kind {
 /// Paints `icon` into the square `rect` in the NDL Office style: its composed drawing when it
 /// has one, else the bold glyph in the tool's colour. `ink` is the theme's icon colour, used for
 /// outlines, for neutral tools, for glyphs too small to colour, and when `enabled` is false or
-/// `ink` is translucent (a disabled tool is the plain glyph at the ink it was given). The theme
+/// `ink` is translucent (a disabled tool is the plain glyph in the ink it was given, made opaque). The theme
 /// (light or dark) is read from the painter's context. False when the icon cannot be drawn.
 pub fn paint_office(p: &Painter, rect: Rect, icon: &Icon, ink: Color32, enabled: bool) -> bool {
     let dark = p.ctx().global_style().visuals.dark_mode;
     let side = rect.width().min(rect.height());
-    let plain = !enabled || ink.a() < 255 || side < 12.0;
+    if !enabled {
+        // Opaque, so crossing strokes do not darken and edges stay sharp.
+        let ink = crate::office_chrome::opaque_on_ribbon(p, ink);
+        return paint(p, rect, icon, Style::bold(ink));
+    }
+    let plain = ink.a() < 255 || side < 12.0;
     if plain {
         return paint(p, rect, icon, Style::bold(ink));
     }
