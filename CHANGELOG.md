@@ -5,6 +5,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Cambiado
+- `@nodalia/icons`: rediseño de los iconos planos de CAD (línea, polilínea, círculo, arco, rectángulo, elipse, spline, punto, rayo, línea infinita, anillo, nube de revisión, sombreado, región, contorno, borrado, texto múltiple, escala, recortar, alargar, empalme, descomponer, matriz polar, partir, unir, alargar longitud, equidistancia y las cotas lineal, alineada, de línea base y continua) con un solo lenguaje: acento para lo que se crea, tinta y agarres para lo que ya existe, trazos discontinuos solo para geometría no real. Nuevos `cad-text`, `cad-gradient`, `cad-polygon`, `cad-chamfer` y `cad-pattern` para no cambiar esos nombres en otras apps. Documentado en `docs/iconography.md`.
+- `nodalia-theme`: el botón secundario de los diálogos (`creator::secondary_button`: Cancelar, Abrir…), el marco de los campos (`creator::field_frame`) y el selector de la suite Enterprise ya no llevan contorno: son un relleno un tono distinto del fondo. Nuevo `for_egui::control_fills` (reposo, ratón encima, pulsado): donde el color de control coincide con el del panel o el del diálogo (en oscuro coincidía con el del diálogo y el botón desaparecía) la rampa sube un paso. Nuevo `for_egui::field_fill`.
+- `nodalia-theme`: los botones y demás controles de egui ya no llevan contorno (ni en reposo, ni al pasar el ratón, ni pulsados, ni abiertos): se distinguen por un relleno un tono más claro o más oscuro que el fondo, en claro y oscuro. Los campos de texto que serían del color de su panel toman el relleno de control para seguir viéndose.
 - `nodalia-theme`: la línea que separa los grupos de la cinta de ingeniería se ve en el tema claro (usaba un tono idéntico al fondo de la ventana); nuevo `engineering::group_divider`. El tema oscuro no cambia.
 
 ### Añadido

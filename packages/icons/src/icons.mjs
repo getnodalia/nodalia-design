@@ -146,19 +146,20 @@ export const ICONS = {
     '<path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5z"/>',
     '<path d="M14.5 6l3.5 3.5"/>',
   ] },
-  "line": { group: "sketch", accent: [0,1,2], body: [
-    '<path d="M6.5 17.5l11-11"/>',
-    '<circle cx="5" cy="19" r="2"/>',
-    '<circle cx="19" cy="5" r="2"/>',
+  "line": { group: "sketch", accent: [0], body: [
+    '<path d="M5.5 18.5L18.5 5.5"/>',
+    '<circle cx="5.5" cy="18.5" r="1.7" fill="currentColor" stroke="none"/>',
+    '<circle cx="18.5" cy="5.5" r="1.7" fill="currentColor" stroke="none"/>',
   ] },
-  "rectangle": { group: "sketch", accent: [0,1,2], body: [
-    '<rect x="4.5" y="6.5" width="15" height="11" rx="0.5"/>',
-    '<circle cx="4.5" cy="6.5" r="1.9" fill="currentColor" stroke="none"/>',
-    '<circle cx="19.5" cy="17.5" r="1.9" fill="currentColor" stroke="none"/>',
+  "rectangle": { group: "sketch", accent: [0], body: [
+    '<rect x="4" y="6.5" width="16" height="11" rx="1"/>',
+    '<circle cx="4" cy="6.5" r="1.7" fill="currentColor" stroke="none"/>',
+    '<circle cx="20" cy="17.5" r="1.7" fill="currentColor" stroke="none"/>',
   ] },
-  "circle": { group: "sketch", accent: [0,1], body: [
-    '<circle cx="12" cy="12" r="8"/>',
-    '<circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
+  "circle": { group: "sketch", accent: [0], body: [
+    '<circle cx="12" cy="12" r="8.5"/>',
+    '<path d="M12 12L18 6" stroke-dasharray="2 2.4"/>',
+    '<circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
   ] },
   "radius": { group: "sketch", accent: [1,2], body: [
     '<circle cx="12" cy="12" r="8"/>',
@@ -191,14 +192,19 @@ export const ICONS = {
     '<circle cx="9" cy="19.5" r="1.6" fill="currentColor" stroke="none"/>',
     '<circle cx="15" cy="19.5" r="1.6" fill="currentColor" stroke="none"/>',
   ] },
-  "dimension": { group: "sketch", accent: [1,2], body: [
-    '<path d="M4 5v14M20 5v14"/>',
-    '<path d="M4 12h16"/>',
-    '<path d="M7.5 9 4.5 12l3 3M16.5 9l3 3-3 3"/>',
+  "dimension": { group: "sketch", accent: [2,3,4], body: [
+    '<path d="M4 4L4 17"/>',
+    '<path d="M20 4L20 17"/>',
+    '<path d="M5 14L19 14"/>',
+    '<path d="M4 14L8.4 12L8.4 16Z" fill="currentColor" stroke="none"/>',
+    '<path d="M20 14L15.6 16L15.6 12Z" fill="currentColor" stroke="none"/>',
+    '<path d="M10 9.5L14 9.5"/>',
   ] },
-  "fillet": { group: "sketch", accent: [0], body: [
-    '<path d="M5 20v-8a7 7 0 0 1 7-7h8"/>',
-    '<path d="M5 10V5h5" stroke-dasharray="2 3"/>',
+  "fillet": { group: "sketch", accent: [2], body: [
+    '<path d="M5 3.5L5 13"/>',
+    '<path d="M11 19L20.5 19"/>',
+    '<path d="M5 13A6 6 0 0 0 11 19"/>',
+    '<path d="M5 13V19H11" stroke-dasharray="1.2 2"/>',
   ] },
   "revolve": { group: "sketch", body: [
     '<path d="M12 2.5v19" stroke-dasharray="2 3"/>',
@@ -1952,24 +1958,24 @@ export const ICONS = {
     '<path d="M12 3L21 20L3 20ZM12 9L12 15"/>',
     '<circle cx="12" cy="17.5" r="1" fill="currentColor" stroke="none"/>',
   ] },
-  "arc": { group: "cad", accent: [0,1,2,3], body: [
-    '<path d="M20.86 14.44A9 9 0 0 0 3.14 14.44"/>',
-    '<circle cx="3.2" cy="14.5" r="1.6" fill="currentColor" stroke="none"/>',
-    '<circle cx="12" cy="7" r="1.6" fill="currentColor" stroke="none"/>',
-    '<circle cx="20.8" cy="14.5" r="1.6" fill="currentColor" stroke="none"/>',
+  "arc": { group: "cad", accent: [0], body: [
+    '<path d="M4 17A8.33 8.33 0 0 1 20 17"/>',
+    '<circle cx="4" cy="17" r="1.7" fill="currentColor" stroke="none"/>',
+    '<circle cx="12" cy="11" r="1.7" fill="currentColor" stroke="none"/>',
+    '<circle cx="20" cy="17" r="1.7" fill="currentColor" stroke="none"/>',
   ] },
   "area": { group: "cad", accent: [0], body: [
     '<path d="M4 18L6 5L19 7L20 19Z"/>',
     '<path d="M9.5 15.5 12 9.5l2.5 6M10.4 13.5h3.2"/>',
   ] },
-  "array-polar": { group: "cad", accent: [0,2,3,4,5,6], body: [
-    '<circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
-    '<circle cx="19.5" cy="12" r="2"/>',
-    '<circle cx="15.75" cy="18.5" r="2"/>',
-    '<circle cx="8.25" cy="18.5" r="2"/>',
-    '<circle cx="4.5" cy="12" r="2"/>',
-    '<circle cx="8.25" cy="5.5" r="2"/>',
-    '<circle cx="15.75" cy="5.5" r="2"/>',
+  "array-polar": { group: "cad", accent: [2,3,4,5,6], body: [
+    '<circle cx="12" cy="12" r="7.2" stroke-dasharray="2 2.4"/>',
+    '<circle cx="12" cy="4.8" r="2" fill="currentColor" stroke="none"/>',
+    '<circle cx="18.24" cy="8.4" r="2" fill="currentColor" stroke="none"/>',
+    '<circle cx="18.24" cy="15.6" r="2" fill="currentColor" stroke="none"/>',
+    '<circle cx="12" cy="19.2" r="2" fill="currentColor" stroke="none"/>',
+    '<circle cx="5.76" cy="15.6" r="2" fill="currentColor" stroke="none"/>',
+    '<circle cx="5.76" cy="8.4" r="2" fill="currentColor" stroke="none"/>',
   ] },
   "att-def": { group: "cad", accent: [1], body: [
     '<path d="M9.34 4.91L16.43 8.45L9.34 12L2.25 8.45ZM2.25 8.45L2.25 14.66L9.34 18.2L16.43 14.66L16.43 8.45"/>',
@@ -1986,10 +1992,10 @@ export const ICONS = {
   "blocks": { group: "cad", body: [
     '<path d="M12 3L20 7L12 11L4 7ZM4 7L4 16L12 20L20 16L20 7M12 11L12 20"/>',
   ] },
-  "break": { group: "cad", accent: [1,2], body: [
-    '<path d="M3 12L9 12M15 12L21 12"/>',
-    '<circle cx="9" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
-    '<circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
+  "break": { group: "cad", accent: [2], body: [
+    '<path d="M3 12L8.5 12"/>',
+    '<path d="M15.5 12L21 12"/>',
+    '<path d="M10.5 8.5L9 15.5M15 8.5L13.5 15.5"/>',
   ] },
   "bulb": { group: "cad", accent: [0,1], body: [
     '<circle cx="12" cy="10" r="6" fill="currentColor" stroke="none"/>',
@@ -2000,11 +2006,9 @@ export const ICONS = {
     '<rect x="9.5" y="16" width="5" height="3"/>',
     '<path d="M4 4l16 16"/>',
   ] },
-  "closed-boundary": { group: "cad", accent: [2,3], body: [
-    '<path d="M4 4L20 4L20 20L4 20Z"/>',
-    '<circle cx="12" cy="12" r="6"/>',
-    '<path d="M4 4L20 4L20 20L4 20Z"/>',
-    '<circle cx="6" cy="6" r="1.6" fill="currentColor" stroke="none"/>',
+  "closed-boundary": { group: "cad", accent: [0], body: [
+    '<path d="M5 9L12.5 4.5L20 10.5L17.5 19L7.5 18Z" fill="currentColor" fill-opacity="0.18"/>',
+    '<circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
   ] },
   "coincident": { group: "cad", accent: [1], body: [
     '<path d="M3 20L12 12M12 12L21 18"/>',
@@ -2027,29 +2031,33 @@ export const ICONS = {
     '<path d="M11 12A3.5 3.5 0 1 0 4 12"/>',
     '<path d="M15 13L21 19M21 13L15 19"/>',
   ] },
-  "dim-aligned": { group: "cad", accent: [1,2,3], body: [
-    '<path d="M5.78 20.62L2.86 7.95M21.37 17.02L18.45 4.35"/>',
-    '<path d="M3.53 10.88L19.12 7.28"/>',
-    '<path d="M3.53 10.88L6.14 8.84L6.77 11.57Z" fill="currentColor" stroke="none"/>',
-    '<path d="M19.12 7.28L16.51 9.32L15.88 6.59Z" fill="currentColor" stroke="none"/>',
+  "dim-aligned": { group: "cad", accent: [2,3,4], body: [
+    '<path d="M3.07 8.75L7.68 18.65"/>',
+    '<path d="M15.25 3.07L19.87 12.97"/>',
+    '<path d="M7.38 16.01L18.04 11.04"/>',
+    '<path d="M6.62 16.36L9.76 12.69L11.45 16.32Z" fill="currentColor" stroke="none"/>',
+    '<path d="M18.8 10.68L15.66 14.35L13.97 10.73Z" fill="currentColor" stroke="none"/>',
+    '<path d="M9.59 10.81L12.64 9.39"/>',
   ] },
   "dim-arc": { group: "cad", accent: [1], body: [
     '<path d="M18.74 14.92A7.17 7.17 0 0 0 5.26 14.92"/>',
     '<path d="M21.75 12.83A10.75 10.75 0 0 0 2.25 12.83"/>',
   ] },
-  "dim-baseline": { group: "cad", accent: [1,2,3,4], body: [
-    '<path d="M4 18L4 5M20 18L20 5"/>',
-    '<path d="M4 8L20 8"/>',
-    '<path d="M4 8L7 6.6L7 9.4Z" fill="currentColor" stroke="none"/>',
-    '<path d="M20 8L17 9.4L17 6.6Z" fill="currentColor" stroke="none"/>',
-    '<path d="M4 4L13 4"/>',
+  "dim-baseline": { group: "cad", accent: [1,2,3,4,5,6], body: [
+    '<path d="M4 3.5V20.5M12 3.5V20.5M20 3.5V20.5"/>',
+    '<path d="M5.5 9L10.5 9"/>',
+    '<path d="M4 9L7.2 7.4L7.2 10.6Z" fill="currentColor" stroke="none"/>',
+    '<path d="M12 9L8.8 10.6L8.8 7.4Z" fill="currentColor" stroke="none"/>',
+    '<path d="M5.5 16L18.5 16"/>',
+    '<path d="M4 16L7.2 14.4L7.2 17.6Z" fill="currentColor" stroke="none"/>',
+    '<path d="M20 16L16.8 17.6L16.8 14.4Z" fill="currentColor" stroke="none"/>',
   ] },
-  "dim-continue": { group: "cad", accent: [1,2,3], body: [
-    '<path d="M4 18L4 5M20 18L20 5"/>',
-    '<path d="M4 8L20 8"/>',
-    '<path d="M4 8L7 6.6L7 9.4Z" fill="currentColor" stroke="none"/>',
-    '<path d="M20 8L17 9.4L17 6.6Z" fill="currentColor" stroke="none"/>',
-    '<path d="M12 18L12 5"/>',
+  "dim-continue": { group: "cad", accent: [1,2,3,4], body: [
+    '<path d="M4 4V18M12 4V18M20 4V18"/>',
+    '<path d="M5.5 12L18.5 12"/>',
+    '<path d="M4 12L7.2 10.4L7.2 13.6Z" fill="currentColor" stroke="none"/>',
+    '<path d="M20 12L16.8 13.6L16.8 10.4Z" fill="currentColor" stroke="none"/>',
+    '<circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/>',
   ] },
   "dim-diameter": { group: "cad", accent: [1,2,3], body: [
     '<circle cx="12" cy="12" r="8"/>',
@@ -2074,31 +2082,38 @@ export const ICONS = {
     '<path d="M3 8L6 6.6L6 9.4Z" fill="currentColor" stroke="none"/>',
     '<path d="M21 8L18 9.4L18 6.6Z" fill="currentColor" stroke="none"/>',
   ] },
-  "donut": { group: "cad", accent: [0,1], body: [
-    '<circle cx="12" cy="12" r="8"/>',
-    '<circle cx="12" cy="12" r="4.5"/>',
-    '<circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/>',
+  "donut": { group: "cad", accent: [0], body: [
+    '<path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 1 0 0-17zM12 8a4 4 0 1 1 0 8 4 4 0 1 1 0-8z" fill="currentColor" fill-opacity="0.3" fill-rule="evenodd"/>',
+    '<circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>',
   ] },
   "dyn-input": { group: "cad", body: [
     '<path d="M3 6L15 6L15 13L3 13ZM6 9.5L12 9.5M17 13L21 21M17 13L17 21"/>',
   ] },
-  "ellipse": { group: "cad", accent: [0,1,2], body: [
-    '<path d="M21 12L20.86 12.87L20.46 13.71L19.79 14.5L18.89 15.21L17.79 15.83L16.5 16.33L15.08 16.7L13.56 16.92L12 17L10.44 16.92L8.92 16.7L7.5 16.33L6.21 15.83L5.11 15.21L4.21 14.5L3.54 13.71L3.14 12.87L3 12L3.14 11.13L3.54 10.29L4.21 9.5L5.11 8.79L6.21 8.17L7.5 7.67L8.92 7.3L10.44 7.08L12 7L13.56 7.08L15.08 7.3L16.5 7.67L17.79 8.17L18.89 8.79L19.79 9.5L20.46 10.29L20.86 11.13Z"/>',
-    '<circle cx="3" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
-    '<circle cx="21" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
+  "ellipse": { group: "cad", accent: [0], body: [
+    '<path d="M3 12A9 5.5 0 1 0 21 12A9 5.5 0 1 0 3 12Z"/>',
+    '<path d="M3 12L21 12" stroke-dasharray="2 2.4"/>',
+    '<circle cx="3" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
+    '<circle cx="21" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
   ] },
   "equal": { group: "cad", accent: [1], body: [
     '<path d="M5 9L19 9"/>',
     '<path d="M5 15L19 15"/>',
   ] },
-  "explode": { group: "cad", accent: [0,1], body: [
-    '<path d="M4 9L9 4M15 4L20 9M20 15L15 20M9 20L4 15"/>',
-    '<circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>',
+  "explode": { group: "cad", accent: [0,1,2,3], body: [
+    '<path d="M7.5 4.5L16.5 4.5"/>',
+    '<path d="M19.5 7.5L19.5 16.5"/>',
+    '<path d="M16.5 19.5L7.5 19.5"/>',
+    '<path d="M4.5 16.5L4.5 7.5"/>',
+    '<circle cx="4.5" cy="4.5" r="1.4" fill="currentColor" stroke="none"/>',
+    '<circle cx="19.5" cy="4.5" r="1.4" fill="currentColor" stroke="none"/>',
+    '<circle cx="19.5" cy="19.5" r="1.4" fill="currentColor" stroke="none"/>',
+    '<circle cx="4.5" cy="19.5" r="1.4" fill="currentColor" stroke="none"/>',
   ] },
-  "extend": { group: "cad", accent: [1,2], body: [
-    '<path d="M21 2L21 22M2 12L9 12"/>',
-    '<path d="M9 12L14 12"/>',
-    '<path d="M20.5 12L13.5 16L13.5 8Z" fill="currentColor" stroke="none"/>',
+  "extend": { group: "cad", accent: [2,3], body: [
+    '<path d="M19.5 3L19.5 21"/>',
+    '<path d="M3 12L11 12"/>',
+    '<path d="M11.5 12L15.2 12"/>',
+    '<path d="M19.5 12L14.9 14.3L14.9 9.7Z" fill="currentColor" stroke="none"/>',
   ] },
   "fix": { group: "cad", accent: [0,1], body: [
     '<rect x="7" y="11" width="10" height="9" fill="currentColor" stroke="none"/>',
@@ -2108,8 +2123,8 @@ export const ICONS = {
     '<path d="M4 3L4 21M3 4L21 4M9.33 3L9.33 21M3 9.33L21 9.33M14.66 3L14.66 21M3 14.66L21 14.66M19.99 3L19.99 21M3 19.99L21 19.99"/>',
   ] },
   "hatch": { group: "cad", accent: [1], body: [
-    '<path d="M3 3L21 3L21 21L3 21Z"/>',
-    '<path d="M3 21L21 3M3 21L3 21M7.5 21L21 7.5M3 16.5L7.5 16.5M12 21L21 12M3 12L12 12M16.5 21L21 16.5M3 7.5L16.5 7.5M21 21L21 21M3 3L21 3"/>',
+    '<rect x="4" y="5" width="16" height="14" rx="1"/>',
+    '<path d="M4 15.5L7.5 19M4 11.3L11.7 19M4 7.1L15.9 19M6.1 5L20 18.9M10.3 5L20 14.7M14.5 5L20 10.5"/>',
   ] },
   "horizontal": { group: "cad", accent: [0,1,2], body: [
     '<path d="M3 12L21 12"/>',
@@ -2124,10 +2139,12 @@ export const ICONS = {
   "isodraft": { group: "cad", body: [
     '<path d="M12 3L20 8L20 17L12 21L4 17L4 8ZM4 8L12 12L20 8M12 12L12 21"/>',
   ] },
-  "join": { group: "cad", accent: [1,2], body: [
-    '<path d="M3 16L11 8"/>',
-    '<path d="M11 8L21 16"/>',
-    '<circle cx="11" cy="8" r="1.6" fill="currentColor" stroke="none"/>',
+  "join": { group: "cad", accent: [2], body: [
+    '<path d="M3 12L8 12"/>',
+    '<path d="M16 12L21 12"/>',
+    '<path d="M8.5 12L15.5 12"/>',
+    '<circle cx="8" cy="12" r="1.9" fill="currentColor" stroke="none"/>',
+    '<circle cx="16" cy="12" r="1.9" fill="currentColor" stroke="none"/>',
   ] },
   "layer-freeze": { group: "cad", accent: [1], body: [
     '<path d="M2 9L10 5L18 9L10 13ZM2 13L10 17L18 13"/>',
@@ -2163,9 +2180,9 @@ export const ICONS = {
     '<path d="M3 12L12 8L21 12L12 16ZM3 17L12 13L21 17L12 21Z"/>',
   ] },
   "lengthen": { group: "cad", accent: [1,2], body: [
-    '<path d="M3 12L13 12"/>',
-    '<path d="M13 12L20 12"/>',
-    '<path d="M21 12L18 13.4L18 10.6Z" fill="currentColor" stroke="none"/>',
+    '<path d="M3 12L13.5 12"/>',
+    '<path d="M14 12L16.5 12"/>',
+    '<path d="M21 12L16 14.4L16 9.6Z" fill="currentColor" stroke="none"/>',
   ] },
   "lineweight": { group: "cad", body: [
     '<rect x="3" y="5.5" width="18" height="1" fill="currentColor" stroke="none"/>',
@@ -2177,9 +2194,10 @@ export const ICONS = {
     '<path d="M3 20L3.22 16.7L5.67 18.05Z" fill="currentColor" stroke="none"/>',
     '<path d="M15 6L22 6M15 10L21 10"/>',
   ] },
-  "m-text": { group: "cad", accent: [0], body: [
-    '<path d="M14 15L21 15M14 18L21 18M14 21L19 21"/>',
-    '<path d="M3.5 16 8 4l4.5 12M5.2 11.5h5.6"/>',
+  "m-text": { group: "cad", accent: [1,2], body: [
+    '<rect x="3.5" y="3.5" width="17" height="17" rx="1.5" stroke-dasharray="2 2.4"/>',
+    '<path d="M6.5 11.5L9 5.5l2.5 6M7.4 9.5h3.2"/>',
+    '<path d="M14 6.5h3.5M14 9.5h3.5M6.5 14.5h11M6.5 17.5h7"/>',
   ] },
   "make-current": { group: "cad", accent: [1], body: [
     '<path d="M2 9L10 5L18 9L10 13ZM2 13L10 17L18 13"/>',
@@ -2224,8 +2242,8 @@ export const ICONS = {
     '<path d="M9 9L15 9L15 15L9 15ZM2 12L3.5 12M5 12L6.5 12M17 12L18.5 12M20 12L21.5 12M12 2L12 3.5M12 5L12 6.5M12 17L12 18.5M12 20L12 21.5"/>',
   ] },
   "offset": { group: "cad", accent: [1], body: [
-    '<path d="M14 12A6 6 0 0 0 8 18M14 12L21 12M8 18L8 22"/>',
-    '<path d="M14 8A10 10 0 0 0 4 18M14 8L21 8M4 18L4 22"/>',
+    '<path d="M4 12.5A7.5 7.5 0 0 1 11.5 20"/>',
+    '<path d="M4 5.5A14.5 14.5 0 0 1 18.5 20"/>',
   ] },
   "ortho": { group: "cad", body: [
     '<path d="M4 3L4 20L21 20"/>',
@@ -2251,19 +2269,20 @@ export const ICONS = {
     '<path d="M3 3L14 3L14 14L3 14Z"/>',
     '<path d="M17 11L17 21M12 16L22 16"/>',
   ] },
-  "point": { group: "cad", accent: [0], body: [
-    '<circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
-    '<path d="M12 5L12 9M12 15L12 19M5 12L9 12M15 12L19 12"/>',
+  "point": { group: "cad", accent: [1], body: [
+    '<path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',
+    '<circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/>',
   ] },
   "polar": { group: "cad", body: [
     '<path d="M4 20L21 20M4 20L18 6M13 20A9 9 0 0 0 10.36 13.64"/>',
     '<circle cx="4" cy="20" r="1.2"/>',
   ] },
-  "polyline": { group: "cad", accent: [0,1,2,3], body: [
-    '<path d="M3 19L8 8L14 15M13.17 14.21A5 5 0 0 0 21.7 9.29"/>',
-    '<circle cx="3" cy="19" r="1.6" fill="currentColor" stroke="none"/>',
-    '<circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none"/>',
-    '<circle cx="14" cy="15" r="1.6" fill="currentColor" stroke="none"/>',
+  "polyline": { group: "cad", accent: [0], body: [
+    '<path d="M4.5 17.5L9.5 7.5L14.5 14.5L19.5 6.5"/>',
+    '<circle cx="4.5" cy="17.5" r="1.6" fill="currentColor" stroke="none"/>',
+    '<circle cx="9.5" cy="7.5" r="1.6" fill="currentColor" stroke="none"/>',
+    '<circle cx="14.5" cy="14.5" r="1.6" fill="currentColor" stroke="none"/>',
+    '<circle cx="19.5" cy="6.5" r="1.6" fill="currentColor" stroke="none"/>',
   ] },
   "q-dim": { group: "cad", accent: [1,2,3], body: [
     '<path d="M4 18L4 5M20 18L20 5"/>',
@@ -2285,12 +2304,12 @@ export const ICONS = {
     '<path d="M20 10L16.5 15.5L20 15.5L17 21"/>',
   ] },
   "ray": { group: "cad", accent: [0,1], body: [
-    '<path d="M5.8 18.2L21.75 4.02"/>',
-    '<circle cx="5.8" cy="18.2" r="1.42" fill="currentColor" stroke="none"/>',
+    '<path d="M5.5 18.5L19.5 4.5"/>',
+    '<path d="M20.5 3.5L18.94 8.17L15.83 5.06Z" fill="currentColor" stroke="none"/>',
+    '<circle cx="5.5" cy="18.5" r="1.9" fill="currentColor" stroke="none"/>',
   ] },
-  "region": { group: "cad", accent: [0,1], body: [
-    '<path d="M4 18L6 6L16 4L20 14L12 20Z"/>',
-    '<circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/>',
+  "region": { group: "cad", accent: [0], body: [
+    '<path d="M5 5h9v6h5v8H5Z" fill="currentColor" fill-opacity="0.32"/>',
   ] },
   "remove-leader": { group: "cad", accent: [0,1,3], body: [
     '<path d="M3 20L10 9M10 9L14 9"/>',
@@ -2299,12 +2318,13 @@ export const ICONS = {
     '<path d="M16.5 18h5"/>',
   ] },
   "rev-cloud": { group: "cad", accent: [0], body: [
-    '<path d="M19.09 15A3.2 3.2 0 1 0 16.91 9M12.94 19.65A3.2 3.2 0 1 0 17.06 14.75M5.85 16.64A3.2 3.2 0 1 0 12.15 17.75M4.91 9A3.2 3.2 0 1 0 7.09 15M11.06 4.35A3.2 3.2 0 0 0 6.94 9.25M18.15 7.36A3.2 3.2 0 1 0 11.85 6.25"/>',
+    '<path d="M3.5 6.5A2.4 2.4 0 0 0 7.75 6.5A2.4 2.4 0 0 0 12 6.5A2.4 2.4 0 0 0 16.25 6.5A2.4 2.4 0 0 0 20.5 6.5A2.4 2.4 0 0 0 20.5 10.73A2.4 2.4 0 0 0 20.5 14.96A2.4 2.4 0 0 0 20.5 17.5A2.4 2.4 0 0 0 16.25 17.5A2.4 2.4 0 0 0 12 17.5A2.4 2.4 0 0 0 7.75 17.5A2.4 2.4 0 0 0 3.5 17.5A2.4 2.4 0 0 0 3.5 13.27A2.4 2.4 0 0 0 3.5 9.04A2.4 2.4 0 0 0 3.5 6.5Z"/>',
   ] },
-  "scale": { group: "cad", accent: [1,2], body: [
-    '<path d="M3 11L13 11L13 21L3 21Z"/>',
-    '<path d="M3 3L21 3L21 21L3 21ZM9 15L18 6"/>',
-    '<path d="M19 5L17.87 8.11L15.89 6.13Z" fill="currentColor" stroke="none"/>',
+  "scale": { group: "cad", accent: [1,2,3], body: [
+    '<rect x="4" y="12" width="8" height="8" rx="0.8"/>',
+    '<rect x="4" y="4" width="16" height="16" rx="1.2"/>',
+    '<path d="M13.6 10.4L17.2 6.8"/>',
+    '<path d="M18.4 5.6L16.99 9.84L14.16 7.01Z" fill="currentColor" stroke="none"/>',
   ] },
   "select-objects": { group: "cad", accent: [0], body: [
     '<path d="M12 3L21 3L21 12L12 12Z"/>',
@@ -2336,12 +2356,11 @@ export const ICONS = {
   "snowflake": { group: "cad", accent: [0], body: [
     '<path d="M4 12L20 12M8 5.07L16 18.93M16 5.07L8 18.93"/>',
   ] },
-  "spline": { group: "cad", accent: [0,1,2,3,4], body: [
-    '<path d="M3 12L3.9 10.15L4.8 8.47L5.7 7.15L6.6 6.29L7.5 6L8.4 6.29L9.3 7.15L10.2 8.47L11.1 10.15L12 12L12.9 13.85L13.8 15.53L14.7 16.85L15.6 17.71L16.5 18L17.4 17.71L18.3 16.85L19.2 15.53L20.1 13.85L21 12"/>',
-    '<circle cx="3" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
-    '<circle cx="7.5" cy="6" r="1.6" fill="currentColor" stroke="none"/>',
-    '<circle cx="16.5" cy="18" r="1.6" fill="currentColor" stroke="none"/>',
-    '<circle cx="21" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
+  "spline": { group: "cad", accent: [0], body: [
+    '<path d="M4.5 17C8 4 14 22 19.5 7"/>',
+    '<circle cx="4.5" cy="17" r="1.7" fill="currentColor" stroke="none"/>',
+    '<circle cx="11.2" cy="12.9" r="1.7" fill="currentColor" stroke="none"/>',
+    '<circle cx="19.5" cy="7" r="1.7" fill="currentColor" stroke="none"/>',
   ] },
   "stretch": { group: "cad", accent: [1], body: [
     '<path d="M3.64 17.57L3.64 8.29L10.14 8.29"/>',
@@ -2365,28 +2384,59 @@ export const ICONS = {
     '<rect x="3" y="3" width="12" height="12" fill="currentColor" stroke="none"/>',
     '<rect x="9" y="9" width="12" height="12" fill="currentColor" stroke="none"/>',
   ] },
-  "trim": { group: "cad", accent: [1,2,3,4,5,6], body: [
-    '<path d="M2.25 19.43L9.21 19.43M14.79 19.43L21.75 19.43"/>',
-    '<circle cx="7.82" cy="5.04" r="2.79"/>',
-    '<circle cx="16.18" cy="5.04" r="2.79"/>',
-    '<path d="M9.49 7.26L14.41 18.04M14.51 7.26L9.59 18.04"/>',
-    '<path d="M14.41 18.04L12.93 13.39L11.81 14.41Z" fill="currentColor" stroke="none"/>',
-    '<path d="M9.59 18.04L11.07 13.39L12.19 14.41Z" fill="currentColor" stroke="none"/>',
-    '<circle cx="12" cy="12.56" r="1.21" fill="currentColor" stroke="none"/>',
+  "trim": { group: "cad", accent: [1], body: [
+    '<path d="M12 3L12 21"/>',
+    '<path d="M3 12L12 12"/>',
+    '<path d="M12 12L21 12" stroke-dasharray="2 2.4"/>',
   ] },
   "vertical": { group: "cad", accent: [0,1,2], body: [
     '<path d="M12 3L12 21"/>',
     '<circle cx="12" cy="3" r="1.6" fill="currentColor" stroke="none"/>',
     '<circle cx="12" cy="21" r="1.6" fill="currentColor" stroke="none"/>',
   ] },
-  "wipeout": { group: "cad", accent: [1,2], body: [
-    '<path d="M3 3L16 3L16 16L3 16Z"/>',
-    '<rect x="8" y="8" width="13" height="13" fill="currentColor" stroke="none"/>',
-    '<path d="M8 8L21 8L21 21L8 21Z"/>',
+  "wipeout": { group: "cad", accent: [2], body: [
+    '<path d="M3 19L8.4 15.4"/>',
+    '<path d="M15.6 8.6L21 5"/>',
+    '<path d="M12 3.5L20 11.5L12 19.5L4 11.5Z" fill="currentColor" fill-opacity="0.18"/>',
   ] },
-  "x-line": { group: "cad", accent: [0,1], body: [
-    '<path d="M2.25 20.86L21.75 3.14"/>',
-    '<circle cx="12" cy="12" r="1.42" fill="currentColor" stroke="none"/>',
+  "x-line": { group: "cad", accent: [0,1,2], body: [
+    '<path d="M4.5 19.5L19.5 4.5"/>',
+    '<path d="M20.5 3.5L18.94 8.17L15.83 5.06Z" fill="currentColor" stroke="none"/>',
+    '<path d="M3.5 20.5L5.06 15.83L8.17 18.94Z" fill="currentColor" stroke="none"/>',
+    '<circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/>',
+  ] },
+  "cad-polygon": { group: "cad", accent: [0], body: [
+    '<path d="M12 3L19.79 7.5L19.79 16.5L12 21L4.21 16.5L4.21 7.5Z"/>',
+    '<path d="M12 12L12 3" stroke-dasharray="2 2.4"/>',
+    '<circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
+  ] },
+  "cad-gradient": { group: "cad", accent: [1,2,3,4], body: [
+    '<rect x="4" y="5" width="16" height="14" rx="1"/>',
+    '<path d="M7.5 8v8"/>',
+    '<path d="M10.5 8v8" stroke-opacity="0.8"/>',
+    '<path d="M13.5 8v8" stroke-opacity="0.55"/>',
+    '<path d="M16.5 8v8" stroke-opacity="0.3"/>',
+  ] },
+  "cad-text": { group: "cad", accent: [0], body: [
+    '<path d="M5 5.5h14M12 5.5V18"/>',
+    '<circle cx="12" cy="20.5" r="1.5" fill="currentColor" stroke="none"/>',
+  ] },
+  "cad-chamfer": { group: "cad", accent: [2], body: [
+    '<path d="M5 3.5L5 13"/>',
+    '<path d="M11 19L20.5 19"/>',
+    '<path d="M5 13L11 19"/>',
+    '<path d="M5 13V19H11" stroke-dasharray="1.2 2"/>',
+  ] },
+  "cad-pattern": { group: "cad", accent: [1,2,3,4,5,6,7,8], body: [
+    '<rect x="3.5" y="3.5" width="4.5" height="4.5" rx="0.8" fill="currentColor" stroke="none"/>',
+    '<rect x="10.5" y="3.5" width="4.5" height="4.5" rx="0.8" fill="currentColor" stroke="none"/>',
+    '<rect x="17.5" y="3.5" width="4.5" height="4.5" rx="0.8" fill="currentColor" stroke="none"/>',
+    '<rect x="3.5" y="10.5" width="4.5" height="4.5" rx="0.8" fill="currentColor" stroke="none"/>',
+    '<rect x="10.5" y="10.5" width="4.5" height="4.5" rx="0.8" fill="currentColor" stroke="none"/>',
+    '<rect x="17.5" y="10.5" width="4.5" height="4.5" rx="0.8" fill="currentColor" stroke="none"/>',
+    '<rect x="3.5" y="17.5" width="4.5" height="4.5" rx="0.8" fill="currentColor" stroke="none"/>',
+    '<rect x="10.5" y="17.5" width="4.5" height="4.5" rx="0.8" fill="currentColor" stroke="none"/>',
+    '<rect x="17.5" y="17.5" width="4.5" height="4.5" rx="0.8" fill="currentColor" stroke="none"/>',
   ] },
   "export": { group: "files", accent: [1,2], body: [
     '<path d="M5.8 4.02L13.77 4.02L17.32 7.57L17.32 19.98L5.8 19.98Z"/>',
