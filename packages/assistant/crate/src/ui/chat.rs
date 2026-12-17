@@ -207,7 +207,11 @@ fn empty(ui: &mut Ui, look: &Look, a: &Assistant, host: &mut dyn Host, acts: &mu
     );
     ui.add_space(6.0);
     ui.label(
-        RichText::new(lang.t("It can read your document and, with your approval, change it."))
+        RichText::new(if a.settings.approval == crate::settings::Approval::Auto {
+            lang.t("It reads your document and works on it from what you ask. One click undoes everything it did.")
+        } else {
+            lang.t("It can read your document and, with your approval, change it.")
+        })
             .font(font(look, 13.5))
             .color(color(p.text_secondary)),
     );
@@ -398,6 +402,7 @@ fn note_row(
         ),
         Note::Refused => say(ui, lang.t("The model declined to answer.")),
         Note::Empty => say(ui, lang.t("The model sent an empty answer.")),
+        Note::Checked => say(ui, lang.t("Checked the result and asked for fixes")),
         Note::Applied { steps, undone } => {
             ui.horizontal(|ui| {
                 let text = if *steps == 1 {

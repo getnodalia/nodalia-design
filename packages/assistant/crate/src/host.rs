@@ -7,7 +7,23 @@
 use serde_json::Value;
 
 use crate::lang::Lang;
-pub use crate::message::ToolSpec;
+pub use crate::message::{Image, ToolSpec};
+
+/// What a tool answers: a value the model reads and, from the tools that render, pictures.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ToolOutput {
+    pub value: Value,
+    pub images: Vec<Image>,
+}
+
+impl From<Value> for ToolOutput {
+    fn from(value: Value) -> Self {
+        ToolOutput {
+            value,
+            images: Vec::new(),
+        }
+    }
+}
 
 pub trait Host {
     /// The product's name as the person reads it: `Letra`, `Celdas`, `Lámina`.
@@ -29,6 +45,20 @@ pub trait Host {
     /// Runs one tool. An error is given to the model as the tool's result, so the message should
     /// say what was wrong and what is allowed.
     fn call(&mut self, tool: &str, input: &Value) -> Result<Value, String>;
+
+    /// Runs one tool that may answer with pictures (a rendered slide, page or sheet). The
+    /// default is [`Host::call`] with none.
+    fn call_rich(&mut self, tool: &str, input: &Value) -> Result<ToolOutput, String> {
+        self.call(tool, input).map(ToolOutput::from)
+    }
+
+    /// Checks the document after the model changed it and thinks it is done: text that does not
+    /// fit, things off the page, formulas in error. `None` when there is nothing to report or the
+    /// app has no such check. What it returns is given to the model once more as the app's own
+    /// finding, so it should name each problem and where it is.
+    fn review(&mut self) -> Option<String> {
+        None
+    }
 
     /// One line saying what the call will do, for the approval card and the transcript. `None`
     /// falls back to the tool's name and its arguments.

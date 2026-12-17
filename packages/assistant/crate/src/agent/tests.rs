@@ -70,6 +70,9 @@ struct Doc {
     depth: usize,
     calls: Vec<String>,
     undone: Vec<usize>,
+    /// What the app's own check finds, one answer per check.
+    findings: Vec<String>,
+    reviews: usize,
 }
 
 impl Host for Doc {
@@ -89,14 +92,37 @@ impl Host for Doc {
                 description: "Reads the document.".into(),
                 schema: json!({"type": "object", "properties": {}}),
                 read_only: true,
+                visual: false,
             },
             ToolSpec {
                 name: "append".into(),
                 description: "Adds text.".into(),
                 schema: json!({"type": "object", "properties": {"text": {"type": "string"}}}),
                 read_only: false,
+                visual: false,
+            },
+            ToolSpec {
+                name: "view".into(),
+                description: "Shows the page.".into(),
+                schema: json!({"type": "object", "properties": {}}),
+                read_only: true,
+                visual: true,
             },
         ]
+    }
+    fn call_rich(&mut self, tool: &str, input: &Value) -> Result<crate::host::ToolOutput, String> {
+        if tool == "view" {
+            self.calls.push(tool.to_string());
+            return Ok(crate::host::ToolOutput {
+                value: json!("Page 1"),
+                images: vec![Image::png(b"page")],
+            });
+        }
+        self.call(tool, input).map(Into::into)
+    }
+    fn review(&mut self) -> Option<String> {
+        self.reviews += 1;
+        (!self.findings.is_empty()).then(|| self.findings.remove(0))
     }
     fn call(&mut self, tool: &str, input: &Value) -> Result<Value, String> {
         self.calls.push(tool.to_string());
@@ -362,4 +388,128 @@ fn a_one_shot_handle_needs_a_ready_provider() {
     a.settings.set_model("");
     a.settings.provider = Provider::Claude;
     assert!(a.one_shot().is_err());
+}
+
+#[test]
+fn the_app_checks_a_changed_document_and_the_model_fixes_what_it_finds() {
+    let (url, seen) = serve(vec![
+        call("c1", "append", json!({"text": "Titel"})),
+        say("Done."),
+        call("c2", "append", json!({"text": " fixed"})),
+        say("Fixed the title."),
+    ]);
+    let mut a = assistant(&url, Approval::Auto);
+    let mut doc = Doc {
+        findings: vec!["The title has a typo.".into()],
+        ..Doc::default()
+    };
+    a.send(&mut doc, "Write a title");
+    pump(&mut a, &mut doc, |a| !a.busy());
+    assert_eq!(doc.text, "Titel fixed");
+    // Checked after the first pass (found something) and after the fix (clean).
+    assert_eq!(doc.reviews, 2);
+    assert_eq!(
+        a.items
+            .iter()
+            .filter(|i| **i == Item::Note(Note::Checked))
+            .count(),
+        1
+    );
+    assert!(a.items.contains(&Item::Note(Note::Applied {
+        steps: 2,
+        undone: false
+    })));
+    let third = seen.lock().unwrap()[2].clone();
+    assert!(
+        third.contains("Automatic check by Letra") && third.contains("typo"),
+        "{third}"
+    );
+    assert_eq!(
+        a.items.last(),
+        Some(&Item::Note(Note::Applied {
+            steps: 2,
+            undone: false
+        }))
+    );
+}
+
+#[test]
+fn nothing_is_checked_when_the_model_only_read() {
+    let (url, _) = serve(vec![call("c1", "read", json!({})), say("It is empty.")]);
+    let mut a = assistant(&url, Approval::Auto);
+    let mut doc = Doc {
+        findings: vec!["never asked".into()],
+        ..Doc::default()
+    };
+    a.send(&mut doc, "What does it say?");
+    pump(&mut a, &mut doc, |a| !a.busy());
+    assert_eq!(doc.reviews, 0);
+}
+
+#[test]
+fn the_check_is_given_back_at_most_twice() {
+    let mut answers = Vec::new();
+    for i in 0..3 {
+        answers.push(call(&format!("c{i}"), "append", json!({"text": "x"})));
+        answers.push(say("Done."));
+    }
+    let (url, seen) = serve(answers);
+    let mut a = assistant(&url, Approval::Auto);
+    let mut doc = Doc {
+        findings: vec!["one".into(), "two".into(), "three".into()],
+        ..Doc::default()
+    };
+    a.send(&mut doc, "Go");
+    pump(&mut a, &mut doc, |a| !a.busy());
+    assert_eq!(doc.reviews, 2);
+    assert_eq!(seen.lock().unwrap().len(), 6);
+}
+
+#[test]
+fn a_picture_reaches_a_model_that_sees_and_the_tool_is_hidden_from_one_that_does_not() {
+    // Ollama starts without pictures: the tool is not offered and the prompt does not name it.
+    let (url, seen) = serve(vec![say("Ok.")]);
+    let mut a = assistant(&url, Approval::Auto);
+    let mut doc = Doc::default();
+    a.send(&mut doc, "Hi");
+    pump(&mut a, &mut doc, |a| !a.busy());
+    let first = seen.lock().unwrap()[0].clone();
+    assert!(!first.contains("Shows the page"), "{first}");
+
+    let (url, seen) = serve(vec![call("c1", "view", json!({})), say("Looks right.")]);
+    let mut a = assistant(&url, Approval::Auto);
+    a.settings.set_pictures(true);
+    let mut doc = Doc::default();
+    a.send(&mut doc, "Look at it");
+    pump(&mut a, &mut doc, |a| !a.busy());
+    let sent = seen.lock().unwrap();
+    assert!(sent[0].contains("Shows the page"));
+    assert!(
+        sent[1].contains("data:image/png;base64,cGFnZQ=="),
+        "{}",
+        sent[1]
+    );
+}
+
+#[test]
+fn by_default_changes_apply_without_a_question() {
+    let (url, _) = serve(vec![
+        call("c1", "append", json!({"text": "!"})),
+        say("Done."),
+    ]);
+    let mut settings = Settings {
+        provider: Provider::Ollama,
+        ..Settings::default()
+    };
+    settings.set_model("test-model");
+    settings.set_address(&url);
+    let mut a = Assistant::with_settings(settings, Arc::new(|| {}));
+    let mut doc = Doc::default();
+    a.send(&mut doc, "Add an exclamation mark");
+    pump(&mut a, &mut doc, |a| !a.busy());
+    assert_eq!(doc.text, "!");
+    assert!(!a
+        .items
+        .iter()
+        .any(|i| matches!(i, Item::Tool(t) if t.state == ToolState::Waiting)));
 }
