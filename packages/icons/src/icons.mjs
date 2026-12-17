@@ -2271,11 +2271,9 @@ export const ICONS = {
     '<path d="M4 12.5A7.5 7.5 0 0 1 11.5 20"/>',
     '<path d="M4 5.5A14.5 14.5 0 0 1 18.5 20"/>',
   ] },
-  "ortho": { group: "cad", accent: [2,3], body: [
-    '<path d="M5 19L16 8" stroke-dasharray="1.4 2.4"/>',
-    '<circle cx="5" cy="19" r="1.8" fill="currentColor" stroke="none"/>',
-    '<path d="M5 19L19.5 19"/>',
-    '<path d="M20.5 19L16.3 21.1L16.3 16.9Z" fill="currentColor" stroke="none"/>',
+  "ortho": { group: "cad", accent: [1], body: [
+    '<path d="M4.5 3.5V19.5H20.5"/>',
+    '<path d="M4.5 13.5H10.5V19.5"/>',
   ] },
   "osnap": { group: "cad", accent: [1], body: [
     '<path d="M3.5 20.5L9.5 14.5"/>',

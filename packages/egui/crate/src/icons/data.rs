@@ -2966,9 +2966,9 @@ pub(super) static ICONS: [Icon; 712] = [
     Icon {
         name: "ortho",
         group: "cad",
-        body: &[r#"<path d="M5 19L16 8" stroke-dasharray="1.4 2.4"/>"#, r#"<circle cx="5" cy="19" r="1.8" fill="currentColor" stroke="none"/>"#, r#"<path d="M5 19L19.5 19"/>"#, r#"<path d="M20.5 19L16.3 21.1L16.3 16.9Z" fill="currentColor" stroke="none"/>"#],
+        body: &[r#"<path d="M4.5 3.5V19.5H20.5"/>"#, r#"<path d="M4.5 13.5H10.5V19.5"/>"#],
         bold: &[],
-        accent: &[2, 3],
+        accent: &[1],
     },
     Icon {
         name: "osnap",
