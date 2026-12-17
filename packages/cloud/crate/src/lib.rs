@@ -44,6 +44,7 @@
 
 pub mod account;
 pub mod backend;
+pub mod browser;
 pub mod folder;
 pub mod mirror;
 
@@ -57,6 +58,7 @@ mod testing;
 
 pub use account::{Account, Accounts, Kind};
 pub use backend::{Backend, Entry, Precondition};
+pub use browser::{Browser, Event};
 pub use folder::Folder;
 pub use mirror::{Listed, Listing, Mirror, Opened, Saved, State};
 
