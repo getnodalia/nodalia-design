@@ -401,20 +401,23 @@ pub fn templates_row(
     picked
 }
 
-/// A Print page: `settings` in a column [`PRINT_SETTINGS_WIDTH`] wide and, on the rest of the
-/// island, a sunken stage with `preview` centred on it. Call [`office::wide`] first so the
-/// stage gets the island's width.
-pub fn print_layout(
-    ui: &mut Ui,
-    look: &Look,
-    settings: impl FnOnce(&mut Ui),
-    preview: impl FnOnce(&mut Ui),
-) {
+/// The two halves of a [`print_layout`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PrintPart {
+    Settings,
+    Preview,
+}
+
+/// A Print page: the settings in a column [`PRINT_SETTINGS_WIDTH`] wide and, on the rest of the
+/// island, a sunken stage with the preview centred on it. `draw` is called once for each
+/// [`PrintPart`], settings first, so one closure can hold the app for both. Call
+/// [`office::wide`] first so the stage gets the island's width.
+pub fn print_layout(ui: &mut Ui, look: &Look, mut draw: impl FnMut(&mut Ui, PrintPart)) {
     let p = &look.palette;
     let room = ui.available_width();
     // Too narrow for two columns: the preview goes under the settings.
     let beside = room >= PRINT_SETTINGS_WIDTH + 24.0 + 260.0;
-    let stage = |ui: &mut Ui, width: f32| {
+    let stage = |ui: &mut Ui, width: f32, draw: &mut dyn FnMut(&mut Ui, PrintPart)| {
         Frame::NONE
             .fill(color(p.surface_sunken))
             .corner_radius(CornerRadius::same(14))
@@ -422,23 +425,23 @@ pub fn print_layout(
             .show(ui, |ui| {
                 ui.set_width((width - 40.0).max(1.0));
                 ui.set_min_height(STAGE_MIN_HEIGHT - 40.0);
-                ui.vertical_centered(preview);
+                ui.vertical_centered(|ui| draw(ui, PrintPart::Preview));
             });
     };
     if beside {
         ui.horizontal_top(|ui| {
             ui.vertical(|ui| {
                 ui.set_width(PRINT_SETTINGS_WIDTH);
-                settings(ui);
+                draw(ui, PrintPart::Settings);
             });
             ui.add_space(24.0);
             let width = ui.available_width();
-            ui.vertical(|ui| stage(ui, width));
+            ui.vertical(|ui| stage(ui, width, &mut draw));
         });
     } else {
-        settings(ui);
+        draw(ui, PrintPart::Settings);
         ui.add_space(18.0);
-        stage(ui, room);
+        stage(ui, room, &mut draw);
     }
 }
 
@@ -651,18 +654,16 @@ mod tests {
         for width in [1200.0, 420.0] {
             let (mut left, mut right) = (false, false);
             run(vec2(width, 800.0), |ui| {
-                print_layout(
-                    ui,
-                    &look,
-                    |ui| {
+                print_layout(ui, &look, |ui, part| match part {
+                    PrintPart::Settings => {
                         left = true;
                         ui.label("Copies");
-                    },
-                    |ui| {
+                    }
+                    PrintPart::Preview => {
                         right = true;
                         let _ = paper(ui, &look, vec2(612.0, 792.0), vec2(200.0, 300.0));
-                    },
-                );
+                    }
+                });
             });
             assert!(left && right, "{width}");
         }
