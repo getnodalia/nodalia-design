@@ -455,50 +455,12 @@ fn tool_size(ui: &Ui, text: &str) -> egui::Vec2 {
     vec2(layout::TOOL.x.max(label.size().x + 14.0), layout::TOOL.y)
 }
 
-/// The ink of a control that is not available, drawn on `surface`: an opaque colour between the
-/// two. egui fades a disabled `Ui` by painting everything with a translucent alpha, which
-/// darkens where an icon's strokes cross and softens its edges, so the glyph reads as blurred.
-/// An opaque ink keeps it as sharp as an available control's.
-pub fn disabled_ink(ink: egui::Color32, surface: egui::Color32) -> egui::Color32 {
-    let [r, g, b, _] = ink.to_srgba_unmultiplied();
-    let mix = |a: u8, b: u8| {
-        (a as f32 + (b as f32 - a as f32) * 0.42)
-            .round()
-            .clamp(0.0, 255.0) as u8
-    };
-    egui::Color32::from_rgb(
-        mix(surface.r(), r),
-        mix(surface.g(), g),
-        mix(surface.b(), b),
-    )
-}
-
-/// The painter for a control in `ui`: the `Ui`'s own, except that a disabled `Ui` is not faded
-/// (see [`disabled_ink`]; the control draws its ink through [`tone`] instead).
-fn crisp_painter(ui: &Ui) -> egui::Painter {
-    let mut painter = ui.painter().clone();
-    if !ui.is_enabled() {
-        painter.set_opacity(1.0);
-    }
-    painter
-}
-
-/// `ink` as a control in `ui` shows it on the panel surface: itself when available, the opaque
-/// [`disabled_ink`] when not.
-fn tone(ui: &Ui, look: &Look, ink: egui::Color32) -> egui::Color32 {
-    if ui.is_enabled() {
-        ink
-    } else {
-        disabled_ink(ink, color(look.palette.surface_panel))
-    }
-}
-
 /// A ribbon tool: a 22 pt CAD icon (accent parts tinted) over a one-line label.
 pub fn ribbon_tool(ui: &mut Ui, look: &Look, icon: &str, text: &str, active: bool) -> Response {
     let p = &look.palette;
     let (rect, resp) = ui.allocate_exact_size(tool_size(ui, text), Sense::click());
     resp.widget_info(|| WidgetInfo::selected(Role::Button, true, active, text));
-    let painter = &crisp_painter(ui);
+    let painter = ui.painter();
     if active {
         painter.rect_filled(rect, layout::ROW_RADIUS, color(p.accent_subtle));
     } else if resp.hovered() {
@@ -507,8 +469,8 @@ pub fn ribbon_tool(ui: &mut Ui, look: &Look, icon: &str, text: &str, active: boo
     if let Some(glyph) = icons::get(icon) {
         let r = Rect::from_center_size(pos2(rect.center().x, rect.top() + 16.0), vec2(22.0, 22.0));
         let style = icons::Style {
-            accent: Some(tone(ui, look, color(p.accent_default))),
-            ..icons::Style::regular(tone(ui, look, color(p.text_primary)))
+            accent: Some(color(p.accent_default)),
+            ..icons::Style::regular(color(p.text_primary))
         };
         icons::paint(painter, r, glyph, style);
     }
@@ -517,7 +479,7 @@ pub fn ribbon_tool(ui: &mut Ui, look: &Look, icon: &str, text: &str, active: boo
         Align2::CENTER_CENTER,
         text,
         FontId::new(size::CAPTION + 0.5, FontFamily::Proportional),
-        tone(ui, look, color(p.text_primary)),
+        color(p.text_primary),
     );
     resp
 }
@@ -560,18 +522,18 @@ pub fn ribbon_tool_3d(ui: &mut Ui, look: &Look, icon: &str, text: &str, active: 
     let p = &look.palette;
     let (rect, resp) = ui.allocate_exact_size(tool_size(ui, text), Sense::click());
     resp.widget_info(|| WidgetInfo::selected(Role::Button, true, active, text));
-    let painter = &crisp_painter(ui);
+    let painter = ui.painter();
     if active {
         painter.rect_filled(rect, layout::ROW_RADIUS, color(p.accent_subtle));
     } else if resp.hovered() {
         painter.rect_filled(rect, layout::ROW_RADIUS, color(p.control_bg_hover));
     }
     let r = Rect::from_center_size(pos2(rect.center().x, rect.top() + 17.0), vec2(30.0, 30.0));
-    if !ui.is_enabled() || !paint_volumetric(painter, r, look, icon) {
+    if !paint_volumetric(painter, r, look, icon) {
         if let Some(glyph) = icons::get(icon) {
             let style = icons::Style {
-                accent: Some(tone(ui, look, color(p.accent_default))),
-                ..icons::Style::regular(tone(ui, look, color(p.text_primary)))
+                accent: Some(color(p.accent_default)),
+                ..icons::Style::regular(color(p.text_primary))
             };
             icons::paint(painter, r.shrink(4.0), glyph, style);
         }
@@ -581,7 +543,7 @@ pub fn ribbon_tool_3d(ui: &mut Ui, look: &Look, icon: &str, text: &str, active: 
         Align2::CENTER_CENTER,
         text,
         FontId::new(size::CAPTION + 0.5, FontFamily::Proportional),
-        tone(ui, look, color(p.text_primary)),
+        color(p.text_primary),
     );
     resp
 }
@@ -704,18 +666,13 @@ fn icon_button(ui: &mut Ui, look: &Look, icon: &str, label: &str, size: f32) -> 
     let p = &look.palette;
     let (rect, resp) = ui.allocate_exact_size(vec2(size, size), Sense::click());
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), label));
-    let painter = &crisp_painter(ui);
+    let painter = ui.painter();
     if resp.hovered() {
         painter.rect_filled(rect, layout::ROW_RADIUS, color(p.control_bg_hover));
     }
     if let Some(glyph) = icons::get(icon) {
         let r = Rect::from_center_size(rect.center(), vec2(18.0, 18.0));
-        icons::paint(
-            painter,
-            r,
-            glyph,
-            icons::Style::bold(tone(ui, look, color(p.text_primary))),
-        );
+        icons::paint(painter, r, glyph, icons::Style::bold(color(p.text_primary)));
     }
     resp
 }
@@ -957,7 +914,7 @@ pub fn status_toggle(ui: &mut Ui, look: &Look, icon: &str, name: &str, on: bool)
     let p = &look.palette;
     let (rect, resp) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
     resp.widget_info(|| WidgetInfo::selected(Role::Button, true, on, name));
-    let painter = &crisp_painter(ui);
+    let painter = ui.painter();
     if on {
         painter.rect_filled(rect, 6.0, color(p.accent_subtle));
     } else if resp.hovered() {
@@ -966,12 +923,7 @@ pub fn status_toggle(ui: &mut Ui, look: &Look, icon: &str, name: &str, on: bool)
     let ink = if on { p.accent_text } else { p.text_secondary };
     if let Some(glyph) = icons::get(icon) {
         let r = Rect::from_center_size(rect.center(), vec2(16.0, 16.0));
-        icons::paint(
-            painter,
-            r,
-            glyph,
-            icons::Style::regular(tone(ui, look, color(ink))),
-        );
+        icons::paint(painter, r, glyph, icons::Style::regular(color(ink)));
     }
     resp
 }
@@ -1354,14 +1306,5 @@ mod shell_tests {
         assert_eq!(v.widgets.inactive.bg_stroke, egui::Stroke::NONE);
         assert_eq!(v.widgets.hovered.bg_stroke, egui::Stroke::NONE);
         assert_eq!(v.widgets.active.bg_stroke.width, 1.0);
-    }
-
-    #[test]
-    fn a_disabled_ink_is_opaque_and_between_ink_and_surface() {
-        let surface = egui::Color32::from_rgb(240, 240, 240);
-        let ink = egui::Color32::from_rgba_unmultiplied(20, 20, 20, 90);
-        let d = disabled_ink(ink, surface);
-        assert_eq!(d.a(), 255);
-        assert!(d.r() > 20 && d.r() < 240);
     }
 }
