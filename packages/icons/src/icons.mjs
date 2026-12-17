@@ -2130,6 +2130,26 @@ export const ICONS = {
     '<path d="M5 3.5V20.5M12 3.5V20.5M19 3.5V20.5M3.5 5H20.5M3.5 12H20.5M3.5 19H20.5" stroke-opacity="0.45"/>',
     '<circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>',
   ] },
+  "capacitor": { group: "cad", body: [
+    '<path d="M2.5 12h7.5"/>',
+    '<path d="M10 5.5v13"/>',
+    '<path d="M14 5.5v13"/>',
+    '<path d="M14 12h7.5"/>',
+  ] },
+  "ground": { group: "cad", body: [
+    '<path d="M12 3.5v8"/>',
+    '<path d="M5 11.5h14"/>',
+    '<path d="M8 15.5h8"/>',
+    '<path d="M10.8 19.5h2.4"/>',
+  ] },
+  "resistor": { group: "cad", body: [
+    '<path d="M2.5 12h4l1.7-4.5 3.4 9 3.4-9 1.7 4.5h4.8"/>',
+  ] },
+  "wire-trace": { group: "cad", accent: [1, 2], body: [
+    '<path d="M5.5 17.5v-9h13"/>',
+    '<circle cx="5.5" cy="17.5" r="1.7" fill="currentColor" stroke="none"/>',
+    '<circle cx="18.5" cy="8.5" r="1.7" fill="currentColor" stroke="none"/>',
+  ] },
   "hatch": { group: "cad", accent: [1], body: [
     '<rect x="4" y="5" width="16" height="14" rx="1"/>',
     '<path d="M4 15.5L7.5 19M4 11.3L11.7 19M4 7.1L15.9 19M6.1 5L20 18.9M10.3 5L20 14.7M14.5 5L20 10.5"/>',
