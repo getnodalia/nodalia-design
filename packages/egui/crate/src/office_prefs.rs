@@ -13,7 +13,7 @@
 //!
 //! let look = Look::new(Mode::Light.palette_with(Accent::Letra));
 //! let panes = [Pane::new("general", "General", "settings"), Pane::new("editing", "Editing", "edit")];
-//! let picked = office_prefs::preferences(ui, &look, "Preferences", &panes, "general", |ui| {
+//! let picked = office_prefs::preferences(ui, &look, &panes, "general", |ui| {
 //!     office::settings(ui, "general", |ui| {
 //!         office_prefs::theme_row(ui, &look, "Display theme", "light", ["System", "Light", "Dark"]);
 //!     });
@@ -53,18 +53,18 @@ impl<'a> Pane<'a> {
     }
 }
 
-/// The page: its 28 pt title, the pane column, and `body` (the selected pane's settings) beside
-/// it. Returns the id of the pane clicked this frame, which the app stores as the selection.
+/// The pane column and `body` (the selected pane's settings) beside it, for the body of an
+/// [`office::page`] titled Preferences. Returns the id of the pane clicked this frame, which the
+/// app stores as the selection.
 pub fn preferences(
     ui: &mut Ui,
     look: &Look,
-    title: &str,
     panes: &[Pane],
     selected: &str,
     body: impl FnOnce(&mut Ui),
 ) -> Option<String> {
     let mut picked = None;
-    office::page(ui, look, title, |ui| {
+    {
         ui.horizontal_top(|ui| {
             ui.spacing_mut().item_spacing.x = PANE_GAP;
             ui.vertical(|ui| {
@@ -83,7 +83,7 @@ pub fn preferences(
                 body(ui);
             });
         });
-    });
+    }
     picked
 }
 
@@ -299,10 +299,7 @@ mod tests {
         let look = Look::new(Mode::Dark.palette_with(Accent::Letra));
         let panes = [Pane::new("a", "A", "settings"), Pane::new("b", "B", "nope")];
         frame(|ui| {
-            assert_eq!(
-                preferences(ui, &look, "Preferences", &panes, "a", |_| {}),
-                None
-            );
+            assert_eq!(preferences(ui, &look, &panes, "a", |_| {}), None);
             assert_eq!(
                 theme_choice(ui, &look, "dark", ["System", "Light", "Dark"]),
                 None
