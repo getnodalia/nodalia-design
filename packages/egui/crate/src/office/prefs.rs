@@ -91,7 +91,12 @@ pub fn layout(
     // right, because both follow the enclosing layout.
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = GUTTER;
-        ui.allocate_ui(vec2(CATEGORY_WIDTH, 0.0), |ui| {
+        let align = if ui.layout().prefer_right_to_left() {
+            Align::Max
+        } else {
+            Align::Min
+        };
+        ui.allocate_ui_with_layout(vec2(CATEGORY_WIDTH, 0.0), Layout::top_down(align), |ui| {
             ui.set_width(CATEGORY_WIDTH);
             ui.spacing_mut().item_spacing.y = 2.0;
             for p in panes {
