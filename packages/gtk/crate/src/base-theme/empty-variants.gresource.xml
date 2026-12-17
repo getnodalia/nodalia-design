@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Compiled into empty-variants.gresource, which is versioned so the crate builds without GLib's
+     tools:  glib-compile-resources empty-variants.gresource.xml  (run in this directory). -->
+<gresources>
+  <gresource prefix="/org/gtk/libgtk/theme/Empty">
+    <file>gtk-dark.css</file>
+    <file>gtk-hc.css</file>
+    <file>gtk-hc-dark.css</file>
+  </gresource>
+</gresources>
