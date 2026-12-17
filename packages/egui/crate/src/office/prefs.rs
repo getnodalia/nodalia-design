@@ -19,8 +19,8 @@
 //! ```
 
 use egui::{
-    pos2, vec2, Align2, CornerRadius, Rect, Response, RichText, Role, Sense, Stroke, StrokeKind,
-    Ui, WidgetInfo,
+    pos2, vec2, Align, Align2, CornerRadius, Layout, Rect, Response, RichText, Role, Sense, Stroke,
+    StrokeKind, Ui, UiBuilder, WidgetInfo,
 };
 
 use super::Look;
@@ -87,6 +87,8 @@ pub fn layout(
         body(ui);
         return picked;
     }
+    // In a right-to-left interface the row (and the column's alignment) already run from the
+    // right, because both follow the enclosing layout.
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = GUTTER;
         ui.allocate_ui(vec2(CATEGORY_WIDTH, 0.0), |ui| {
@@ -98,13 +100,25 @@ pub fn layout(
                 }
             }
         });
-        ui.vertical(|ui| {
+        column(ui, |ui| {
             ui.set_width(ui.available_width());
             heading(ui);
             body(ui);
         });
     });
     picked
+}
+
+/// A column aligned to the side the enclosing layout starts from (`ui.vertical` always starts at
+/// the left, which would break a right-to-left page).
+fn column<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+    let align = if ui.layout().prefer_right_to_left() {
+        Align::Max
+    } else {
+        Align::Min
+    };
+    ui.scope_builder(UiBuilder::new().layout(Layout::top_down(align)), add)
+        .inner
 }
 
 /// One category row: the selected one in the accent's soft tint with accent ink.
@@ -122,9 +136,16 @@ fn category(ui: &mut Ui, look: &Look, pane: &Pane, selected: bool) -> Response {
         }
         color(p.text_primary)
     };
+    let rtl = ui.layout().prefer_right_to_left();
+    let lead = |inset: f32| {
+        if rtl {
+            rect.right() - inset
+        } else {
+            rect.left() + inset
+        }
+    };
     if let Some(icon) = icons::get(pane.icon) {
-        let glyph =
-            Rect::from_center_size(pos2(rect.left() + 20.0, rect.center().y), vec2(16.0, 16.0));
+        let glyph = Rect::from_center_size(pos2(lead(20.0), rect.center().y), vec2(16.0, 16.0));
         icons::paint(painter, glyph, icon, icons::Style::bold(ink));
     }
     let font = if selected {
@@ -133,8 +154,12 @@ fn category(ui: &mut Ui, look: &Look, pane: &Pane, selected: bool) -> Response {
         look.font(13.5)
     };
     painter.text(
-        pos2(rect.left() + 40.0, rect.center().y),
-        Align2::LEFT_CENTER,
+        pos2(lead(40.0), rect.center().y),
+        if rtl {
+            Align2::RIGHT_CENTER
+        } else {
+            Align2::LEFT_CENTER
+        },
         pane.label,
         font,
         ink,
