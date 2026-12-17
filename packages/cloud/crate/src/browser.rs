@@ -16,7 +16,7 @@ use crate::mirror::{Listing, Opened, Saved};
 use crate::{CloudPath, Mirror};
 
 enum Job {
-    List(CloudPath),
+    List(CloudPath, u64),
     Open(CloudPath),
     /// Upload what the app wrote at [`Mirror::local`].
     Save(CloudPath),
@@ -36,16 +36,25 @@ pub enum Event {
     Saved(CloudPath, Result<Saved, String>),
     /// A new folder was made (or not).
     MadeDir(CloudPath, Result<(), String>),
-    /// A listing nobody wanted any more.
-    Skipped,
     /// Files that had been waiting to go up were tried again: how many are still waiting.
     Flushed { still_waiting: usize },
+}
+
+/// What the worker thread answers; `poll` turns it into an [`Event`].
+enum Reply {
+    /// A listing, tagged with the request it answers.
+    Listed(CloudPath, u64, Result<Listing, String>),
+    /// A listing nobody wanted any more.
+    Skipped,
+    Done(Event),
 }
 
 /// One account's browser.
 pub struct Browser {
     jobs: Sender<Job>,
-    events: Receiver<Event>,
+    events: Receiver<Reply>,
+    /// The newest listing asked for; an older answer is never shown.
+    wanted: u64,
     /// Where `local_of` puts working copies.
     files_dir: PathBuf,
     /// The folder shown.
@@ -65,12 +74,13 @@ impl Browser {
     /// interface repaints.
     pub fn new(mirror: Mirror, wake: Arc<dyn Fn() + Send + Sync>) -> Browser {
         let (jobs, job_rx) = channel::<Job>();
-        let (event_tx, events) = channel::<Event>();
+        let (event_tx, events) = channel::<Reply>();
         let files_dir = mirror.local(&CloudPath::root());
         std::thread::spawn(move || run(mirror, job_rx, event_tx, wake));
         let mut browser = Browser {
             jobs,
             events,
+            wanted: 0,
             files_dir,
             dir: CloudPath::root(),
             listing: None,
@@ -91,8 +101,9 @@ impl Browser {
     /// Asks again for the folder shown.
     pub fn refresh(&mut self) {
         self.loading = true;
-        let dir = self.dir.clone();
-        self.send(Job::List(dir));
+        self.wanted += 1;
+        let (dir, generation) = (self.dir.clone(), self.wanted);
+        self.send(Job::List(dir, generation));
     }
 
     /// Shows another folder. The old listing stays until the new one comes, so the page does
@@ -146,7 +157,7 @@ impl Browser {
         while let Ok(event) = self.events.try_recv() {
             self.busy = self.busy.saturating_sub(1);
             match event {
-                Event::Listed(dir, result) if dir == self.dir => {
+                Reply::Listed(dir, generation, result) if generation == self.wanted => {
                     self.loading = false;
                     match &result {
                         Ok(listing) => {
@@ -157,8 +168,8 @@ impl Browser {
                     }
                     out.push(Event::Listed(dir, result));
                 }
-                Event::Listed(..) | Event::Skipped => {}
-                other => out.push(other),
+                Reply::Listed(..) | Reply::Skipped => {}
+                Reply::Done(event) => out.push(event),
             }
         }
         out
@@ -174,10 +185,10 @@ impl Drop for Browser {
 fn run(
     mut mirror: Mirror,
     jobs: Receiver<Job>,
-    events: Sender<Event>,
+    events: Sender<Reply>,
     wake: Arc<dyn Fn() + Send + Sync>,
 ) {
-    let say = |e: Event| {
+    let say = |e: Reply| {
         let _ = events.send(e);
         wake();
     };
@@ -188,40 +199,40 @@ fn run(
         }
         // Only the newest listing is worth asking for; the rest are answered as skipped so the
         // count of jobs in flight stays true.
-        let newest = batch.iter().rposition(|j| matches!(j, Job::List(_)));
+        let newest = batch.iter().rposition(|j| matches!(j, Job::List(..)));
         for (i, job) in batch.into_iter().enumerate() {
             match job {
                 Job::Stop => return,
-                Job::List(_) if Some(i) != newest => say(Event::Skipped),
+                Job::List(..) if Some(i) != newest => say(Reply::Skipped),
                 other => run_one(&mut mirror, other, &say),
             }
         }
     }
 }
 
-fn run_one(mirror: &mut Mirror, job: Job, say: &dyn Fn(Event)) {
+fn run_one(mirror: &mut Mirror, job: Job, say: &dyn Fn(Reply)) {
     match job {
-        Job::List(dir) => say(Event::Listed(
-            dir.clone(),
-            mirror.list(&dir).map_err(|e| e.to_string()),
-        )),
-        Job::Open(path) => say(Event::Opened(
+        Job::List(dir, generation) => {
+            let result = mirror.list(&dir).map_err(|e| e.to_string());
+            say(Reply::Listed(dir, generation, result));
+        }
+        Job::Open(path) => say(Reply::Done(Event::Opened(
             path.clone(),
             mirror.open(&path).map_err(|e| e.to_string()),
-        )),
-        Job::Save(path) => say(Event::Saved(
+        ))),
+        Job::Save(path) => say(Reply::Done(Event::Saved(
             path.clone(),
             mirror.save(&path).map_err(|e| e.to_string()),
-        )),
-        Job::MakeDir(path) => say(Event::MadeDir(
+        ))),
+        Job::MakeDir(path) => say(Reply::Done(Event::MadeDir(
             path.clone(),
             mirror.make_dir(&path).map_err(|e| e.to_string()),
-        )),
+        ))),
         Job::Flush => {
             mirror.flush();
-            say(Event::Flushed {
+            say(Reply::Done(Event::Flushed {
                 still_waiting: mirror.pending().len(),
-            });
+            }));
         }
         Job::Stop => {}
     }
@@ -236,7 +247,15 @@ mod tests {
     use crate::Folder;
 
     fn browser(name: &str) -> (Browser, PathBuf) {
+        browser_with(name, &[])
+    }
+
+    /// A browser over a cloud that already holds `files`, so the first listing is not a race.
+    fn browser_with(name: &str, files: &[&str]) -> (Browser, PathBuf) {
         let cloud = temp_dir(&format!("{name}-cloud"));
+        for file in files {
+            std::fs::write(cloud.join(file), b"x").unwrap();
+        }
         let cache = temp_dir(&format!("{name}-cache"));
         let mirror = Mirror::new(Arc::new(Folder::new(&cloud).unwrap()), &cache).unwrap();
         (Browser::new(mirror, Arc::new(|| {})), cloud)
@@ -258,8 +277,7 @@ mod tests {
 
     #[test]
     fn it_lists_the_root_when_it_starts() {
-        let (mut b, cloud) = browser("browser-root");
-        std::fs::write(cloud.join("a.xlsx"), b"x").unwrap();
+        let (mut b, _cloud) = browser_with("browser-root", &["a.xlsx"]);
         wait_for(&mut b, |e| matches!(e, Event::Listed(..)));
         let listing = b.listing.as_ref().unwrap();
         assert_eq!(listing.items.len(), 1);
@@ -290,6 +308,23 @@ mod tests {
             .collect();
         assert_eq!(names, ["sub", "top.xlsx"], "the listing is the root's");
         assert!(!b.is_busy());
+    }
+
+    #[test]
+    fn an_older_listing_of_the_same_folder_never_replaces_a_newer_one() {
+        let (mut b, cloud) = browser_with("browser-gen", &["old.xlsx"]);
+        b.refresh();
+        wait_for(&mut b, |e| matches!(e, Event::Listed(..)));
+        std::fs::write(cloud.join("new.xlsx"), b"x").unwrap();
+        b.refresh();
+        b.refresh();
+        let end = Instant::now() + Duration::from_secs(2);
+        while b.is_busy() && Instant::now() < end {
+            b.poll();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(!b.loading, "every request was answered");
+        assert_eq!(b.listing.as_ref().unwrap().items.len(), 2);
     }
 
     #[test]
