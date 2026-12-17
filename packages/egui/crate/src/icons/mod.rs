@@ -22,7 +22,7 @@ pub mod office;
 mod paint;
 pub mod volumetric;
 #[cfg(feature = "egui")]
-pub use paint::{paint, set_faded_backdrop, Style};
+pub use paint::{paint, set_faded_backdrop, set_flatten_faded, Style};
 
 /// The regular stroke on the 24 grid.
 pub const STROKE: f32 = 1.75;

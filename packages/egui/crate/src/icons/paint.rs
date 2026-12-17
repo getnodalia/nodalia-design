@@ -54,7 +54,7 @@ pub fn paint(p: &Painter, rect: Rect, icon: &Icon, style: Style) -> bool {
     // joins and caps overlap the overlap shows darker and the icon looks blurred. Draw it opaque,
     // in the ink already blended into the panel colour, instead.
     let opacity = p.opacity();
-    if opacity < 0.999 {
+    if opacity < 0.999 && flattens_faded(p.ctx()) {
         let panel = p.ctx().global_style().visuals.panel_fill;
         // When the panel itself is faded too (a whole window disabled behind a dialog), what the
         // eye sees behind the icon is the panel mixed with what lies under it.
@@ -1072,6 +1072,26 @@ pub fn set_faded_backdrop(ctx: &egui::Context, behind: Option<Color32>) {
     });
 }
 
+fn translucent_id() -> egui::Id {
+    egui::Id::unique("nodalia_theme::icons::faded_stay_translucent")
+}
+
+/// Whether [`paint`] turns the icons of a disabled `Ui` into one opaque colour (the default).
+///
+/// The opaque colour is worked out against `panel_fill`, which is wrong for an icon that sits on
+/// another surface (a tool rail, a tinted bar): there it comes out too faint or too strong. An app
+/// that dims a whole window with such surfaces passes `false` while it is dimmed, and its icons
+/// fade like everything else around them; `true` restores the default.
+pub fn set_flatten_faded(ctx: &egui::Context, flatten: bool) {
+    ctx.data_mut(|d| {
+        let _ = d.insert_temp(translucent_id(), !flatten);
+    });
+}
+
+fn flattens_faded(ctx: &egui::Context) -> bool {
+    !ctx.data(|d| d.get_temp::<bool>(translucent_id()).unwrap_or(false))
+}
+
 fn faded_backdrop(ctx: &egui::Context) -> Option<Color32> {
     ctx.data(|d| d.get_temp::<Option<Color32>>(backdrop_id()).flatten())
 }
@@ -1107,6 +1127,16 @@ mod flatten_tests {
         assert_eq!(faded_backdrop(&ctx), Some(Color32::BLACK));
         set_faded_backdrop(&ctx, None);
         assert_eq!(faded_backdrop(&ctx), None);
+    }
+
+    #[test]
+    fn flattening_is_the_default_and_an_app_can_turn_it_off_and_on() {
+        let ctx = egui::Context::default();
+        assert!(flattens_faded(&ctx));
+        set_flatten_faded(&ctx, false);
+        assert!(!flattens_faded(&ctx));
+        set_flatten_faded(&ctx, true);
+        assert!(flattens_faded(&ctx));
     }
 
     #[test]
