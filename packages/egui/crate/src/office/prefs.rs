@@ -223,7 +223,18 @@ pub fn cards(ui: &mut Ui, look: &Look, list: &[Card], selected: usize) -> Option
         ui.spacing_mut().item_spacing = vec2(10.0, 10.0);
         for (i, card) in list.iter().enumerate() {
             let on = i == selected;
-            let (rect, resp) = ui.allocate_exact_size(CARD, Sense::click());
+            // A long label (a translation) widens its card instead of running past the edge.
+            let label_width = ui
+                .painter()
+                .layout_no_wrap(
+                    card.label.to_owned(),
+                    look.bold_font(12.5),
+                    egui::Color32::WHITE,
+                )
+                .size()
+                .x;
+            let size = vec2(CARD.x.max(label_width + 28.0), CARD.y);
+            let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
             resp.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, on, card.label));
             let painter = ui.painter();
             let radius = CornerRadius::same(12);
