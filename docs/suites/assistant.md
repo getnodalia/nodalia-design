@@ -101,3 +101,16 @@ El crate no se compila para `wasm32`: el botón y el panel no existen en la vers
 ## Estado
 
 Ver `CHANGELOG.md`: el crate existe desde esta versión y cada app lo adopta en su propio PR.
+
+## Contrato de configuración con el Launcher
+
+El Launcher gestiona cuentas y claves del asistente para todas las apps sin que cada una deje de poder configurarse sola:
+
+| Qué | Dónde |
+|---|---|
+| Ajustes compartidos | `<config>/nodalia/assistant.json` |
+| Ajuste propio de una app | `<config>/nodalia/assistant-<app>.json` (`for_app`, `preferences_for`) |
+| Claves | llavero del sistema, servicio `Nodalia Assistant`, cuenta = id del proveedor |
+| Campos que el Launcher añade (`managed_by`, `cloud`, …) | se conservan al guardar |
+
+Además: `autonomy` (por defecto Auto: el asistente termina el trabajo sin aprobar cada paso), `pictures` (las herramientas pueden devolver imágenes del resultado), `Host::review()` (revisión automática tras los cambios, hasta dos rondas) y 120 pasos por turno.
