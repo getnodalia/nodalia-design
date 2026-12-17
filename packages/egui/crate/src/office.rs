@@ -80,11 +80,11 @@ impl Look {
         self
     }
 
-    fn font(&self, size: f32) -> FontId {
+    pub(crate) fn font(&self, size: f32) -> FontId {
         FontId::new(size, self.regular.clone())
     }
 
-    fn bold_font(&self, size: f32) -> FontId {
+    pub(crate) fn bold_font(&self, size: f32) -> FontId {
         FontId::new(size, self.bold.clone())
     }
 }
