@@ -1,0 +1,332 @@
+//! The Preferences page the Nodalia office apps (Letra, Celdas, Lámina) share: a column of panes
+//! on the left (General, Appearance, Editing…), the selected pane's settings on the right, and the
+//! controls every pane is built from, so the three apps read as one bundle.
+//!
+//! The module only draws. An app lists its panes, draws the selected one with the helpers here,
+//! and acts on what they return by running its own commands.
+//!
+//! ```no_run
+//! # fn draw(ui: &mut egui::Ui) {
+//! use nodalia_theme::office::{self, Look};
+//! use nodalia_theme::office_prefs::{self, Pane};
+//! use nodalia_theme::{Accent, Mode};
+//!
+//! let look = Look::new(Mode::Light.palette_with(Accent::Letra));
+//! let panes = [Pane::new("general", "General", "settings"), Pane::new("editing", "Editing", "edit")];
+//! let picked = office_prefs::preferences(ui, &look, "Preferences", &panes, "general", |ui| {
+//!     office::settings(ui, "general", |ui| {
+//!         office_prefs::theme_row(ui, &look, "Display theme", "light", ["System", "Light", "Dark"]);
+//!     });
+//! });
+//! # let _ = picked;
+//! # }
+//! ```
+
+use egui::{pos2, vec2, Align2, Rect, Response, Role, Sense, Ui, WidgetInfo};
+
+use crate::{
+    for_egui::{color, control_fills},
+    icons,
+    office::{self, Look},
+};
+
+/// Width of the pane column.
+pub const PANE_WIDTH: f32 = 172.0;
+/// Height of a pane row.
+pub const PANE_ROW: f32 = 34.0;
+/// Space between the pane column and the settings.
+const PANE_GAP: f32 = 28.0;
+
+/// One entry of the pane column.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Pane<'a> {
+    /// What [`preferences`] returns when the row is clicked.
+    pub id: &'a str,
+    pub label: &'a str,
+    /// An NDL icon name; an unknown name draws no icon.
+    pub icon: &'a str,
+}
+
+impl<'a> Pane<'a> {
+    pub fn new(id: &'a str, label: &'a str, icon: &'a str) -> Self {
+        Pane { id, label, icon }
+    }
+}
+
+/// The page: its 28 pt title, the pane column, and `body` (the selected pane's settings) beside
+/// it. Returns the id of the pane clicked this frame, which the app stores as the selection.
+pub fn preferences(
+    ui: &mut Ui,
+    look: &Look,
+    title: &str,
+    panes: &[Pane],
+    selected: &str,
+    body: impl FnOnce(&mut Ui),
+) -> Option<String> {
+    let mut picked = None;
+    office::page(ui, look, title, |ui| {
+        ui.horizontal_top(|ui| {
+            ui.spacing_mut().item_spacing.x = PANE_GAP;
+            ui.vertical(|ui| {
+                ui.set_width(PANE_WIDTH);
+                ui.spacing_mut().item_spacing.y = 2.0;
+                for pane in panes {
+                    if pane_row(ui, look, pane, pane.id == selected).clicked() {
+                        picked = Some(pane.id.to_owned());
+                    }
+                }
+            });
+            ui.vertical(|ui| {
+                let width =
+                    (office::CONTENT_WIDTH - PANE_WIDTH - PANE_GAP).min(ui.available_width());
+                ui.set_width(width);
+                body(ui);
+            });
+        });
+    });
+    picked
+}
+
+/// One row of the pane column, drawn like a navigation row of the File view but narrower.
+fn pane_row(ui: &mut Ui, look: &Look, pane: &Pane, selected: bool) -> Response {
+    let p = &look.palette;
+    let (rect, resp) = ui.allocate_exact_size(vec2(PANE_WIDTH, PANE_ROW), Sense::click());
+    resp.widget_info(|| WidgetInfo::selected(Role::Tab, true, selected, pane.label));
+    let painter = ui.painter();
+    let ink = if selected {
+        painter.rect_filled(rect, office::ROW_RADIUS, color(p.accent_subtle));
+        color(p.accent_text)
+    } else {
+        if resp.hovered() {
+            painter.rect_filled(rect, office::ROW_RADIUS, color(p.control_bg_hover));
+        }
+        color(p.text_primary)
+    };
+    if let Some(icon) = icons::get(pane.icon) {
+        let glyph =
+            Rect::from_center_size(pos2(rect.left() + 20.0, rect.center().y), vec2(16.0, 16.0));
+        icons::paint(painter, glyph, icon, icons::Style::bold(ink));
+    }
+    let font = if selected {
+        look.bold_font(13.5)
+    } else {
+        look.font(13.5)
+    };
+    painter.text(
+        pos2(rect.left() + 38.0, rect.center().y),
+        Align2::LEFT_CENTER,
+        pane.label,
+        font,
+        ink,
+    );
+    resp
+}
+
+/// The three values of the display theme, in the order they are drawn.
+pub const THEMES: [(&str, &str); 3] = [("system", "monitor"), ("light", "sun"), ("dark", "moon")];
+
+/// The display theme as three icon segments (system, light, dark) in one rounded track, the
+/// selected one in the accent's soft tint. `labels` are the visible and spoken names in the same
+/// order; `current` is one of `"system"`, `"light"` and `"dark"`. Returns the value clicked.
+pub fn theme_choice(
+    ui: &mut Ui,
+    look: &Look,
+    current: &str,
+    labels: [&str; 3],
+) -> Option<&'static str> {
+    let p = &look.palette;
+    let segment = vec2(96.0, 30.0);
+    let pad = 3.0;
+    let size = vec2(segment.x * 3.0 + pad * 2.0, segment.y + pad * 2.0);
+    let (track, _) = ui.allocate_exact_size(size, Sense::hover());
+    ui.painter()
+        .rect_filled(track, 12.0, color(control_fills(p)[0]));
+    let mut picked = None;
+    for (n, ((value, icon), label)) in THEMES.iter().zip(labels).enumerate() {
+        let rect = Rect::from_min_size(track.min + vec2(pad + segment.x * n as f32, pad), segment);
+        let resp = ui.interact(
+            rect,
+            ui.make_persistent_id(("ndl_theme_choice", *value)),
+            Sense::click(),
+        );
+        let selected = current == *value;
+        resp.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, selected, label));
+        let painter = ui.painter();
+        let ink = if selected {
+            painter.rect_filled(rect, 9.0, color(p.accent_subtle));
+            color(p.accent_text)
+        } else {
+            if resp.hovered() {
+                painter.rect_filled(rect, 9.0, color(p.control_bg_hover));
+            }
+            color(p.text_secondary)
+        };
+        if let Some(glyph) = icons::get(icon) {
+            let at =
+                Rect::from_center_size(pos2(rect.left() + 20.0, rect.center().y), vec2(16.0, 16.0));
+            icons::paint(painter, at, glyph, icons::Style::bold(ink));
+        }
+        let font = if selected {
+            look.bold_font(13.0)
+        } else {
+            look.font(13.0)
+        };
+        painter.text(
+            pos2(rect.left() + 36.0, rect.center().y),
+            Align2::LEFT_CENTER,
+            label,
+            font,
+            ink,
+        );
+        if resp.clicked() && !selected {
+            picked = Some(*value);
+        }
+    }
+    picked
+}
+
+/// A [`office::setting`] row holding the [`theme_choice`] segments instead of a 220 pt column, so
+/// the row's label and the segments line up with the dropdown rows around it.
+pub fn theme_row(
+    ui: &mut Ui,
+    look: &Look,
+    label: &str,
+    current: &str,
+    labels: [&str; 3],
+) -> Option<&'static str> {
+    ui.label(
+        egui::RichText::new(label)
+            .font(look.font(13.5))
+            .color(color(look.palette.text_primary)),
+    );
+    let out = theme_choice(ui, look, current, labels);
+    ui.end_row();
+    out
+}
+
+/// A [`office::setting`] row holding a dropdown: `options` are `(value, label)` pairs, `current`
+/// the value shown. Every selector in Preferences is one of these, never a row of radio buttons.
+/// Returns the value picked this frame.
+pub fn dropdown_row(
+    ui: &mut Ui,
+    look: &Look,
+    label: &str,
+    id: &str,
+    current: &str,
+    options: &[(&str, &str)],
+) -> Option<String> {
+    let shown = options
+        .iter()
+        .find(|(v, _)| *v == current)
+        .map_or(current, |(_, l)| *l);
+    let mut picked = None;
+    let name = ui.label(
+        egui::RichText::new(label)
+            .font(look.font(13.5))
+            .color(color(look.palette.text_primary)),
+    );
+    let combo = egui::ComboBox::from_id_salt(("ndl_office_dropdown", id))
+        .width(office::CONTROL_WIDTH)
+        .selected_text(shown)
+        .show_ui(ui, |ui| {
+            for (value, text) in options {
+                if ui.selectable_label(current == *value, *text).clicked() {
+                    picked = Some((*value).to_owned());
+                }
+            }
+        });
+    combo.response.labelled_by(name.id);
+    ui.end_row();
+    picked
+}
+
+/// A [`office::setting`] row holding a number: a drag value with an optional `suffix` (" min",
+/// " pt"). Returns whether it changed.
+pub fn number_row(
+    ui: &mut Ui,
+    look: &Look,
+    label: &str,
+    value: &mut f64,
+    range: std::ops::RangeInclusive<f64>,
+    speed: f64,
+    suffix: &str,
+) -> bool {
+    let name = ui.label(
+        egui::RichText::new(label)
+            .font(look.font(13.5))
+            .color(color(look.palette.text_primary)),
+    );
+    let resp = ui.add_sized(
+        vec2(office::CONTROL_WIDTH, ui.spacing().interact_size.y),
+        egui::DragValue::new(value)
+            .range(range)
+            .speed(speed)
+            .suffix(suffix),
+    );
+    let changed = resp.changed();
+    resp.labelled_by(name.id);
+    ui.end_row();
+    changed
+}
+
+/// A checkbox with an optional line of secondary text under it. Returns whether it changed.
+pub fn toggle(ui: &mut Ui, look: &Look, label: &str, hint: Option<&str>, value: &mut bool) -> bool {
+    let changed = ui.checkbox(value, label).changed();
+    if let Some(hint) = hint {
+        ui.horizontal(|ui| {
+            ui.add_space(ui.spacing().icon_width + ui.spacing().icon_spacing);
+            office::hint(ui, look, hint);
+        });
+    }
+    ui.add_space(2.0);
+    changed
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Accent, Mode};
+
+    fn frame(run: impl FnMut(&mut Ui)) {
+        let ctx = egui::Context::default();
+        let mut run = run;
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| run(ui));
+        out.textures_delta.clear();
+    }
+
+    #[test]
+    fn nothing_is_picked_without_a_click() {
+        let look = Look::new(Mode::Dark.palette_with(Accent::Letra));
+        let panes = [Pane::new("a", "A", "settings"), Pane::new("b", "B", "nope")];
+        frame(|ui| {
+            assert_eq!(
+                preferences(ui, &look, "Preferences", &panes, "a", |_| {}),
+                None
+            );
+            assert_eq!(
+                theme_choice(ui, &look, "dark", ["System", "Light", "Dark"]),
+                None
+            );
+            office::settings(ui, "t", |ui| {
+                assert_eq!(
+                    dropdown_row(
+                        ui,
+                        &look,
+                        "Units",
+                        "u",
+                        "cm",
+                        &[("in", "Inches"), ("cm", "Centimeters")]
+                    ),
+                    None
+                );
+            });
+        });
+    }
+
+    #[test]
+    fn the_theme_icons_exist() {
+        for (_, icon) in THEMES {
+            assert!(icons::get(icon).is_some(), "{icon}");
+        }
+    }
+}

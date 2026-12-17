@@ -36,6 +36,8 @@ pub mod office_chrome;
 #[cfg(feature = "egui")]
 pub mod office_combo;
 #[cfg(feature = "egui")]
+pub mod office_prefs;
+#[cfg(feature = "egui")]
 pub mod titlebar;
 #[cfg(feature = "egui")]
 pub mod window_controls;
