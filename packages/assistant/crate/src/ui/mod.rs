@@ -344,6 +344,50 @@ mod tests {
         }
     }
 
+    /// A long message of the user's wraps inside the panel: it used to be laid out on one line,
+    /// which pushed the panel wider than its column and off the window.
+    #[test]
+    fn a_long_message_stays_inside_the_panel() {
+        let mut a = assistant(Provider::Ollama, Lang::Spanish);
+        a.settings.set_model("llama3");
+        a.items = vec![Item::User(
+            "Redacta un informe con portada, tablas y buen diseño sobre las ventas del último trimestre".into(),
+        )];
+        let long =
+            "una frase larga que no cabe en una sola línea del panel del asistente ".repeat(3);
+        a.items.extend([
+            Item::Assistant(long.clone()),
+            Item::Tool(ToolItem {
+                name: "write".into(),
+                summary: long.clone(),
+                detail: long.clone(),
+                changes: true,
+                state: ToolState::Failed(long.clone()),
+            }),
+            Item::Error(Failure::Network(long)),
+        ]);
+        let ctx = egui::Context::default();
+        let look = Look::new(Mode::Dark.palette_with(Accent::Celdas));
+        let column = Rect::from_min_size(pos2(700.0, 0.0), vec2(300.0, 800.0));
+        let mut used = Rect::NOTHING;
+        for _ in 0..3 {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(1000.0, 800.0))),
+                ..Default::default()
+            };
+            let mut out = ctx.run_ui(input, |ui| {
+                let mut child = ui.new_child(egui::UiBuilder::new().max_rect(column));
+                panel(&mut child, &look, &mut a, &mut Nothing);
+                used = child.min_rect();
+            });
+            out.textures_delta.clear();
+        }
+        assert!(
+            used.left() >= column.left() - 0.5 && used.right() <= column.right() + 0.5,
+            "the panel used {used:?}, outside its column {column:?}"
+        );
+    }
+
     #[test]
     fn a_registered_mark_replaces_the_built_in_one() {
         fn mark(_: &Painter, _: Rect, _: Color32) {}
