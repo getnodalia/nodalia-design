@@ -1,7 +1,8 @@
 //! The File view (Backstage) shared by the Nodalia office apps (Letra, Celdas, Lámina), so the
 //! three read as one bundle: a navigation island on the left, the page in an island beside it,
 //! a Home page with new-document thumbnails over the recent files, and Preferences as one
-//! scrolling page of sections.
+//! scrolling page of sections. The pieces of the other pages (Info, Save As, Print, Export) are in
+//! [`crate::office_file`].
 //!
 //! The module only draws. Each app supplies its entries, templates and recent files, and acts
 //! on what is returned (an entry id, a template index, a recent index) by running its own
@@ -79,11 +80,11 @@ impl Look {
         self
     }
 
-    fn font(&self, size: f32) -> FontId {
+    pub(crate) fn font(&self, size: f32) -> FontId {
         FontId::new(size, self.regular.clone())
     }
 
-    fn bold_font(&self, size: f32) -> FontId {
+    pub(crate) fn bold_font(&self, size: f32) -> FontId {
         FontId::new(size, self.bold.clone())
     }
 }
@@ -97,13 +98,36 @@ pub enum Entry<'a> {
         label: &'a str,
         /// An NDL icon name; an unknown name draws no icon.
         icon: &'a str,
+        /// False for an entry that can't be used now (Save with no document): drawn in the
+        /// disabled ink, with no hover and no click.
+        enabled: bool,
     },
     Separator,
 }
 
 impl<'a> Entry<'a> {
     pub fn item(id: &'a str, label: &'a str, icon: &'a str) -> Self {
-        Entry::Item { id, label, icon }
+        Entry::Item {
+            id,
+            label,
+            icon,
+            enabled: true,
+        }
+    }
+
+    /// The entry, available or not. A separator is returned as it is.
+    pub fn enabled(self, on: bool) -> Self {
+        match self {
+            Entry::Item {
+                id, label, icon, ..
+            } => Entry::Item {
+                id,
+                label,
+                icon,
+                enabled: on,
+            },
+            Entry::Separator => Entry::Separator,
+        }
     }
 }
 
@@ -224,12 +248,29 @@ pub fn file_view_with(
                         .show(ui, |ui| {
                             // `set_max_width` can also widen: in a window narrower than the
                             // column it would push the page past the island's right edge.
-                            ui.set_max_width(ui.available_width().min(CONTENT_WIDTH));
+                            let room = ui.available_width();
+                            ui.data_mut(|d| d.insert_temp(page_room_id(), room));
+                            ui.set_max_width(room.min(CONTENT_WIDTH));
                             page(ui);
                         });
                 });
         });
     picked
+}
+
+fn page_room_id() -> egui::Id {
+    egui::Id::unique("ndl_office_page_room")
+}
+
+/// Lets the page use the whole island instead of the [`CONTENT_WIDTH`] column: for a page with
+/// a preview beside its settings (Print). Call it first in the page; outside a [`file_view`]
+/// it does nothing.
+pub fn wide(ui: &mut Ui) {
+    if let Some(room) = ui.data(|d| d.get_temp::<f32>(page_room_id())) {
+        if room.is_finite() && room > 0.0 {
+            ui.set_max_width(room);
+        }
+    }
 }
 
 fn entries(
@@ -242,10 +283,15 @@ fn entries(
 ) {
     for entry in list {
         match entry {
-            Entry::Item { id, label, icon } => {
-                let row = nav_row(ui, look, icon, label, selected == Some(*id));
+            Entry::Item {
+                id,
+                label,
+                icon,
+                enabled,
+            } => {
+                let row = nav_row_with(ui, look, icon, label, selected == Some(*id), *enabled);
                 on_entry(id, &row);
-                if row.clicked() {
+                if *enabled && row.clicked() {
                     *picked = Some((*id).to_string());
                 }
             }
@@ -256,11 +302,31 @@ fn entries(
 
 /// One navigation row: selected rows in the accent's soft tint with accent ink and a bold label.
 pub fn nav_row(ui: &mut Ui, look: &Look, icon: &str, label: &str, selected: bool) -> Response {
+    nav_row_with(ui, look, icon, label, selected, true)
+}
+
+/// [`nav_row`] for an entry that may be unavailable: a disabled row keeps the icon's shape and
+/// weight and takes the disabled ink, so it reads as the same entry, switched off.
+pub fn nav_row_with(
+    ui: &mut Ui,
+    look: &Look,
+    icon: &str,
+    label: &str,
+    selected: bool,
+    enabled: bool,
+) -> Response {
     let p = &look.palette;
-    let (rect, resp) = ui.allocate_exact_size(vec2(NAV_WIDTH, NAV_ROW), Sense::click());
-    resp.widget_info(|| WidgetInfo::selected(Role::Button, true, selected, label));
+    let sense = if enabled {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
+    let (rect, resp) = ui.allocate_exact_size(vec2(NAV_WIDTH, NAV_ROW), sense);
+    resp.widget_info(|| WidgetInfo::selected(Role::Button, enabled, selected, label));
     let painter = ui.painter();
-    let ink = if selected {
+    let ink = if !enabled {
+        color(p.text_disabled)
+    } else if selected {
         painter.rect_filled(rect, ROW_RADIUS, color(p.accent_subtle));
         color(p.accent_text)
     } else {
@@ -417,7 +483,8 @@ pub struct Recent<'a> {
     pub name: &'a str,
     pub folder: &'a str,
     pub when: &'a str,
-    /// Shown on hover: the full path.
+    /// The full path. Not drawn: the row already shows the name and the folder, and a tooltip
+    /// with the path covered the rows under it. Kept so apps need not change their lists.
     pub path: &'a str,
 }
 
@@ -487,7 +554,12 @@ pub fn recents(
         text.text(
             pos2(rect.left() + 42.0, rect.center().y + 9.0),
             Align2::LEFT_CENTER,
-            recent.folder,
+            tail_that_fits(
+                painter,
+                recent.folder,
+                &look.font(11.5),
+                room - rect.left() - 42.0,
+            ),
             look.font(11.5),
             color(p.text_secondary),
         );
@@ -500,16 +572,47 @@ pub fn recents(
                 color(p.text_secondary),
             );
         }
-        let resp = if recent.path.is_empty() {
-            resp
-        } else {
-            resp.on_hover_text(recent.path)
-        };
         if resp.clicked() {
             picked = Some(i);
         }
     }
     picked
+}
+
+/// `text`, or its end after an ellipsis when it is wider than `room`: a folder's last parts say
+/// more than its first ones.
+pub(crate) fn tail_that_fits(
+    painter: &egui::Painter,
+    text: &str,
+    font: &FontId,
+    room: f32,
+) -> String {
+    let width = |s: &str| {
+        painter
+            .layout_no_wrap(s.to_string(), font.clone(), egui::Color32::WHITE)
+            .size()
+            .x
+    };
+    if room <= 0.0 || width(text) <= room {
+        return text.to_string();
+    }
+    let chars: Vec<char> = text.chars().collect();
+    // Longest tail that fits, found by halving: a path is short, but this runs every frame.
+    let (mut lo, mut hi) = (0usize, chars.len());
+    while lo < hi {
+        let mid = (lo + hi) / 2;
+        let tail: String = std::iter::once('…')
+            .chain(chars.iter().skip(mid).copied())
+            .collect();
+        if width(&tail) <= room {
+            hi = mid;
+        } else {
+            lo = mid + 1;
+        }
+    }
+    std::iter::once('…')
+        .chain(chars.iter().skip(lo).copied())
+        .collect()
 }
 
 #[cfg(test)]
