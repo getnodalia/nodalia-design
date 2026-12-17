@@ -72,3 +72,50 @@ pub fn tab_body<R>(ui: &mut Ui, id: impl Hash + Debug, body: impl FnOnce(&mut Ui
     ui.data_mut(|d| d.insert_temp(key, seen));
     result
 }
+
+/// The same floor as [`tab_body`] for a dialog whose tab body can't be put in a closure (early
+/// returns, borrows shared with the buttons below). Call [`TabFloor::begin`] where the tab's
+/// content starts and [`TabFloor::end`] where it ends, before the shared buttons: `end` adds the
+/// space a smaller tab is short of, so the buttons stay where they were on the biggest tab seen
+/// so far. It never scrolls, so a dialog taller than the window is for [`tab_body`].
+#[must_use = "call end() where the tab's content ends"]
+pub struct TabFloor {
+    key: egui::Id,
+    top: f32,
+    frame: u64,
+    seen: Seen,
+}
+
+impl TabFloor {
+    /// Starts measuring the tab's content at the cursor, and keeps it as wide as the widest tab.
+    pub fn begin(ui: &mut Ui, id: impl Hash + Debug) -> Self {
+        let key = egui::Id::NULL.with(("ndl_tab_floor", id));
+        let frame = ui.ctx().cumulative_frame_nr();
+        let mut seen: Seen = ui.data(|d| d.get_temp(key)).unwrap_or_default();
+        if frame > seen.frame.saturating_add(2) {
+            seen = Seen::default();
+        }
+        ui.set_min_width(seen.size.x);
+        TabFloor {
+            key,
+            top: ui.cursor().min.y,
+            frame,
+            seen,
+        }
+    }
+
+    /// Ends the tab's content: pads it to the tallest tab seen and remembers its size.
+    pub fn end(self, ui: &mut Ui) {
+        let used = (ui.cursor().min.y - self.top).max(0.0);
+        let short = self.seen.size.y - used;
+        if short > 0.0 {
+            ui.add_space(short);
+        }
+        let size = vec2(ui.min_rect().width(), used.max(self.seen.size.y));
+        let seen = Seen {
+            size: self.seen.size.max(size),
+            frame: self.frame,
+        };
+        ui.data_mut(|d| d.insert_temp(self.key, seen));
+    }
+}

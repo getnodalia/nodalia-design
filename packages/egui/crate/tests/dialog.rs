@@ -67,3 +67,35 @@ fn closing_the_dialog_forgets_the_size() {
     let again = settle(&ctx, 3, 200.0);
     assert_eq!(first_small.size(), again.size());
 }
+
+fn floor_dialog(ctx: &egui::Context, rows: usize, width: f32) -> egui::Rect {
+    let mut button = Rect::NOTHING;
+    frame(ctx, |ui| {
+        egui::Window::new("Options")
+            .resizable(false)
+            .show(ui.ctx(), |ui| {
+                let floor = nodalia_theme::dialog::TabFloor::begin(ui, "opts");
+                ui.allocate_space(vec2(width, 20.0 * rows as f32));
+                floor.end(ui);
+                button = ui.button("OK").rect;
+            });
+    });
+    button
+}
+
+#[test]
+fn tab_floor_keeps_the_shared_button_in_place() {
+    let ctx = egui::Context::default();
+    let mut big = Rect::NOTHING;
+    for _ in 0..4 {
+        big = floor_dialog(&ctx, 12, 400.0);
+    }
+    let mut small = Rect::NOTHING;
+    for _ in 0..4 {
+        small = floor_dialog(&ctx, 3, 200.0);
+    }
+    assert_eq!(
+        big, small,
+        "the shared button moved when the tab got smaller"
+    );
+}
