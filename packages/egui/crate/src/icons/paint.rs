@@ -50,6 +50,21 @@ impl Style {
 /// Paint `icon` into the square `rect`. False (nothing painted) when one of its elements is
 /// outside the subset this reader understands.
 pub fn paint(p: &Painter, rect: Rect, icon: &Icon, style: Style) -> bool {
+    // A faded painter (a disabled `Ui`) multiplies every shape's alpha, so where strokes, round
+    // joins and caps overlap the overlap shows darker and the icon looks blurred. Draw it opaque,
+    // in the ink already blended into the panel colour, instead.
+    let opacity = p.opacity();
+    if opacity < 0.999 {
+        let bg = p.ctx().global_style().visuals.panel_fill;
+        let mut flat = p.clone();
+        flat.set_opacity(1.0);
+        let style = Style {
+            ink: flatten(style.ink, bg, opacity),
+            accent: style.accent.map(|c| flatten(c, bg, opacity)),
+            ..style
+        };
+        return paint(&flat, rect, icon, style);
+    }
     let body = if style.bold {
         icon.bold_body()
     } else {
@@ -872,5 +887,29 @@ mod tests {
         assert!(stroke_widths("line", 24.0, bad)
             .iter()
             .all(|w| (*w - 1.75).abs() < 1e-3));
+    }
+}
+
+/// `ink` at `opacity` laid over `bg`, as one opaque colour.
+fn flatten(ink: Color32, bg: Color32, opacity: f32) -> Color32 {
+    let a = (f32::from(ink.a()) / 255.0 * opacity).clamp(0.0, 1.0);
+    let mix = |i: u8, b: u8| (f32::from(i) * a + f32::from(b) * (1.0 - a)).round() as u8;
+    Color32::from_rgb(
+        mix(ink.r(), bg.r()),
+        mix(ink.g(), bg.g()),
+        mix(ink.b(), bg.b()),
+    )
+}
+
+#[cfg(test)]
+mod flatten_tests {
+    use super::*;
+
+    #[test]
+    fn a_faded_ink_becomes_one_opaque_colour() {
+        let c = flatten(Color32::BLACK, Color32::WHITE, 0.5);
+        assert_eq!(c.a(), 255);
+        assert_eq!(c.r(), 128);
+        assert_eq!(flatten(Color32::BLACK, Color32::WHITE, 1.0), Color32::BLACK);
     }
 }

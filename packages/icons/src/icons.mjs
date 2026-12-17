@@ -2130,6 +2130,69 @@ export const ICONS = {
     '<path d="M5 3.5V20.5M12 3.5V20.5M19 3.5V20.5M3.5 5H20.5M3.5 12H20.5M3.5 19H20.5" stroke-opacity="0.45"/>',
     '<circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>',
   ] },
+  "capacitor": { group: "cad", body: [
+    '<path d="M2.5 12h7.5"/>',
+    '<path d="M10 5.5v13"/>',
+    '<path d="M14 5.5v13"/>',
+    '<path d="M14 12h7.5"/>',
+  ] },
+  "ground": { group: "cad", body: [
+    '<path d="M12 3.5v8"/>',
+    '<path d="M5 11.5h14"/>',
+    '<path d="M8 15.5h8"/>',
+    '<path d="M10.8 19.5h2.4"/>',
+  ] },
+  "resistor": { group: "cad", body: [
+    '<path d="M2.5 12h4l1.7-4.5 3.4 9 3.4-9 1.7 4.5h4.8"/>',
+  ] },
+  "wire-trace": { group: "cad", accent: [1, 2], body: [
+    '<path d="M4.5 18.5h6v-13h9"/>',
+    '<circle cx="4.5" cy="18.5" r="2.2" fill="currentColor" stroke="none"/>',
+    '<circle cx="19.5" cy="5.5" r="2.2" fill="currentColor" stroke="none"/>',
+  ] },
+  "net-label": { group: "cad", body: [
+    '<path d="M2.5 12h3"/>',
+    '<path d="M5.5 7.5h11l4.5 4.5-4.5 4.5h-11z"/>',
+  ] },
+  "no-connect": { group: "cad", accent: [1], body: [
+    '<path d="M2.5 12h8"/>',
+    '<path d="M12.5 8.5l7 7M19.5 8.5l-7 7"/>',
+  ] },
+  "footprint": { group: "cad", body: [
+    '<rect x="7" y="5.5" width="10" height="13" rx="1"/>',
+    '<path d="M2.5 8.5h4.5M2.5 12h4.5M2.5 15.5h4.5M17 8.5h4.5M17 12h4.5M17 15.5h4.5"/>',
+  ] },
+  "route-trace": { group: "cad", body: [
+    '<circle cx="4.5" cy="17.5" r="2"/>',
+    '<path d="M6.5 17.5h4l4-9h3"/>',
+    '<circle cx="19.5" cy="8.5" r="2"/>',
+  ] },
+  "via": { group: "cad", accent: [1], body: [
+    '<circle cx="12" cy="12" r="8.5"/>',
+    '<circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/>',
+  ] },
+  "sine-wave": { group: "cad", body: [
+    '<path d="M2.5 12c3-8.5 6-8.5 9.5 0s6.5 8.5 9.5 0"/>',
+  ] },
+  "charge-curve": { group: "cad", body: [
+    '<path d="M3.5 3.5v17h17"/>',
+    '<path d="M6.5 17.5c1.5-7 5-9.5 12-9.5"/>',
+  ] },
+  "pcb-board": { group: "cad", accent: [2, 3], body: [
+    '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/>',
+    '<path d="M7.5 9h4.5v6h4.5"/>',
+    '<circle cx="7.5" cy="9" r="1.5" fill="currentColor" stroke="none"/>',
+    '<circle cx="16.5" cy="15" r="1.5" fill="currentColor" stroke="none"/>',
+  ] },
+  "schematic": { group: "cad", body: [
+    '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/>',
+    '<path d="M6 12h2.5l1.3-3 2.4 6 2.4-6 1.3 3H18"/>',
+  ] },
+  "spice-deck": { group: "cad", body: [
+    '<path d="M13.5 3h-6A1.5 1.5 0 0 0 6 4.5v15A1.5 1.5 0 0 0 7.5 21h9a1.5 1.5 0 0 0 1.5-1.5v-12z"/>',
+    '<path d="M13.5 3v4.5H18"/>',
+    '<path d="M8.5 15c1-4 2-4 3.5 0s2.5 4 3.5 0"/>',
+  ] },
   "hatch": { group: "cad", accent: [1], body: [
     '<rect x="4" y="5" width="16" height="14" rx="1"/>',
     '<path d="M4 15.5L7.5 19M4 11.3L11.7 19M4 7.1L15.9 19M6.1 5L20 18.9M10.3 5L20 14.7M14.5 5L20 10.5"/>',
