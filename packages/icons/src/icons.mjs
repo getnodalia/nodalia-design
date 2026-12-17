@@ -2146,9 +2146,9 @@ export const ICONS = {
     '<path d="M2.5 12h4l1.7-4.5 3.4 9 3.4-9 1.7 4.5h4.8"/>',
   ] },
   "wire-trace": { group: "cad", accent: [1, 2], body: [
-    '<path d="M5.5 17.5v-9h13"/>',
-    '<circle cx="5.5" cy="17.5" r="1.7" fill="currentColor" stroke="none"/>',
-    '<circle cx="18.5" cy="8.5" r="1.7" fill="currentColor" stroke="none"/>',
+    '<path d="M4.5 18.5h6v-13h9"/>',
+    '<circle cx="4.5" cy="18.5" r="2.2" fill="currentColor" stroke="none"/>',
+    '<circle cx="19.5" cy="5.5" r="2.2" fill="currentColor" stroke="none"/>',
   ] },
   "hatch": { group: "cad", accent: [1], body: [
     '<rect x="4" y="5" width="16" height="14" rx="1"/>',

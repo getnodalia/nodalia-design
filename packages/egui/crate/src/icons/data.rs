@@ -4919,7 +4919,7 @@ pub(super) static ICONS: [Icon; 712] = [
     Icon {
         name: "wire-trace",
         group: "cad",
-        body: &[r#"<path d="M5.5 17.5v-9h13"/>"#, r#"<circle cx="5.5" cy="17.5" r="1.7" fill="currentColor" stroke="none"/>"#, r#"<circle cx="18.5" cy="8.5" r="1.7" fill="currentColor" stroke="none"/>"#],
+        body: &[r#"<path d="M4.5 18.5h6v-13h9"/>"#, r#"<circle cx="4.5" cy="18.5" r="2.2" fill="currentColor" stroke="none"/>"#, r#"<circle cx="19.5" cy="5.5" r="2.2" fill="currentColor" stroke="none"/>"#],
         bold: &[],
         accent: &[1, 2],
     },
