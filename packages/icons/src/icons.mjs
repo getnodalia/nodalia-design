@@ -3344,4 +3344,111 @@ export const ICONS = {
     '<path d="M4 12h12M12.5 8.5 16 12l-3.5 3.5"/>',
     '<path d="M19.5 5v14"/>',
   ] },
+
+  // --- maths: Ábaco's modules, workspaces and block diagram library ---
+  "math-document": { group: "maths", body: [
+    '<path d="M14 3.5H8A1.5 1.5 0 0 0 6.5 5v14A1.5 1.5 0 0 0 8 20.5h8a1.5 1.5 0 0 0 1.5-1.5V7z"/>',
+    '<path d="M14 3.5V7h3.5"/>',
+    '<path d="M9.5 11h5M9.5 14h5"/>',
+    '<path d="M9.5 17.25h2.5"/>',
+  ], accent: [2] },
+  "math-script": { group: "maths", body: [
+    '<path d="M14 3.5H6.5A1.5 1.5 0 0 0 5 5v14a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V8.5z"/>',
+    '<path d="M14 3.5v5h5"/>',
+    '<path d="M8.75 12.25l2.5 2-2.5 2"/>',
+    '<path d="M13 16.25h2.5"/>',
+  ], accent: [2, 3] },
+  "math-blocks": { group: "maths", body: [
+    '<rect x="3.5" y="4.5" width="7.5" height="6" rx="1.5"/>',
+    '<rect x="13" y="13.5" width="7.5" height="6" rx="1.5"/>',
+    '<path d="M11 7.5h2.25a1.5 1.5 0 0 1 1.5 1.5v4.5"/>',
+    '<path d="M13.5 11.75l1.25 1.75 1.25-1.75"/>',
+  ], fill: [0], accent: [2, 3] },
+  "math-notebook": { group: "maths", body: [
+    '<path d="M8.5 3.5h9A1.5 1.5 0 0 1 19 5v14a1.5 1.5 0 0 1-1.5 1.5h-9"/>',
+    '<path d="M4.5 7.5h5M4.5 12h5M4.5 16.5h5"/>',
+    '<path d="M9.5 3.5v17"/>',
+    '<path d="M15.75 8c-.5-.4-1.1-.3-1.5.1-.5.5-.5 1.2-.5 2v4c0 .8 0 1.5-.5 1.9-.4.4-1 .5-1.5.1"/>',
+  ], accent: [3] },
+  "math-matrix": { group: "maths", body: [
+    '<rect x="4" y="4" width="16" height="16" rx="2"/>',
+    '<path d="M4 9.25h16M4 14.75h16M9.25 4v16M14.75 4v16"/>',
+  ] },
+  "math-plot": { group: "maths", body: [
+    '<path d="M4.5 4v15.5H20"/>',
+    '<path d="M7.5 15.5c1.75-7.5 3.75-8.5 5.5-4s3.5 1 5.5-4.5"/>',
+  ], accent: [1] },
+  "math-scope": { group: "maths", body: [
+    '<rect x="3.5" y="5" width="17" height="14" rx="2"/>',
+    '<path d="M6.5 12c1.15-4.5 2.35-4.5 3.5 0s2.35 4.5 3.5 0 2.35-4.5 3.5 0"/>',
+  ], accent: [1] },
+  "math-sum": { group: "maths", body: [
+    '<circle cx="12" cy="12" r="8.5"/>',
+    '<path d="M12 7.25v4.5M9.75 9.5h4.5"/>',
+    '<path d="M9.75 15h4.5"/>',
+  ], accent: [1, 2] },
+  "math-gain": { group: "maths", body: [
+    '<path d="M5.5 4.5v15L19 12z"/>',
+  ], fill: [0] },
+  "math-integrator": { group: "maths", body: [
+    '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/>',
+    '<path d="M13.25 8.5c-.4-.3-.9-.2-1.2.1-.4.4-.4.9-.4 1.5v3.8c0 .6 0 1.1-.4 1.5-.3.3-.8.4-1.2.1"/>',
+  ], accent: [1] },
+  "math-derivative": { group: "maths", body: [
+    '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/>',
+    '<path d="M8 10.25h3.5M9.75 8.5v5M12.5 14.5l-1 2.25M14 8.5l1 7.5"/>',
+  ], accent: [1] },
+  "math-transfer": { group: "maths", body: [
+    '<rect x="3.5" y="5" width="17" height="14" rx="2"/>',
+    '<path d="M8.5 12h7"/>',
+    '<path d="M9.75 9h4.5M9.25 15h5.5"/>',
+  ], accent: [1, 2] },
+  "math-step": { group: "maths", body: [
+    '<rect x="3.5" y="5" width="17" height="14" rx="2"/>',
+    '<path d="M6.5 15.5h5v-7h6"/>',
+  ], accent: [1] },
+  "math-sine": { group: "maths", body: [
+    '<rect x="3.5" y="5" width="17" height="14" rx="2"/>',
+    '<path d="M6.5 12c1.4-5 3-5 4.25 0s2.85 5 4.25 0"/>',
+  ], accent: [1] },
+  "math-constant": { group: "maths", body: [
+    '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/>',
+    '<path d="M15 10c-1-.9-3.2-.9-4.3.3-1.2 1.3-1.2 2.9 0 4.2 1.1 1.2 3.3 1.2 4.3.3"/>',
+  ], accent: [1] },
+  "math-delay": { group: "maths", body: [
+    '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/>',
+    '<path d="M8.25 9.5h4l-4 5h4"/>',
+    '<path d="M14.5 10h3"/>',
+  ], accent: [1, 2] },
+  "math-lookup": { group: "maths", body: [
+    '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>',
+    '<path d="M3.5 9.5h17M9.25 9.5v10"/>',
+    '<path d="M11.75 16.5l2-2.25 2 1 2-3"/>',
+  ], accent: [2] },
+  "math-subsystem": { group: "maths", body: [
+    '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>',
+    '<rect x="7.5" y="8.5" width="4" height="3" rx=".75"/>',
+    '<rect x="12.5" y="12.5" width="4" height="3" rx=".75"/>',
+    '<path d="M11.5 10h1.25a.75.75 0 0 1 .75.75v1.75"/>',
+  ], accent: [1, 2] },
+  "math-mux": { group: "maths", body: [
+    '<path d="M12.5 4.5h3v15h-3z"/>',
+    '<path d="M4 8h8.5M4 12h8.5M4 16h8.5"/>',
+    '<path d="M15.5 12H20"/>',
+  ], fill: [0], accent: [2] },
+  "math-solver": { group: "maths", body: [
+    '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/>',
+    '<path d="M19.5 4.5v3.75h-3.75"/>',
+    '<path d="M9 10.25h6M9 13.75h6"/>',
+  ], accent: [2] },
+  "math-workspace": { group: "maths", body: [
+    '<rect x="4" y="4.5" width="16" height="15" rx="2"/>',
+    '<path d="M4 9h16M9 9v10.5"/>',
+    '<path d="M6.25 12h.75M6.25 15h.75M11.5 12h5M11.5 15h3"/>',
+  ], accent: [2] },
+  "math-command": { group: "maths", body: [
+    '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>',
+    '<path d="M7.5 9.5l3 2.5-3 2.5"/>',
+    '<path d="M12.5 15h4"/>',
+  ], accent: [1] },
 };
