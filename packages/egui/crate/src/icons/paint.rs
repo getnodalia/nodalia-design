@@ -50,6 +50,27 @@ impl Style {
 /// Paint `icon` into the square `rect`. False (nothing painted) when one of its elements is
 /// outside the subset this reader understands.
 pub fn paint(p: &Painter, rect: Rect, icon: &Icon, style: Style) -> bool {
+    // A faded painter (a disabled `Ui`) multiplies every shape's alpha, so where strokes, round
+    // joins and caps overlap the overlap shows darker and the icon looks blurred. Draw it opaque,
+    // in the ink already blended into the panel colour, instead.
+    let opacity = p.opacity();
+    if opacity < 0.999 && flattens_faded(p.ctx()) {
+        let panel = p.ctx().global_style().visuals.panel_fill;
+        // When the panel itself is faded too (a whole window disabled behind a dialog), what the
+        // eye sees behind the icon is the panel mixed with what lies under it.
+        let bg = match faded_backdrop(p.ctx()) {
+            Some(behind) => flatten(panel, behind, opacity),
+            None => panel,
+        };
+        let mut flat = p.clone();
+        flat.set_opacity(1.0);
+        let style = Style {
+            ink: flatten(style.ink, bg, opacity),
+            accent: style.accent.map(|c| flatten(c, bg, opacity)),
+            ..style
+        };
+        return paint(&flat, rect, icon, style);
+    }
     let body = if style.bold {
         icon.bold_body()
     } else {
@@ -1031,5 +1052,106 @@ mod tests {
             let none = Hint::new(&[], false, 10.3, 16.0 / 24.0, ppp, true);
             assert!((none.at(7.0) - (10.3 + 7.0 * 16.0 / 24.0)).abs() < 1e-6);
         }
+    }
+}
+
+/// Where the app keeps the colour under its faded panels, see [`set_faded_backdrop`].
+fn backdrop_id() -> egui::Id {
+    egui::Id::unique("nodalia_theme::icons::faded_backdrop")
+}
+
+/// Tell [`paint`] what lies under the panels of a disabled `Ui`.
+///
+/// A button disabled inside a live panel needs nothing: its panel is painted at full strength and
+/// the icon is flattened against `panel_fill`. An app that disables a whole window (behind a
+/// dialog) fades the panels as well, so they show the window's clear colour through; such an app
+/// passes that colour here each frame, and `None` when nothing is faded.
+pub fn set_faded_backdrop(ctx: &egui::Context, behind: Option<Color32>) {
+    ctx.data_mut(|d| {
+        let _ = d.insert_temp(backdrop_id(), behind);
+    });
+}
+
+fn translucent_id() -> egui::Id {
+    egui::Id::unique("nodalia_theme::icons::faded_stay_translucent")
+}
+
+/// Whether [`paint`] turns the icons of a disabled `Ui` into one opaque colour (the default).
+///
+/// The opaque colour is worked out against `panel_fill`, which is wrong for an icon that sits on
+/// another surface (a tool rail, a tinted bar): there it comes out too faint or too strong. An app
+/// that dims a whole window with such surfaces passes `false` while it is dimmed, and its icons
+/// fade like everything else around them; `true` restores the default.
+pub fn set_flatten_faded(ctx: &egui::Context, flatten: bool) {
+    ctx.data_mut(|d| {
+        let _ = d.insert_temp(translucent_id(), !flatten);
+    });
+}
+
+fn flattens_faded(ctx: &egui::Context) -> bool {
+    !ctx.data(|d| d.get_temp::<bool>(translucent_id()).unwrap_or(false))
+}
+
+fn faded_backdrop(ctx: &egui::Context) -> Option<Color32> {
+    ctx.data(|d| d.get_temp::<Option<Color32>>(backdrop_id()).flatten())
+}
+
+/// `ink` at `opacity` laid over `bg`, as one opaque colour.
+fn flatten(ink: Color32, bg: Color32, opacity: f32) -> Color32 {
+    let a = (f32::from(ink.a()) / 255.0 * opacity).clamp(0.0, 1.0);
+    let mix = |i: u8, b: u8| (f32::from(i) * a + f32::from(b) * (1.0 - a)).round() as u8;
+    Color32::from_rgb(
+        mix(ink.r(), bg.r()),
+        mix(ink.g(), bg.g()),
+        mix(ink.b(), bg.b()),
+    )
+}
+
+#[cfg(test)]
+mod flatten_tests {
+    use super::*;
+
+    #[test]
+    fn a_faded_ink_becomes_one_opaque_colour() {
+        let c = flatten(Color32::BLACK, Color32::WHITE, 0.5);
+        assert_eq!(c.a(), 255);
+        assert_eq!(c.r(), 128);
+        assert_eq!(flatten(Color32::BLACK, Color32::WHITE, 1.0), Color32::BLACK);
+    }
+
+    #[test]
+    fn a_faded_backdrop_is_kept_per_context_and_can_be_cleared() {
+        let ctx = egui::Context::default();
+        assert_eq!(faded_backdrop(&ctx), None);
+        set_faded_backdrop(&ctx, Some(Color32::BLACK));
+        assert_eq!(faded_backdrop(&ctx), Some(Color32::BLACK));
+        set_faded_backdrop(&ctx, None);
+        assert_eq!(faded_backdrop(&ctx), None);
+    }
+
+    #[test]
+    fn flattening_is_the_default_and_an_app_can_turn_it_off_and_on() {
+        let ctx = egui::Context::default();
+        assert!(flattens_faded(&ctx));
+        set_flatten_faded(&ctx, false);
+        assert!(!flattens_faded(&ctx));
+        set_flatten_faded(&ctx, true);
+        assert!(flattens_faded(&ctx));
+    }
+
+    #[test]
+    fn an_icon_on_a_faded_panel_keeps_its_contrast_with_what_shows_through() {
+        // A light panel at half strength over a black window reads mid grey; the icon must be
+        // flattened against that grey, not against the light panel, or it vanishes into it.
+        let panel = Color32::from_rgb(240, 240, 240);
+        let seen = flatten(panel, Color32::BLACK, 0.5);
+        let naive = flatten(Color32::BLACK, panel, 0.5);
+        let right = flatten(Color32::BLACK, seen, 0.5);
+        let gap = |a: Color32, b: Color32| i32::from(a.r()).abs_diff(i32::from(b.r()));
+        assert!(
+            gap(naive, seen) < 5,
+            "the naive ink is the panel's own grey"
+        );
+        assert!(gap(right, seen) > 50, "the corrected ink stands out");
     }
 }
