@@ -2749,9 +2749,9 @@ pub(super) static ICONS: [Icon; 707] = [
     Icon {
         name: "move",
         group: "cad",
-        body: &[r#"<rect x="3.5" y="12" width="7.5" height="7.5" rx="0.8" stroke-dasharray="2 2.4"/>"#, r#"<rect x="13.5" y="4.5" width="7.5" height="7.5" rx="0.8"/>"#, r#"<circle cx="7.2" cy="15.7" r="1.6" fill="currentColor" stroke="none"/>"#, r#"<path d="M7.2 15.7L10.6 12.3"/>"#, r#"<path d="M12.4 10.5L11.2 14.39L8.51 11.7Z" fill="currentColor" stroke="none"/>"#],
+        body: &[r#"<circle cx="4.5" cy="19.5" r="1.7" fill="currentColor" stroke="none"/>"#, r#"<path d="M4.5 19.5L12 12"/>"#, r#"<path d="M13.2 10.8L11.86 15.11L8.89 12.14Z" fill="currentColor" stroke="none"/>"#, r#"<rect x="14" y="3.5" width="6.5" height="6.5" rx="0.8"/>"#],
         bold: &[],
-        accent: &[1],
+        accent: &[3],
     },
     Icon {
         name: "move-bottom",
@@ -3638,7 +3638,7 @@ pub(super) static ICONS: [Icon; 707] = [
     Icon {
         name: "rev-cloud",
         group: "cad",
-        body: &[r#"<path d="M3.5 6.5A2.4 2.4 0 0 0 7.75 6.5A2.4 2.4 0 0 0 12 6.5A2.4 2.4 0 0 0 16.25 6.5A2.4 2.4 0 0 0 20.5 6.5A2.4 2.4 0 0 0 20.5 10.73A2.4 2.4 0 0 0 20.5 14.96A2.4 2.4 0 0 0 20.5 17.5A2.4 2.4 0 0 0 16.25 17.5A2.4 2.4 0 0 0 12 17.5A2.4 2.4 0 0 0 7.75 17.5A2.4 2.4 0 0 0 3.5 17.5A2.4 2.4 0 0 0 3.5 13.27A2.4 2.4 0 0 0 3.5 9.04A2.4 2.4 0 0 0 3.5 6.5Z"/>"#],
+        body: &[r#"<path d="M3.5 6.5A3.1 3.1 0 0 0 7.75 6.5A3.1 3.1 0 0 0 12 6.5A3.1 3.1 0 0 0 16.25 6.5A3.1 3.1 0 0 0 20.5 6.5A3.1 3.1 0 0 0 20.5 10.73A3.1 3.1 0 0 0 20.5 14.96A3.1 3.1 0 0 0 20.5 17.5A3.1 3.1 0 0 0 16.25 17.5A3.1 3.1 0 0 0 12 17.5A3.1 3.1 0 0 0 7.75 17.5A3.1 3.1 0 0 0 3.5 17.5A3.1 3.1 0 0 0 3.5 13.27A3.1 3.1 0 0 0 3.5 9.04A3.1 3.1 0 0 0 3.5 6.5Z"/>"#],
         bold: &[],
         accent: &[0],
     },
