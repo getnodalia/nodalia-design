@@ -2098,7 +2098,7 @@ pub(super) static ICONS: [Icon; 706] = [
     Icon {
         name: "home",
         group: "general",
-        body: &[r#"<path d="M3.5 11.5l8.5-7.5 8.5 7.5"/>"#, r#"<path d="M6 9.5V19a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1V9.5"/>"#],
+        body: &[r#"<path d="M4.5 10.5 12 4l7.5 6.5V19a1 1 0 0 1-1 1H15v-5.5H9V20H5.5a1 1 0 0 1-1-1z"/>"#],
         bold: &[],
         accent: &[],
     },
