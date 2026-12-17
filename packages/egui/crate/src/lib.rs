@@ -22,6 +22,8 @@ pub use tokens::*;
 pub mod about;
 #[cfg(feature = "creator")]
 pub mod creator;
+#[cfg(feature = "egui")]
+pub mod dialog;
 #[cfg(feature = "engineering")]
 pub mod engineering;
 #[cfg(feature = "enterprise")]
