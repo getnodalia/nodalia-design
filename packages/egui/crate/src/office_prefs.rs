@@ -134,23 +134,55 @@ pub fn theme_choice(
     current: &str,
     labels: [&str; 3],
 ) -> Option<&'static str> {
+    let items = [
+        (THEMES[0].0, THEMES[0].1, labels[0]),
+        (THEMES[1].0, THEMES[1].1, labels[1]),
+        (THEMES[2].0, THEMES[2].1, labels[2]),
+    ];
+    segmented(ui, look, current, &items)
+}
+
+/// A row of icon segments in one rounded track, one selected: `(value, icon, label)` per
+/// segment. Returns the value clicked this frame. Use it for two to four exclusive choices that
+/// a picture says better than a word (the display theme), and a [`dropdown_row`] otherwise.
+pub fn segmented<'a>(
+    ui: &mut Ui,
+    look: &Look,
+    current: &str,
+    items: &[(&'a str, &str, &str)],
+) -> Option<&'a str> {
     let p = &look.palette;
-    let segment = vec2(96.0, 30.0);
+    // Every segment is as wide as the longest label needs, so a long translation never clips.
+    let widest = items
+        .iter()
+        .map(|(_, _, label)| {
+            ui.painter()
+                .layout_no_wrap(
+                    (*label).to_owned(),
+                    look.bold_font(13.0),
+                    color(p.text_primary),
+                )
+                .size()
+                .x
+        })
+        .fold(0.0f32, f32::max);
+    let segment = vec2((widest + 52.0).max(96.0), 30.0);
     let pad = 3.0;
-    let size = vec2(segment.x * 3.0 + pad * 2.0, segment.y + pad * 2.0);
+    let count = items.len() as f32;
+    let size = vec2(segment.x * count + pad * 2.0, segment.y + pad * 2.0);
     let (track, _) = ui.allocate_exact_size(size, Sense::hover());
     ui.painter()
         .rect_filled(track, 12.0, color(control_fills(p)[0]));
     let mut picked = None;
-    for (n, ((value, icon), label)) in THEMES.iter().zip(labels).enumerate() {
+    for (n, (value, icon, label)) in items.iter().enumerate() {
         let rect = Rect::from_min_size(track.min + vec2(pad + segment.x * n as f32, pad), segment);
         let resp = ui.interact(
             rect,
-            ui.make_persistent_id(("ndl_theme_choice", *value)),
+            ui.make_persistent_id(("ndl_segmented", *value)),
             Sense::click(),
         );
         let selected = current == *value;
-        resp.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, selected, label));
+        resp.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, selected, *label));
         let painter = ui.painter();
         let ink = if selected {
             painter.rect_filled(rect, 9.0, color(p.accent_subtle));
@@ -174,7 +206,7 @@ pub fn theme_choice(
         painter.text(
             pos2(rect.left() + 36.0, rect.center().y),
             Align2::LEFT_CENTER,
-            label,
+            *label,
             font,
             ink,
         );
@@ -185,8 +217,26 @@ pub fn theme_choice(
     picked
 }
 
-/// A [`office::setting`] row holding the [`theme_choice`] segments instead of a 220 pt column, so
-/// the row's label and the segments line up with the dropdown rows around it.
+/// A settings row holding the [`segmented`] choices instead of a 220 pt column, so the row's label
+/// and the segments line up with the dropdown rows around it.
+pub fn segmented_row<'a>(
+    ui: &mut Ui,
+    look: &Look,
+    label: &str,
+    current: &str,
+    items: &[(&'a str, &str, &str)],
+) -> Option<&'a str> {
+    ui.label(
+        egui::RichText::new(label)
+            .font(look.font(13.5))
+            .color(color(look.palette.text_primary)),
+    );
+    let out = segmented(ui, look, current, items);
+    ui.end_row();
+    out
+}
+
+/// [`segmented_row`] for the display theme: system, light and dark.
 pub fn theme_row(
     ui: &mut Ui,
     look: &Look,
@@ -263,6 +313,21 @@ pub fn number_row(
             .speed(speed)
             .suffix(suffix),
     );
+    let changed = resp.changed();
+    resp.labelled_by(name.id);
+    ui.end_row();
+    changed
+}
+
+/// A settings row holding a single-line text field, [`office::CONTROL_WIDTH`] wide. Returns whether
+/// the text changed.
+pub fn text_row(ui: &mut Ui, look: &Look, label: &str, text: &mut String) -> bool {
+    let name = ui.label(
+        egui::RichText::new(label)
+            .font(look.font(13.5))
+            .color(color(look.palette.text_primary)),
+    );
+    let resp = ui.add(egui::TextEdit::singleline(text).desired_width(office::CONTROL_WIDTH));
     let changed = resp.changed();
     resp.labelled_by(name.id);
     ui.end_row();
