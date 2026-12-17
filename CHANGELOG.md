@@ -6,6 +6,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ### Añadido
 - `nodalia-cloud` (crate nuevo, `packages/cloud`): archivos en la nube de cada persona para todas las apps. Cuentas compartidas por la suite en `…/nodalia/cloud.json` (sin secretos; las contraseñas van al llavero bajo «Nodalia Cloud») con elección opcional por app; nubes WebDAV (Nextcloud, ownCloud, NAS) y carpeta sincronizada tras una misma interfaz `Backend`; `Mirror`, la copia de trabajo local, que solo descarga lo que cambió, encola las subidas sin conexión y, si otra persona guardó antes, sube la versión local como copia en conflicto en vez de sobrescribir. Sin interfaz todavía.
+- `nodalia-cloud`: `Browser`, el estado de un navegador de archivos en la nube (carpeta mostrada, listado, abrir, guardar, crear carpeta) con un hilo propio para la red; cada app lo dibuja con su propia interfaz. Un listado de una carpeta que la persona ya dejó se descarta.
 
 ### Cambiado
 - `nodalia-theme`: el botón secundario de los diálogos (`creator::secondary_button`: Cancelar, Abrir…), el marco de los campos (`creator::field_frame`) y el selector de la suite Enterprise ya no llevan contorno: son un relleno un tono distinto del fondo. Nuevo `for_egui::control_fills` (reposo, ratón encima, pulsado): donde el color de control coincide con el del panel o el del diálogo (en oscuro coincidía con el del diálogo y el botón desaparecía) la rampa sube un paso. Nuevo `for_egui::field_fill`.
