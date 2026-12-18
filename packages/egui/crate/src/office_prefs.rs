@@ -142,6 +142,57 @@ pub fn theme_choice(
     segmented(ui, look, current, &items)
 }
 
+/// What a segment needs besides its label: the icon on the left and the padding on both sides.
+const SEGMENT_CHROME: f32 = 52.0;
+/// The narrowest a segment is drawn, so every one stays a comfortable target.
+const SEGMENT_MIN: f32 = 96.0;
+
+/// The width of each segment of a [`segmented`] track that has `available` points for them, given
+/// what each needs for its icon and whole label (`natural`).
+///
+/// With room, every segment is as wide as the widest one. When that does not fit (one long
+/// translation among short ones), each takes only what it needs. When even that does not fit, the
+/// widest are narrowed to a common width until the row fits, and their labels are cut short: the
+/// track never grows past the space it was given, so it cannot push the page wider than the window.
+pub fn segment_widths(natural: &[f32], available: f32) -> Vec<f32> {
+    let count = natural.len() as f32;
+    if natural.is_empty() {
+        return Vec::new();
+    }
+    let needs: Vec<f32> = natural
+        .iter()
+        .map(|w| {
+            if w.is_finite() {
+                w.max(SEGMENT_MIN)
+            } else {
+                SEGMENT_MIN
+            }
+        })
+        .collect();
+    let widest = needs.iter().copied().fold(SEGMENT_MIN, f32::max);
+    if !available.is_finite() || widest * count <= available {
+        return vec![widest; natural.len()];
+    }
+    if needs.iter().sum::<f32>() <= available {
+        return needs;
+    }
+    // Narrow the widest first: find the cap under which the row fits. Segments already under the
+    // cap keep their width, and none goes under the minimum, even if the row then overflows.
+    let mut sorted = needs.clone();
+    sorted.sort_by(f32::total_cmp);
+    let mut left = available;
+    let mut cap = SEGMENT_MIN;
+    for (n, width) in sorted.iter().enumerate() {
+        let share = left / (sorted.len() - n) as f32;
+        if *width > share {
+            cap = share.max(SEGMENT_MIN);
+            break;
+        }
+        left -= width;
+    }
+    needs.into_iter().map(|w| w.min(cap)).collect()
+}
+
 /// A row of icon segments in one rounded track, one selected: `(value, icon, label)` per
 /// segment. Returns the value clicked this frame. Use it for two to four exclusive choices that
 /// a picture says better than a word (the display theme), and a [`dropdown_row`] otherwise.
@@ -152,30 +203,32 @@ pub fn segmented<'a>(
     items: &[(&'a str, &str, &str)],
 ) -> Option<&'a str> {
     let p = &look.palette;
-    // Every segment is as wide as the longest label needs, so a long translation never clips.
-    let widest = items
+    let pad = 3.0;
+    let natural: Vec<f32> = items
         .iter()
         .map(|(_, _, label)| {
-            ui.painter()
-                .layout_no_wrap(
-                    (*label).to_owned(),
-                    look.bold_font(13.0),
-                    color(p.text_primary),
-                )
-                .size()
-                .x
+            let text = ui.painter().layout_no_wrap(
+                (*label).to_owned(),
+                look.bold_font(13.0),
+                color(p.text_primary),
+            );
+            text.size().x + SEGMENT_CHROME
         })
-        .fold(0.0f32, f32::max);
-    let segment = vec2((widest + 52.0).max(96.0), 30.0);
-    let pad = 3.0;
-    let count = items.len() as f32;
-    let size = vec2(segment.x * count + pad * 2.0, segment.y + pad * 2.0);
+        .collect();
+    let widths = segment_widths(&natural, ui.available_width() - pad * 2.0);
+    let height = 30.0;
+    let size = vec2(widths.iter().sum::<f32>() + pad * 2.0, height + pad * 2.0);
     let (track, _) = ui.allocate_exact_size(size, Sense::hover());
     ui.painter()
         .rect_filled(track, 12.0, color(control_fills(p)[0]));
     let mut picked = None;
+    let mut left = track.left() + pad;
     for (n, (value, icon, label)) in items.iter().enumerate() {
-        let rect = Rect::from_min_size(track.min + vec2(pad + segment.x * n as f32, pad), segment);
+        let width = widths.get(n).copied().unwrap_or(SEGMENT_MIN);
+        let rect = Rect::from_min_size(pos2(left, track.top() + pad), vec2(width, height));
+        left += width;
+        // A label its segment cannot hold ends in an ellipsis and is shown whole on hover.
+        let cut = natural.get(n).is_some_and(|needed| *needed > width + 0.5);
         let resp = ui.interact(
             rect,
             ui.make_persistent_id(("ndl_segmented", *value)),
@@ -203,15 +256,20 @@ pub fn segmented<'a>(
         } else {
             look.font(13.0)
         };
-        painter.text(
-            pos2(rect.left() + 36.0, rect.center().y),
-            Align2::LEFT_CENTER,
-            *label,
-            font,
+        let mut job = egui::text::LayoutJob::simple_singleline((*label).to_owned(), font, ink);
+        job.wrap =
+            egui::text::TextWrapping::truncate_at_width((width - SEGMENT_CHROME + 1.0).max(0.0));
+        let text = painter.layout_job(job);
+        painter.galley(
+            pos2(rect.left() + 36.0, rect.center().y - text.size().y / 2.0),
+            text,
             ink,
         );
         if resp.clicked() && !selected {
             picked = Some(*value);
+        }
+        if cut {
+            resp.on_hover_text(*label);
         }
     }
     picked
@@ -390,5 +448,61 @@ mod tests {
         for (_, icon) in THEMES {
             assert!(icons::get(icon).is_some(), "{icon}");
         }
+    }
+
+    #[test]
+    fn segments_share_the_widest_width_when_there_is_room() {
+        assert_eq!(segment_widths(&[100.0, 120.0, 90.0], 600.0), vec![120.0; 3]);
+        assert_eq!(segment_widths(&[60.0, 70.0], f32::INFINITY), vec![96.0; 2]);
+    }
+
+    #[test]
+    fn a_long_label_does_not_widen_the_short_ones_when_space_is_tight() {
+        // "Usar la configuración del sistema" beside "Claro" and "Oscuro".
+        let widths = segment_widths(&[282.0, 92.0, 98.0], 500.0);
+        assert_eq!(widths, vec![282.0, 96.0, 98.0]);
+    }
+
+    #[test]
+    fn the_track_never_grows_past_the_space_it_has() {
+        let widths = segment_widths(&[282.0, 92.0, 98.0], 360.0);
+        assert!(widths.iter().sum::<f32>() <= 360.0 + 0.01, "{widths:?}");
+        assert_eq!(widths[1], 96.0);
+        assert_eq!(widths[2], 98.0);
+        assert!(widths[0] < 282.0);
+        // Two long labels are narrowed to the same width.
+        let widths = segment_widths(&[300.0, 280.0, 96.0], 400.0);
+        assert_eq!(widths, vec![152.0, 152.0, 96.0]);
+        // Nothing goes under the minimum, and odd input is not a panic.
+        assert_eq!(segment_widths(&[300.0, 300.0], 10.0), vec![96.0; 2]);
+        assert_eq!(segment_widths(&[f32::NAN], -5.0), vec![96.0]);
+        assert!(segment_widths(&[], 100.0).is_empty());
+    }
+
+    #[test]
+    fn a_long_theme_label_stays_inside_the_settings_column() {
+        let look = Look::new(Mode::Dark.palette_with(Accent::Letra));
+        let ctx = egui::Context::default();
+        let mut used = 0.0;
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            ui.allocate_ui(vec2(480.0, 200.0), |ui| {
+                ui.set_max_width(480.0);
+                office::settings(ui, "wide", |ui| {
+                    theme_row(
+                        ui,
+                        &look,
+                        "Interface theme:",
+                        "system",
+                        ["Usar la configuración del sistema", "Claro", "Oscuro"],
+                    );
+                });
+                used = ui.min_rect().width();
+            });
+        });
+        out.textures_delta.clear();
+        assert!(
+            used <= 480.5,
+            "the row is {used} pt wide in a 480 pt column"
+        );
     }
 }
