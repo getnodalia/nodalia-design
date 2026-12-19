@@ -20,6 +20,7 @@ type Wake = Arc<dyn Fn() + Send + Sync>;
 struct State {
     queue: Vec<Request>,
     wake: Option<Wake>,
+    reopen: bool,
 }
 
 /// Requests waiting for the app. Cloning gives another handle on the same queue; it is `Send`, so
@@ -46,6 +47,26 @@ impl Inbox {
         }
     }
 
+    /// macOS: the user clicked the Dock icon of the running app (the "reopen application" Apple
+    /// event, only sent when [`crate::Config::handle_reopen`] asked for it). Kept apart from the
+    /// [`Request`]s so apps that never ask for it need no new match arm.
+    pub fn push_reopen(&self) {
+        let wake = {
+            let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            state.reopen = true;
+            state.wake.clone()
+        };
+        if let Some(wake) = wake {
+            wake();
+        }
+    }
+
+    /// Whether the Dock icon was clicked since the last call; the app then shows a window when it
+    /// has none (see [`Inbox::push_reopen`]).
+    pub fn take_reopen(&self) -> bool {
+        std::mem::take(&mut self.0.lock().unwrap_or_else(PoisonError::into_inner).reopen)
+    }
+
     /// Run `wake` whenever a request arrives, from the thread that received it (for egui,
     /// `move || ctx.request_repaint()`). If requests are already waiting it runs once now, so the
     /// ones that arrived before the window existed are not left until the next input.
@@ -54,7 +75,7 @@ impl Inbox {
         let waiting = {
             let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
             state.wake = Some(Arc::clone(&wake));
-            !state.queue.is_empty()
+            !state.queue.is_empty() || state.reopen
         };
         if waiting {
             wake();
@@ -88,6 +109,22 @@ impl Inbox {
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
+
+    #[test]
+    fn a_dock_click_is_remembered_once_and_wakes_the_app() {
+        let inbox = Inbox::new();
+        let woken = Arc::new(AtomicUsize::new(0));
+        let counter = Arc::clone(&woken);
+        inbox.set_wake(move || {
+            counter.fetch_add(1, Ordering::SeqCst);
+        });
+        assert!(!inbox.take_reopen());
+        inbox.push_reopen();
+        assert_eq!(woken.load(Ordering::SeqCst), 1);
+        assert!(inbox.take_reopen());
+        assert!(!inbox.take_reopen(), "taken once");
+        assert!(inbox.drain().is_empty(), "it is not a request");
+    }
 
     #[test]
     fn requests_come_out_in_order_once() {
