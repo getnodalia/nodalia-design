@@ -486,6 +486,9 @@ pub struct Recent<'a> {
     /// The full path. Not drawn: the row already shows the name and the folder, and a tooltip
     /// with the path covered the rows under it. Kept so apps need not change their lists.
     pub path: &'a str,
+    /// A thumbnail of the file when the app has one (its texture and size, see
+    /// [`crate::thumbs`]); the row shows its file glyph without it.
+    pub thumb: Option<(egui::TextureId, egui::Vec2)>,
 }
 
 /// Recent files, newest first. `empty` is shown when there are none; `modified` heads the date
@@ -526,15 +529,39 @@ pub fn recents(
         if resp.hovered() {
             painter.rect_filled(rect, component::CONTROL_RADIUS, color(p.control_bg_hover));
         }
-        if let Some(icon) = icons::get("file-text") {
-            let glyph =
-                Rect::from_center_size(pos2(rect.left() + 20.0, rect.center().y), vec2(20.0, 20.0));
-            icons::paint(
-                painter,
-                glyph,
-                icon,
-                icons::Style::bold(color(p.accent_text)),
-            );
+        match recent.thumb {
+            Some((id, size)) if size.x > 0.0 && size.y > 0.0 => {
+                let bounds = vec2(28.0, 36.0);
+                let fit = (bounds.x / size.x).min(bounds.y / size.y);
+                let at =
+                    Rect::from_center_size(pos2(rect.left() + 20.0, rect.center().y), size * fit);
+                painter.image(
+                    id,
+                    at,
+                    Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
+                    egui::Color32::WHITE,
+                );
+                painter.rect_stroke(
+                    at,
+                    2.0,
+                    egui::Stroke::new(1.0, color(p.border_subtle)),
+                    egui::StrokeKind::Outside,
+                );
+            }
+            _ => {
+                if let Some(icon) = icons::get("file-text") {
+                    let glyph = Rect::from_center_size(
+                        pos2(rect.left() + 20.0, rect.center().y),
+                        vec2(20.0, 20.0),
+                    );
+                    icons::paint(
+                        painter,
+                        glyph,
+                        icon,
+                        icons::Style::bold(color(p.accent_text)),
+                    );
+                }
+            }
         }
         let room = if column > 0.0 {
             rect.right() - column - 14.0
@@ -675,6 +702,7 @@ mod tests {
                         folder: "/tmp",
                         when: "now",
                         path: "/tmp/a.docx",
+                        thumb: None,
                     }];
                     assert_eq!(
                         recents(ui, &look, &list, "None yet.", Some("Modified")),
