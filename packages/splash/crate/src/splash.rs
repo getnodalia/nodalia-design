@@ -82,6 +82,9 @@ pub struct Splash {
     colors: Colors,
     icon: Option<TextureHandle>,
     icon_data: Option<(Vec<u8>, [usize; 2])>,
+    backdrop: Option<TextureHandle>,
+    backdrop_data: Option<(Vec<u8>, [usize; 2])>,
+    credit: String,
     fallback_status: String,
     min_visible: Duration,
     painted: Option<Instant>,
@@ -95,6 +98,9 @@ impl Splash {
             colors,
             icon: None,
             icon_data: None,
+            backdrop: None,
+            backdrop_data: None,
+            credit: String::new(),
             fallback_status: String::new(),
             min_visible: MIN_VISIBLE,
             painted: None,
@@ -108,6 +114,23 @@ impl Splash {
         if w > 0 && h > 0 && w.checked_mul(h).and_then(|n| n.checked_mul(4)) == Some(rgba.len()) {
             self.icon_data = Some((rgba, [w, h]));
         }
+        self
+    }
+
+    /// A picture for the window's background, as RGBA bytes: an openly licensed image about what
+    /// the app is for. It is scaled to cover the window and veiled with the window colour so the
+    /// text stays readable in light and dark. A size that does not match the bytes is ignored.
+    pub fn with_backdrop_rgba(mut self, rgba: Vec<u8>, width: u32, height: u32) -> Self {
+        let (w, h) = (width as usize, height as usize);
+        if w > 0 && h > 0 && w.checked_mul(h).and_then(|n| n.checked_mul(4)) == Some(rgba.len()) {
+            self.backdrop_data = Some((rgba, [w, h]));
+        }
+        self
+    }
+
+    /// The credit line shown small in the corner, e.g. "Photo: Tour Eiffel, 1888 · public domain".
+    pub fn with_credit(mut self, credit: &str) -> Self {
+        self.credit = credit.to_owned();
         self
     }
 
@@ -159,6 +182,29 @@ impl Splash {
         let c = self.colors;
         let painter = ui.painter_at(rect);
         painter.rect_filled(rect, CornerRadius::ZERO, c.window);
+        if self.backdrop.is_none() {
+            if let Some((rgba, size)) = &self.backdrop_data {
+                let image = ColorImage::from_rgba_unmultiplied(*size, rgba);
+                self.backdrop = Some(ui.ctx().load_texture(
+                    "nodalia-splash-backdrop",
+                    image,
+                    TextureOptions::LINEAR,
+                ));
+            }
+        }
+        if let (Some(tex), Some((_, [w, h]))) = (&self.backdrop, &self.backdrop_data) {
+            // Cover: fill the window, cropping the picture's longer side around its centre.
+            let (iw, ih) = (*w as f32, *h as f32);
+            let (rw, rh) = (rect.width().max(1.0), rect.height().max(1.0));
+            let scale = (rw / iw).max(rh / ih);
+            let (vw, vh) = (rw / scale / iw, rh / scale / ih);
+            let uv = Rect::from_min_max(
+                pos2((1.0 - vw) / 2.0, (1.0 - vh) / 2.0),
+                pos2((1.0 + vw) / 2.0, (1.0 + vh) / 2.0),
+            );
+            painter.image(tex.id(), rect, uv, Color32::WHITE);
+            painter.rect_filled(rect, CornerRadius::ZERO, c.window.gamma_multiply(0.72));
+        }
         Self::drag(ui, rect);
 
         if self.icon.is_none() {
@@ -182,7 +228,12 @@ impl Splash {
         let card_w = CARD_WIDTH.min((rect.width() - 32.0).max(120.0));
         let card_h = 292.0_f32.min((rect.height() - 32.0).max(120.0));
         let card = Rect::from_center_size(rect.center(), vec2(card_w, card_h));
-        painter.rect_filled(card, CornerRadius::same(CARD_RADIUS), c.card);
+        let card_fill = if self.backdrop.is_some() {
+            c.card.gamma_multiply(0.9)
+        } else {
+            c.card
+        };
+        painter.rect_filled(card, CornerRadius::same(CARD_RADIUS), card_fill);
 
         let mut y = card.top() + 36.0;
         if let Some(icon) = &self.icon {
@@ -245,6 +296,15 @@ impl Splash {
             FontId::new(12.0, FontFamily::Proportional),
             c.muted,
         );
+        if self.backdrop.is_some() && !self.credit.is_empty() {
+            painter.text(
+                pos2(rect.left() + 14.0, rect.bottom() - 12.0),
+                Align2::LEFT_BOTTOM,
+                &self.credit,
+                FontId::new(11.0, FontFamily::Proportional),
+                c.muted,
+            );
+        }
         ui.ctx()
             .request_repaint_after(std::time::Duration::from_millis(16));
     }
@@ -275,6 +335,18 @@ mod tests {
         let mut with_icon = Splash::new("Forja", "1.0.0", Colors::light([192, 106, 79]))
             .with_icon_rgba(vec![255; 4 * 4 * 4], 4, 4);
         assert!(run(&mut with_icon, &p) > 0);
+    }
+
+    #[test]
+    fn draws_over_a_backdrop_and_ignores_a_bad_one() {
+        let p = Progress::detached();
+        let mut s = Splash::new("A", "1", Colors::dark([1, 2, 3]))
+            .with_backdrop_rgba(vec![128; 8 * 4 * 4], 8, 4)
+            .with_credit("Photo: test");
+        assert!(run(&mut s, &p) > 0);
+        let bad =
+            Splash::new("A", "1", Colors::dark([1, 2, 3])).with_backdrop_rgba(vec![0; 3], 8, 4);
+        assert!(bad.backdrop_data.is_none());
     }
 
     #[test]
