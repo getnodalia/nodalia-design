@@ -53,6 +53,7 @@ pub struct Config {
     state_dir: Option<PathBuf>,
     hand_over: bool,
     handle_quit: bool,
+    handle_reopen: bool,
 }
 
 impl Config {
@@ -64,6 +65,7 @@ impl Config {
             state_dir: None,
             hand_over: true,
             handle_quit: false,
+            handle_reopen: false,
         }
     }
 
@@ -87,6 +89,14 @@ impl Config {
     /// this off keep AppKit's default quit.
     pub fn handle_quit(mut self, on: bool) -> Self {
         self.handle_quit = on;
+        self
+    }
+
+    /// macOS: also take over the reopen Apple event (a click on the Dock icon of the running app)
+    /// and report it through [`Inbox::take_reopen`], for apps that keep running with no window and
+    /// must open one again. Apps that leave this off keep AppKit's default.
+    pub fn handle_reopen(mut self, on: bool) -> Self {
+        self.handle_reopen = on;
         self
     }
 
@@ -127,7 +137,8 @@ impl Config {
         };
 
         #[cfg(target_os = "macos")]
-        let events = macos::Registration::install(inbox.clone(), self.handle_quit);
+        let events =
+            macos::Registration::install(inbox.clone(), self.handle_quit, self.handle_reopen);
 
         Launch::Run(Opener {
             inbox,
