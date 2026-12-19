@@ -114,7 +114,8 @@ impl Widget for Slider<'_> {
             let x = travel.left() + t * travel.width();
             let cy = rect.center().y;
             let accent = ui.visuals().selection.stroke.color;
-            let rail = ui.visuals().widgets.inactive.bg_fill;
+            // The unfilled rail is the ink colour at low strength: visible on light and dark panels alike.
+            let rail = ui.visuals().text_color().gamma_multiply(0.2);
             let rail_rect = Rect::from_min_max(
                 pos2(travel.left(), cy - RAIL / 2.0),
                 pos2(travel.right(), cy + RAIL / 2.0),
