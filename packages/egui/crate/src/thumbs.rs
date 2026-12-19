@@ -200,7 +200,7 @@ pub struct Thumbs {
     enabled: bool,
     shared: Arc<Mutex<Shared>>,
     /// `None`: asked for and not back yet, or there is no thumbnail of that file.
-    shown: HashMap<Key, Option<TextureHandle>>,
+    shown: HashMap<Key, Option<(TextureHandle, Vec2)>>,
     /// Keys in the order they were last asked for, oldest first.
     used: VecDeque<Key>,
     pruned: bool,
@@ -249,7 +249,7 @@ impl Thumbs {
         let key = key_of(path)?;
         self.touch(&key);
         if let Some(tex) = self.shown.get(&key) {
-            return tex.as_ref().map(|t| (t.id(), t.size_vec2()));
+            return tex.as_ref().map(|(t, size)| (t.id(), *size));
         }
         // An older version of the same file goes when the new one is asked for.
         self.shown.retain(|k, _| k.path != key.path);
@@ -311,15 +311,17 @@ impl Thumbs {
                 continue;
             }
             let tex = thumb.map(|t| {
+                let size = Vec2::new(t.width as f32, t.height as f32);
                 let image = ColorImage::from_rgba_unmultiplied(
                     [t.width as usize, t.height as usize],
                     &t.rgba,
                 );
-                ctx.load_texture(
+                let tex = ctx.load_texture(
                     format!("nodalia-thumb {}", key.path),
                     image,
                     TextureOptions::LINEAR,
-                )
+                );
+                (tex, size)
             });
             self.shown.insert(key, tex);
         }
