@@ -1,0 +1,28 @@
+[package]
+name = "nodalia-splash"
+version = "0.1.0-alpha.1"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+description = "The loading banner of the Nodalia egui apps: shown from the first frame while the app prepares itself on a worker thread, and switched off in Preferences."
+repository = "https://github.com/getnodalia/nodalia-design"
+publish = false
+
+[dependencies]
+egui = { version = "0.37", default-features = false }
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+
+# Standalone on purpose, like nodalia-update and nodalia-open: apps take this crate as a git
+# dependency into their own workspace, and it follows the egui version the apps pin. It does not
+# depend on nodalia-theme: the app hands over the colours it already uses.
+[workspace]
