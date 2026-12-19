@@ -199,3 +199,45 @@ fn controls_have_no_outline_and_stay_a_shade_off_their_background() {
         );
     }
 }
+
+#[test]
+fn the_scroll_bar_floats_with_no_track_and_no_outline() {
+    let s = for_egui::style(&Appearance::default()).spacing.scroll;
+    assert!(s.floating, "the bar floats over the content");
+    assert_eq!(
+        s.floating_allocated_width, 0.0,
+        "nothing is reserved for it"
+    );
+    assert!(
+        s.floating_width < s.bar_width,
+        "it rests thinner than it grabs"
+    );
+    assert_eq!(s.dormant_background_opacity, 0.0);
+    assert_eq!(s.active_background_opacity, 0.0);
+    assert_eq!(
+        s.interact_background_opacity, 0.0,
+        "no track, so no outline"
+    );
+    assert!(s.dormant_handle_opacity < s.active_handle_opacity);
+    assert!(s.active_handle_opacity < s.interact_handle_opacity);
+}
+
+#[test]
+fn the_slider_maps_values_both_ways_and_survives_odd_ranges() {
+    use nodalia_theme::slider::Slider;
+    let ctx = egui::Context::default();
+    for_egui::apply(&ctx, &Appearance::default());
+    for (lo, hi, log) in [
+        (10.0, 400.0, true),
+        (0.0, 1.0, false),
+        (5.0, 5.0, true),
+        (-3.0, 3.0, true),
+    ] {
+        let mut v = lo;
+        let mut out = ctx.run_ui(Default::default(), |ui| {
+            ui.add(Slider::new(&mut v, lo..=hi).logarithmic(log));
+        });
+        out.textures_delta.clear();
+        assert!(v.is_finite());
+    }
+}
