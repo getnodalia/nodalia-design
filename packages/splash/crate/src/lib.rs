@@ -36,4 +36,4 @@ pub mod preference;
 mod splash;
 
 pub use loader::{Loader, Progress};
-pub use splash::{Colors, Splash, CARD_RADIUS};
+pub use splash::{Colors, Splash, CARD_RADIUS, MIN_VISIBLE};

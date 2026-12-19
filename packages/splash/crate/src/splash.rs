@@ -4,6 +4,8 @@ use egui::{
     TextureHandle, TextureOptions, Ui, ViewportCommand,
 };
 
+use std::time::{Duration, Instant};
+
 use crate::Progress;
 
 /// The card's corners: the same 16 pt as an island in the suites.
@@ -11,6 +13,8 @@ pub const CARD_RADIUS: u8 = 16;
 const CARD_WIDTH: f32 = 420.0;
 const ICON: f32 = 96.0;
 const BAR_HEIGHT: f32 = 4.0;
+/// How long the banner stays at least, so a fast start reads as a banner and not as a flicker.
+pub const MIN_VISIBLE: Duration = Duration::from_millis(400);
 
 /// The colours of the banner. Apps build them from the palette they already use
 /// (`surface_window`, `surface_panel`, `text_primary`, `text_secondary`, `accent_default`,
@@ -79,6 +83,8 @@ pub struct Splash {
     icon: Option<TextureHandle>,
     icon_data: Option<(Vec<u8>, [usize; 2])>,
     fallback_status: String,
+    min_visible: Duration,
+    painted: Option<Instant>,
 }
 
 impl Splash {
@@ -90,6 +96,8 @@ impl Splash {
             icon: None,
             icon_data: None,
             fallback_status: String::new(),
+            min_visible: MIN_VISIBLE,
+            painted: None,
         }
     }
 
@@ -107,6 +115,24 @@ impl Splash {
     pub fn with_status(mut self, status: &str) -> Self {
         self.fallback_status = status.to_owned();
         self
+    }
+
+    /// How long the banner stays at least once it is on screen (default [`MIN_VISIBLE`]).
+    pub fn with_min_visible(mut self, min: Duration) -> Self {
+        self.min_visible = min;
+        self
+    }
+
+    /// When the banner was first drawn, for measuring how soon a launch shows something.
+    pub fn first_paint(&self) -> Option<Instant> {
+        self.painted
+    }
+
+    /// Whether the banner has been on screen for its minimum time. Hold the hand-over to the app
+    /// until this is true; a banner that is gone before it can be read looks like a glitch.
+    pub fn visible_long_enough(&self) -> bool {
+        self.painted
+            .is_some_and(|at| at.elapsed() >= self.min_visible)
     }
 
     /// Follows a change of light/dark or accent.
@@ -128,6 +154,7 @@ impl Splash {
 
     /// Paints the banner over `ui`'s whole area and keeps the animation running.
     pub fn ui(&mut self, ui: &mut Ui, progress: &Progress) {
+        self.painted.get_or_insert_with(Instant::now);
         let rect = ui.max_rect();
         let c = self.colors;
         let painter = ui.painter_at(rect);
@@ -248,6 +275,21 @@ mod tests {
         let mut with_icon = Splash::new("Forja", "1.0.0", Colors::light([192, 106, 79]))
             .with_icon_rgba(vec![255; 4 * 4 * 4], 4, 4);
         assert!(run(&mut with_icon, &p) > 0);
+    }
+
+    #[test]
+    fn stays_for_its_minimum_time_once_painted() {
+        let p = Progress::detached();
+        let mut s = Splash::new("A", "1", Colors::dark([1, 2, 3]))
+            .with_min_visible(Duration::from_secs(3600));
+        assert!(!s.visible_long_enough(), "not even drawn yet");
+        run(&mut s, &p);
+        assert!(s.first_paint().is_some());
+        assert!(!s.visible_long_enough());
+        let mut quick =
+            Splash::new("A", "1", Colors::dark([1, 2, 3])).with_min_visible(Duration::ZERO);
+        run(&mut quick, &p);
+        assert!(quick.visible_long_enough());
     }
 
     #[test]
