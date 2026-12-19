@@ -137,7 +137,8 @@ impl Config {
         };
 
         #[cfg(target_os = "macos")]
-        let events = macos::Registration::install(inbox.clone(), self.handle_quit, self.handle_reopen);
+        let events =
+            macos::Registration::install(inbox.clone(), self.handle_quit, self.handle_reopen);
 
         Launch::Run(Opener {
             inbox,

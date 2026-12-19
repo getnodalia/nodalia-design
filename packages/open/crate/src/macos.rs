@@ -124,9 +124,17 @@ pub(crate) struct Registration(Retained<Handler>);
 impl Registration {
     /// Register the handlers; `None` when not on the main thread (the files then only arrive on
     /// the command line, which macOS does not use for Finder launches).
-    pub(crate) fn install(inbox: Inbox, handle_quit: bool, handle_reopen: bool) -> Option<Registration> {
+    pub(crate) fn install(
+        inbox: Inbox,
+        handle_quit: bool,
+        handle_reopen: bool,
+    ) -> Option<Registration> {
         let mtm = MainThreadMarker::new()?;
-        let allocated = Handler::alloc(mtm).set_ivars(Ivars { inbox, handle_quit, handle_reopen });
+        let allocated = Handler::alloc(mtm).set_ivars(Ivars {
+            inbox,
+            handle_quit,
+            handle_reopen,
+        });
         // SAFETY: NSObject's `init` completes the initialisation of our allocated subclass.
         let handler: Retained<Handler> = unsafe { msg_send![super(allocated), init] };
         // SAFETY: `installHandlers:` takes the notification and returns void; the observer is
