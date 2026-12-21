@@ -209,13 +209,12 @@ fn side_rail(
     ui.add_space(16.0);
     separator(ui, look, measures::RAIL);
     ui.add_space(14.0);
-    if sections.is_empty() {
-        if home_row(ui, look, "home", rail.home, true)
+    if sections.is_empty()
+        && home_row(ui, look, "home", rail.home, true)
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .clicked()
-        {
-            *picked = Some(Pick::Home);
-        }
+    {
+        *picked = Some(Pick::Home);
     }
     for (i, section) in sections.iter().enumerate() {
         if i > 0 {
