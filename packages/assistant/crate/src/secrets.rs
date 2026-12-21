@@ -151,33 +151,65 @@ impl Keys {
     }
 }
 
-fn entry(provider: Provider) -> Result<keyring::Entry, String> {
-    keyring::Entry::new(SERVICE, provider.id()).map_err(describe)
-}
+/// macOS asks for the login password whenever the app that made a Keychain item is a different
+/// build, and every update of an ad hoc signed app is one. `nodalia-secrets` saves the key so
+/// that a new build reads it silently and migrates what older builds saved.
+#[cfg(target_os = "macos")]
+mod store {
+    use super::{describe_text, Provider, SERVICE};
 
-fn read(provider: Provider) -> Result<Option<String>, String> {
-    match entry(provider)?.get_password() {
-        Ok(k) => Ok(Some(k)),
-        Err(keyring::Error::NoEntry) => Ok(None),
-        Err(e) => Err(describe(e)),
+    pub fn read(provider: Provider) -> Result<Option<String>, String> {
+        nodalia_secrets::get(SERVICE, provider.id()).map_err(|e| describe_text(&e.to_string()))
+    }
+
+    pub fn write(provider: Provider, key: &str) -> Result<(), String> {
+        nodalia_secrets::set(SERVICE, provider.id(), key).map_err(|e| describe_text(&e.to_string()))
+    }
+
+    pub fn delete(provider: Provider) -> Result<(), String> {
+        nodalia_secrets::delete(SERVICE, provider.id()).map_err(|e| describe_text(&e.to_string()))
     }
 }
 
-fn write(provider: Provider, key: &str) -> Result<(), String> {
-    entry(provider)?.set_password(key).map_err(describe)
-}
+#[cfg(not(target_os = "macos"))]
+mod store {
+    use super::{describe, Provider, SERVICE};
 
-fn delete(provider: Provider) -> Result<(), String> {
-    match entry(provider)?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(describe(e)),
+    fn entry(provider: Provider) -> Result<keyring::Entry, String> {
+        keyring::Entry::new(SERVICE, provider.id()).map_err(describe)
+    }
+
+    pub fn read(provider: Provider) -> Result<Option<String>, String> {
+        match entry(provider)?.get_password() {
+            Ok(k) => Ok(Some(k)),
+            Err(keyring::Error::NoEntry) => Ok(None),
+            Err(e) => Err(describe(e)),
+        }
+    }
+
+    pub fn write(provider: Provider, key: &str) -> Result<(), String> {
+        entry(provider)?.set_password(key).map_err(describe)
+    }
+
+    pub fn delete(provider: Provider) -> Result<(), String> {
+        match entry(provider)?.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+            Err(e) => Err(describe(e)),
+        }
     }
 }
+
+use store::{delete, read, write};
 
 /// The keychain's error without anything that could contain a key: its own variants carry
 /// platform messages only.
+#[cfg(not(target_os = "macos"))]
 fn describe(e: keyring::Error) -> String {
-    crate::wire::truncate(&e.to_string(), 200)
+    describe_text(&e.to_string())
+}
+
+fn describe_text(text: &str) -> String {
+    crate::wire::truncate(text, 200)
 }
 
 #[cfg(test)]

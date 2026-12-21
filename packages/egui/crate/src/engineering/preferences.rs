@@ -23,9 +23,9 @@
 
 use std::cell::{Cell, RefCell};
 
-use egui::{vec2, Color32, CornerRadius, RichText, Sense, Ui};
+use egui::{vec2, Color32, CornerRadius, Rect, RichText, Sense, Ui, UiBuilder};
 
-use super::{body, caption, layout, panel_title, Look};
+use super::{body, caption, field, layout, panel_title, Look};
 use crate::for_egui::color;
 
 /// One page of the sidebar. `group` is the caption it sits under; pages with the same group are
@@ -73,6 +73,13 @@ pub const SIDEBAR_WIDTH: f32 = 220.0;
 pub const NAV_ROW: f32 = 30.0;
 /// Height of a setting row.
 pub const ROW: f32 = 44.0;
+
+/// The least width the label and its hint keep, however wide the control is.
+const MIN_TEXT: f32 = 160.0;
+/// Between the text and the control.
+const GAP: f32 = 16.0;
+/// Between the label and its hint.
+const HINT_GAP: f32 = 2.0;
 
 /// Whether a setting with this label and hint answers the (already lower-cased) query.
 pub fn matches(query: &str, label: &str, hint: &str) -> bool {
@@ -140,36 +147,62 @@ impl Cx<'_> {
             ui.add_space(4.0);
         }
         self.drawn.set(self.drawn.get() + 1);
-        let width = ui.available_width();
-        let out = ui
-            .allocate_ui_with_layout(
-                vec2(width, ROW),
-                egui::Layout::left_to_right(egui::Align::Center),
-                |ui| {
-                    ui.vertical(|ui| {
-                        ui.add_space(if hint.is_empty() { 0.0 } else { 4.0 });
-                        ui.label(
-                            RichText::new(label)
-                                .font(body())
-                                .color(color(p.text_primary)),
-                        );
-                        if !hint.is_empty() {
-                            ui.label(
-                                RichText::new(hint)
-                                    .font(caption())
-                                    .color(color(p.text_secondary)),
-                            );
-                        }
-                    });
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), control)
-                        .inner
-                },
+        // The control goes first, from the right edge, so the text knows how much room is left and
+        // wraps in it instead of running under the control.
+        let row = Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), ROW));
+        let room = row.with_min_x((row.left() + MIN_TEXT).min(row.right()));
+        let mut right = ui.new_child(
+            UiBuilder::new()
+                .id_salt((label, "control"))
+                .max_rect(room)
+                .layout(egui::Layout::right_to_left(egui::Align::Center)),
+        );
+        let out = control(&mut right);
+        let used = right.min_rect();
+        let text_width = (used.left() - GAP - row.left()).max(1.0);
+        let galley = |text: &str, font, ink| {
+            ui.painter()
+                .layout(text.to_owned(), font, color(ink), text_width)
+        };
+        let mut lines = galley(label, body(), p.text_primary).size().y;
+        if !hint.is_empty() {
+            lines += HINT_GAP + galley(hint, caption(), p.text_secondary).size().y;
+        }
+        let height = ROW.max(lines + 12.0).max(used.bottom() - row.top());
+        let row = Rect::from_min_size(row.min, vec2(row.width(), height));
+        let text = Rect::from_min_size(
+            egui::pos2(row.left(), row.center().y - lines / 2.0),
+            vec2(text_width, lines),
+        );
+        let mut left = ui.new_child(
+            UiBuilder::new()
+                .id_salt((label, "text"))
+                .max_rect(text)
+                .layout(egui::Layout::top_down(egui::Align::Min)),
+        );
+        left.spacing_mut().item_spacing.y = HINT_GAP;
+        left.add(
+            egui::Label::new(
+                RichText::new(label)
+                    .font(body())
+                    .color(color(p.text_primary)),
             )
-            .inner;
-        let y = ui.cursor().top();
+            .wrap(),
+        );
+        if !hint.is_empty() {
+            left.add(
+                egui::Label::new(
+                    RichText::new(hint)
+                        .font(caption())
+                        .color(color(p.text_secondary)),
+                )
+                .wrap(),
+            );
+        }
+        ui.advance_cursor_after_rect(row);
         ui.painter().hline(
-            ui.min_rect().x_range(),
-            y,
+            row.x_range(),
+            row.bottom(),
             egui::Stroke::new(1.0, color(p.border_subtle)),
         );
         Some(out)
@@ -227,7 +260,8 @@ pub fn show(
                 let search = ui.add(
                     egui::TextEdit::singleline(&mut state.query)
                         .hint_text(labels.search)
-                        .desired_width(SIDEBAR_WIDTH - 8.0),
+                        .frame(field(look))
+                        .desired_width(SIDEBAR_WIDTH),
                 );
                 // A screen reader names the field by its purpose, not only by the hint.
                 search.widget_info(|| {
@@ -401,6 +435,36 @@ mod tests {
         let small = size("small");
         assert_eq!(size("wide"), small);
         assert_eq!(size("tall"), small);
+    }
+
+    /// A wide control beside a long hint: the hint wraps in the room that is left, the row grows
+    /// to hold it and the next row starts below.
+    #[test]
+    fn a_long_hint_never_runs_under_its_control() {
+        let ctx = egui::Context::default();
+        let look = Look::new(crate::Mode::Light.palette_with(crate::Accent::Circuito));
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            ui.set_max_width(420.0);
+            let cx = Cx {
+                look: &look,
+                query: String::new(),
+                pending: RefCell::new(None),
+                drawn: Cell::new(0),
+            };
+            let top = ui.cursor().top();
+            let hint = "Scales the text and the controls of the whole window, menus included";
+            cx.row(ui, "Interface size", hint, |ui| {
+                ui.allocate_exact_size(vec2(250.0, 24.0), Sense::hover())
+            });
+            assert!(ui.cursor().top() - top > ROW, "the row did not grow");
+            let short = ui.cursor().top();
+            cx.row(ui, "Theme", "Dark or light", |ui| {
+                let (rect, _) = ui.allocate_exact_size(vec2(60.0, 24.0), Sense::hover());
+                assert!((rect.center().y - (short + ROW / 2.0)).abs() < 1.0);
+            });
+            assert!(ui.cursor().top() - short >= ROW);
+        });
+        out.textures_delta.clear();
     }
 
     #[test]

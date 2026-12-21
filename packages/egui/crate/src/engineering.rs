@@ -25,6 +25,8 @@ pub mod chart;
 pub mod density;
 pub mod menu;
 pub mod preferences;
+pub mod ribbon_fit;
+pub mod sections;
 pub mod semantic;
 pub mod split;
 pub mod workspace;
@@ -40,7 +42,10 @@ pub use split::{
     ribbon_group_more, ribbon_small_split_tool, ribbon_split_tool, GroupOut, SplitOut, SplitTool,
 };
 
-use crate::{for_egui::color, icons, Palette};
+use crate::{
+    for_egui::{self, color},
+    icons, Accent, Mode, Palette, Rgba,
+};
 
 // --- Type -------------------------------------------------------------------------------------
 
@@ -207,6 +212,90 @@ pub mod layout {
     pub const ROW_RADIUS: f32 = 7.0;
 }
 
+/// The palette of every engineering app: Forja, Torno, Vortia, Ábaco and Circuito take theirs
+/// here, so the frame, the islands and the controls are the same colours in all five and only the
+/// accent tells them apart. Light and the high-contrast modes are NDL's. Dark is NDL's with its
+/// surfaces, controls and borders lifted: a near-black frame reads as too dark over a long
+/// drawing session. The steps between surfaces stay NDL's and text keeps 4.5:1 on each (tested).
+pub fn palette(mode: Mode, accent: Accent) -> Palette {
+    let p = mode.palette_with(accent);
+    if mode == Mode::Dark {
+        lifted_dark(p)
+    } else {
+        p
+    }
+}
+
+/// The dark half of [`palette`], for an app that adjusts the accent ramp first.
+pub const fn lifted_dark(mut p: Palette) -> Palette {
+    const fn rgb(r: u8, g: u8, b: u8) -> Rgba {
+        Rgba::new(r, g, b, 255)
+    }
+    /// A tenth of the way from `a` to `b`: the selected fill stays a step off the lifted panel.
+    const fn tenth(a: u8, b: u8) -> u8 {
+        ((a as u16 * 9 + b as u16) / 10) as u8
+    }
+    p.surface_window = rgb(25, 27, 33);
+    p.surface_panel = rgb(36, 39, 48);
+    p.surface_raised = rgb(45, 49, 60);
+    p.surface_sunken = rgb(30, 32, 40);
+    p.surface_overlay = rgb(45, 49, 60);
+    p.text_tertiary = rgb(152, 158, 177);
+    p.border_subtle = rgb(52, 57, 70);
+    p.border_default = rgb(82, 89, 108);
+    p.control_bg = rgb(45, 49, 60);
+    p.control_bg_hover = rgb(54, 59, 72);
+    p.control_bg_pressed = rgb(65, 71, 87);
+    p.control_bg_disabled = rgb(36, 39, 48);
+    p.control_field_bg = rgb(30, 32, 40);
+    p.selection_bg_inactive = rgb(45, 49, 60);
+    let (s, a) = (p.accent_subtle, p.accent_default);
+    p.accent_subtle = rgb(tenth(s.r, a.r), tenth(s.g, a.g), tenth(s.b, a.b));
+    p.selection_bg = p.accent_subtle;
+    p
+}
+
+/// What a scroll bar takes from its panel in the engineering apps.
+const SCROLL_GUTTER: f32 = 10.0;
+
+/// Dresses egui for an engineering app: [`palette`], flat controls and the suite's text sizes.
+/// The app loads the fonts once ([`install_fonts`] or [`add_fonts`]) and calls this whenever the
+/// person changes the appearance. With `follow_system` both themes are installed and the desktop
+/// picks; `appearance.mode` then only decides the contrast.
+pub fn apply(ctx: &egui::Context, appearance: &for_egui::Appearance, follow_system: bool) {
+    let install = |mode: Mode| {
+        let a = for_egui::Appearance {
+            mode,
+            ..*appearance
+        };
+        let theme = if mode.is_dark() {
+            egui::Theme::Dark
+        } else {
+            egui::Theme::Light
+        };
+        let mut style = for_egui::style_of(&a, &palette(mode, a.accent));
+        flat_controls(&mut style.visuals);
+        // Panels here are columns of fields as wide as the panel: the bar gets a gutter of its own
+        // (only while there is something to scroll) instead of covering their right edge.
+        style.spacing.scroll.floating_allocated_width = SCROLL_GUTTER;
+        ctx.set_style_of(theme, style);
+        theme
+    };
+    if follow_system {
+        let (light, dark) = if appearance.mode.is_high_contrast() {
+            (Mode::LightHc, Mode::DarkHc)
+        } else {
+            (Mode::Light, Mode::Dark)
+        };
+        install(light);
+        install(dark);
+        ctx.set_theme(egui::ThemePreference::System);
+    } else {
+        ctx.set_theme(install(appearance.mode));
+    }
+    apply_text_styles(ctx);
+}
+
 /// The colours the shared parts draw with.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Look {
@@ -235,6 +324,23 @@ pub fn flat_controls(v: &mut egui::Visuals) {
         w.bg_fill = w.bg_fill.lerp_to_gamma(ink, lift);
         w.bg_stroke = egui::Stroke::NONE;
     }
+}
+
+/// The frame of a text field: rounded like a row, with no outline, and a fill that reads on both
+/// surfaces a field sits on, the panel and the raised card or dialog. Pass it to
+/// `TextEdit::frame`.
+pub fn field(look: &Look) -> Frame {
+    let p = &look.palette;
+    // The lifted dark gives `control_bg` the raised surface's own colour: go one step up there.
+    let fill = if p.control_bg == p.surface_raised {
+        p.control_bg_hover
+    } else {
+        p.control_bg
+    };
+    Frame::NONE
+        .fill(color(fill))
+        .corner_radius(CornerRadius::same(layout::ROW_RADIUS as u8))
+        .inner_margin(Margin::symmetric(8, 6))
 }
 
 /// The frame of an island: the panel surface, rounded, padded, no stroke and no shadow.
@@ -678,6 +784,9 @@ pub struct TitleOutput {
     /// The empty part of the bar (what `background` returned): drag the window with it,
     /// double-click to maximize.
     pub drag: Response,
+    /// Each control's rectangle, in the order drawn, so an app can publish them as targets for
+    /// scripts and tests. A document tab's close button is [`TitleAction::CloseDocument`].
+    pub targets: Vec<(TitleAction, Rect)>,
 }
 
 fn icon_button(ui: &mut Ui, look: &Look, icon: &str, label: &str, size: f32) -> Response {
@@ -728,7 +837,7 @@ fn document_tab(
     doc: &Document,
     active: bool,
     close: &str,
-) -> (Response, bool) {
+) -> (Response, bool, Rect) {
     let p = &look.palette;
     let ink = if active {
         p.text_primary
@@ -764,7 +873,7 @@ fn document_tab(
         let r = Rect::from_center_size(x.center(), vec2(12.0, 12.0));
         icons::paint(painter, r, glyph, icons::Style::bold(color(ink)));
     }
-    (resp, close_resp.clicked())
+    (resp, close_resp.clicked(), x)
 }
 
 /// The window's title bar ([`layout::TITLE_BAR`] high): app name, Home, File, quick access
@@ -795,6 +904,7 @@ pub fn title_bar_with(
     let rect = Rect::from_min_size(full.min, vec2(full.width(), layout::TITLE_BAR));
     let drag = background(ui, rect);
     let mut action = None;
+    let mut targets: Vec<(TitleAction, Rect)> = Vec::new();
     let controls = Rect::from_min_max(
         pos2(rect.right() - bar.controls_width, rect.top()),
         rect.right_bottom(),
@@ -825,10 +935,14 @@ pub fn title_bar_with(
     }
     ui.add_space(10.0);
     let l = &bar.labels;
-    if icon_button(ui, look, "home", l.home, 30.0).clicked() {
+    let home = icon_button(ui, look, "home", l.home, 30.0);
+    targets.push((TitleAction::Home, home.rect));
+    if home.clicked() {
         action = Some(TitleAction::Home);
     }
-    if text_button(ui, look, l.file).clicked() {
+    let file = text_button(ui, look, l.file);
+    targets.push((TitleAction::File, file.rect));
+    if file.clicked() {
         action = Some(TitleAction::File);
     }
     for &a in bar.quick_access {
@@ -838,25 +952,33 @@ pub fn title_bar_with(
             TitleAction::Redo => ("redo", l.redo),
             _ => continue,
         };
-        if icon_button(ui, look, icon, name, 30.0).clicked() {
+        let button = icon_button(ui, look, icon, name, 30.0);
+        targets.push((a, button.rect));
+        if button.clicked() {
             action = Some(a);
         }
     }
     ui.add_space(8.0);
     for (i, doc) in bar.documents.iter().enumerate() {
-        let (tab, closed) = document_tab(ui, look, doc, bar.active == Some(i), l.close_document);
+        let (tab, closed, x) = document_tab(ui, look, doc, bar.active == Some(i), l.close_document);
+        targets.push((TitleAction::Document(i), tab.rect));
+        targets.push((TitleAction::CloseDocument(i), x));
         if closed {
             action = Some(TitleAction::CloseDocument(i));
         } else if tab.clicked() {
             action = Some(TitleAction::Document(i));
         }
     }
-    if icon_button(ui, look, "plus", l.new_document, 28.0).clicked() {
+    let plus = icon_button(ui, look, "plus", l.new_document, 28.0);
+    targets.push((TitleAction::NewDocument, plus.rect));
+    if plus.clicked() {
         action = Some(TitleAction::NewDocument);
     }
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
         ui.add_space(bar.controls_width);
-        if icon_button(ui, look, "menu", l.menu, 30.0).clicked() {
+        let menu = icon_button(ui, look, "menu", l.menu, 30.0);
+        targets.push((TitleAction::Menu, menu.rect));
+        if menu.clicked() {
             action = Some(TitleAction::Menu);
         }
         ui.add_space(4.0);
@@ -885,6 +1007,7 @@ pub fn title_bar_with(
             body(),
             color(p.text_tertiary),
         );
+        targets.push((TitleAction::Search, r));
         if search.clicked() {
             action = Some(TitleAction::Search);
         }
@@ -893,6 +1016,7 @@ pub fn title_bar_with(
         action,
         controls,
         drag,
+        targets,
     }
 }
 
@@ -1313,6 +1437,18 @@ mod shell_tests {
         });
         out.textures_delta.clear();
         assert_eq!(clicked, None);
+    }
+
+    #[test]
+    fn a_field_stands_out_from_the_panel_and_from_a_raised_card() {
+        for mode in [Mode::Dark, Mode::Light] {
+            for accent in [crate::Accent::Forja, crate::Accent::Vortia] {
+                let look = Look::new(palette(mode, accent));
+                let fill = field(&look).fill;
+                assert_ne!(fill, color(look.palette.surface_panel), "{mode:?}");
+                assert_ne!(fill, color(look.palette.surface_raised), "{mode:?}");
+            }
+        }
     }
 
     #[test]

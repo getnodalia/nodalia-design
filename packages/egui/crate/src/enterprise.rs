@@ -1069,15 +1069,10 @@ pub fn picker(
     let fill = if open || resp.hovered() {
         color(p.control_bg_hover)
     } else {
-        color(p.control_field_bg)
+        color(crate::for_egui::field_fill(p))
     };
-    ui.painter().rect(
-        rect,
-        CornerRadius::same(layout::FIELD_RADIUS),
-        fill,
-        Stroke::new(1.0, color(p.border_default)),
-        StrokeKind::Inside,
-    );
+    ui.painter()
+        .rect_filled(rect, CornerRadius::same(layout::FIELD_RADIUS), fill);
     if let Some(chevron) = icons::get("chevron-down") {
         icons::paint(
             ui.painter(),

@@ -322,8 +322,7 @@ export const ICONS = {
     '<circle cx="15" cy="18" r="1.4" fill="currentColor" stroke="none"/>',
   ] },
   "home": { group: "general", body: [
-    '<path d="M3.5 11.5l8.5-7.5 8.5 7.5"/>',
-    '<path d="M6 9.5V19a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1V9.5"/>',
+    '<path d="M4.5 10.5 12 4l7.5 6.5V19a1 1 0 0 1-1 1H15v-5.5H9V20H5.5a1 1 0 0 1-1-1z"/>',
   ] },
   "info": { group: "general", body: [
     '<circle cx="12" cy="12" r="8.5"/>',
@@ -997,13 +996,13 @@ export const ICONS = {
     '<circle cx="16.75" cy="15.25" r="2.75"/>',
     '<path d="M19.5 12.5V18"/>',
   ] },
-  "grow-font": { group: "text", body: [
-    '<path d="M3.5 19 8 6.5l4.5 12.5M5.1 14.75h5.8"/>',
-    '<path d="M17.5 13V5.5M14.75 8.25l2.75-2.75 2.75 2.75"/>',
+  "grow-font": { group: "text", fill: [1], body: [
+    '<path d="M3 19.5 8.5 5l5.5 14.5M4.9 14.5h7.2"/>',
+    '<path d="M15.5 9.5 18.25 5.5 21 9.5z"/>',
   ] },
-  "shrink-font": { group: "text", body: [
-    '<path d="M3.5 19 8 6.5l4.5 12.5M5.1 14.75h5.8"/>',
-    '<path d="M17.5 5.5V13M14.75 10.25l2.75 2.75 2.75-2.75"/>',
+  "shrink-font": { group: "text", fill: [1], body: [
+    '<path d="M4 19.5 8.5 9l4.5 10.5M5.5 16h6"/>',
+    '<path d="M15.5 5.5h5.5L18.25 9.5z"/>',
   ] },
   "subscript": { group: "text", body: [
     '<path d="M4 6l7.5 9M11.5 6 4 15"/>',
@@ -1102,18 +1101,17 @@ export const ICONS = {
   ] },
   "header": { group: "text", body: [
     '<rect x="4.5" y="3.5" width="15" height="17" rx="1"/>',
-    '<path d="M4.5 9h15" stroke-dasharray="1.5 2.5"/>',
-    '<path d="M7.5 6.25h6"/>',
+    '<path d="M4.5 9.5h15"/>',
+    '<path d="M8 15.5h8"/>',
   ] },
   "footer": { group: "text", body: [
     '<rect x="4.5" y="3.5" width="15" height="17" rx="1"/>',
-    '<path d="M4.5 15h15" stroke-dasharray="1.5 2.5"/>',
-    '<path d="M7.5 17.75h6"/>',
+    '<path d="M4.5 14.5h15"/>',
+    '<path d="M8 8.5h8"/>',
   ] },
   "page-number": { group: "text", body: [
-    '<path d="M13.5 3.5h-7a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-11z"/>',
-    '<path d="M13.5 3.5v5h5"/>',
-    '<path d="M10.5 12l-1 6M14 12l-1 6M8.5 14h6.5M8 16.5h6.5"/>',
+    '<rect x="4.5" y="3.5" width="15" height="17" rx="1"/>',
+    '<path d="M10 10.5l2.5-2v8M10 16.5h5"/>',
   ] },
   "quick-parts": { group: "text", body: [
     '<rect x="4" y="4" width="7" height="7" rx="1"/>',
@@ -1559,6 +1557,27 @@ export const ICONS = {
     '<rect x="11" y="7" width="7" height="6" rx="0.75"/>',
     '<path d="M11 16.5h7"/>',
   ] },
+  "view-outline": { group: "slides", body: [
+    '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/>',
+    '<path d="M7 9h.5M7 16h.5M9.5 12.5h.5"/>',
+    '<path d="M10.5 9h6.5M13 12.5h4M10.5 16h6.5"/>',
+  ] },
+  "view-sorter": { group: "slides", fill: [0,1,2,3], body: [
+    '<rect x="3.5" y="5" width="7" height="5.5" rx="1"/>',
+    '<rect x="13.5" y="5" width="7" height="5.5" rx="1"/>',
+    '<rect x="3.5" y="13.5" width="7" height="5.5" rx="1"/>',
+    '<rect x="13.5" y="13.5" width="7" height="5.5" rx="1"/>',
+  ] },
+  "view-reading": { group: "slides", body: [
+    '<path d="M12 6.5C10 5 7.5 4.5 4 4.5V18c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4.5c-3.5 0-6 .5-8 2z"/>',
+    '<path d="M12 6.5V20"/>',
+    '<path d="M6.5 8.5c1.2 0 2.2.2 3 .5M6.5 12c1.2 0 2.2.2 3 .5"/>',
+  ] },
+  "notes-pane": { group: "slides", body: [
+    '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/>',
+    '<path d="M3.5 14h17"/>',
+    '<path d="M7 16.75h7"/>',
+  ] },
   "view-notes-page": { group: "slides", fill: [1], body: [
     '<rect x="5" y="3" width="14" height="18" rx="1.5"/>',
     '<rect x="7.5" y="5.5" width="9" height="6" rx="0.75"/>',
@@ -1631,6 +1650,92 @@ export const ICONS = {
     '<path d="M4 4v16h16.5"/>',
     '<path d="M8 16.5v-4M12 16.5V9M16 16.5v-3"/>',
     '<path d="M17.5 3.5v6M14.5 6.5h6"/>',
+  ] },
+  // Raster editing tools (Lienzo): original NDL drawings, so the Creator suite needs no outside icons.
+  "hand": { group: "photo", body: [
+    '<path d="M8 12.5V6.25a1.25 1.25 0 0 1 2.5 0V11"/>',
+    '<path d="M10.5 11V4.75a1.25 1.25 0 0 1 2.5 0V11"/>',
+    '<path d="M13 11V5.75a1.25 1.25 0 0 1 2.5 0V11.5"/>',
+    '<path d="M15.5 11.5V8.25a1.25 1.25 0 0 1 2.5 0V15a6 6 0 0 1-6 6h-.6a5 5 0 0 1-3.9-1.9L4.4 15.2a1.3 1.3 0 0 1 2-1.7L8 15.2V12.5"/>',
+  ] },
+  "heal": { group: "photo", body: [
+    '<path d="M3.4 15.4 15.4 3.4a3.68 3.68 0 0 1 5.2 5.2L8.6 20.6a3.68 3.68 0 0 1-5.2-5.2z"/>',
+    '<path d="M7.9 10.9l5.2 5.2M10.9 7.9l5.2 5.2"/>',
+    '<circle cx="12" cy="12" r="0.9" fill="currentColor" stroke="none"/>',
+  ] },
+  "history-brush": { group: "photo", fill: [3], body: [
+    '<path d="M4.25 13.5A8 8 0 1 0 6.3 6.4"/>',
+    '<path d="M3.5 4.5v4h4"/>',
+    '<path d="M16 8l-3.75 3.75"/>',
+    '<path d="M12.25 11.75c-1.3 0-2.1.85-2.1 2.1 0 .65-.45 1.1-.95 1.4.65.45 1.4.65 2.15.65 1.4 0 2.3-.95 2.3-2.3z"/>',
+  ] },
+  "lasso-magnetic": { group: "photo", body: [
+    '<path d="M8.5 14.9A8 5.5 0 1 1 10.2 15.35"/>',
+    '<circle cx="8.5" cy="15.25" r="1.75"/>',
+    '<path d="M8.5 17c0 1.5-.5 2.5-1.5 3.5"/>',
+    '<rect x="10.6" y="3.1" width="2.8" height="2.8" fill="currentColor" stroke="none"/>',
+    '<rect x="18.6" y="8.6" width="2.8" height="2.8" fill="currentColor" stroke="none"/>',
+    '<rect x="2.6" y="8.6" width="2.8" height="2.8" fill="currentColor" stroke="none"/>',
+  ] },
+  "quick-selection": { group: "photo", fill: [2], body: [
+    '<rect x="3.5" y="4" width="10" height="16" rx="5" stroke-dasharray="2 3"/>',
+    '<path d="M20.5 6.5l-5 5"/>',
+    '<path d="M15.5 11.5c-1.4 0-2.3.9-2.3 2.3 0 .7-.5 1.2-1 1.5.7.5 1.5.7 2.3.7 1.5 0 2.5-1 2.5-2.5z"/>',
+  ] },
+  "eraser-background": { group: "photo", body: [
+    '<path d="M10.5 20 6 15.5a1.4 1.4 0 0 1 0-2l6.5-6.5a1.4 1.4 0 0 1 2 0L19 11.5a1.4 1.4 0 0 1 0 2L12.5 20z"/>',
+    '<path d="M10.5 20h9.5"/>',
+    '<path d="M10 9.5l5.5 5.5"/>',
+    '<rect x="3" y="3" width="6" height="6" rx="1" stroke-dasharray="1.5 2"/>',
+  ] },
+  "eraser-magic": { group: "photo", body: [
+    '<path d="M10.5 20 6 15.5a1.4 1.4 0 0 1 0-2l6.5-6.5a1.4 1.4 0 0 1 2 0L19 11.5a1.4 1.4 0 0 1 0 2L12.5 20z"/>',
+    '<path d="M10.5 20h9.5"/>',
+    '<path d="M10 9.5l5.5 5.5"/>',
+    '<path d="M6 3v6M3 6h6"/>',
+  ] },
+  "dodge": { group: "photo", fill: [0], body: [
+    '<circle cx="10" cy="10" r="5.75"/>',
+    '<path d="M14.2 14.2l6.3 6.3"/>',
+  ] },
+  "burn": { group: "photo", body: [
+    '<path d="M12.5 3c.3 3.2 5 5.2 5 10.5a5.5 5.5 0 0 1-11 0c0-2 .9-3.4 2-4.5.3 1.4 1 2.3 1.9 2.5.3-3.3-.400-5.8 2.1-8.500z"/>',
+  ] },
+  "smudge": { group: "photo", body: [
+    '<path d="M10 13.500V5.500a2 2 0 0 1 4 0v8"/>',
+    '<path d="M10 8.500h4"/>',
+    '<path d="M4.5 17c2.5-1.5 5 1.5 7.5 0c2.5-1.5 5-1.5 7.5 0"/>',
+    '<path d="M7 20.500c1.7-1 3.3 1 5 0c1.7-1 3.3-1 5 0"/>',
+  ] },
+  "marquee-row": { group: "photo", body: [
+    '<path d="M3.5 8.500v7M20.5 8.500v7"/>',
+    '<path d="M6.5 12h11" stroke-dasharray="2 3"/>',
+  ] },
+  "marquee-column": { group: "photo", body: [
+    '<path d="M8.5 3.500h7M8.5 20.500h7"/>',
+    '<path d="M12 6.500v11" stroke-dasharray="2 3"/>',
+  ] },
+  "marquee-ellipse": { group: "photo", body: [
+    '<path d="M3.5 12a8.5 6 0 1 0 17 0a8.5 6 0 1 0-17 0z" stroke-dasharray="2 3"/>',
+  ] },
+  "type-mask": { group: "photo", body: [
+    '<path d="M5.5 7.500V5h13v2.5" stroke-dasharray="2 2.5"/>',
+    '<path d="M12 5v14.5" stroke-dasharray="2 2.5"/>',
+    '<path d="M9.5 19.500h5"/>',
+  ] },
+  "color-sampler": { group: "photo", body: [
+    '<circle cx="12" cy="12" r="4.5"/>',
+    '<path d="M12 3v4.500M12 16.500V21M3 12h4.500M16.5 12H21"/>',
+    '<circle cx="12" cy="12" r="0.9" fill="currentColor" stroke="none"/>',
+  ] },
+  "perspective-crop": { group: "photo", body: [
+    '<path d="M8 6.500h8l3.5 11h-15z"/>',
+    '<path d="M12 6.500v11M6.2 12h11.6"/>',
+    '<path d="M8 3.500v3H5M16 3.500v3h3"/>',
+  ] },
+  "frame": { group: "photo", body: [
+    '<rect x="4" y="5" width="16" height="14" rx="1.5"/>',
+    '<path d="M4.5 5.500l15 13M19.5 5.500l-15 13"/>',
   ] },
   "compress-pictures": { group: "photo", body: [
     '<rect x="8.5" y="8.5" width="7" height="7" rx="1"/>',
@@ -2129,6 +2234,69 @@ export const ICONS = {
   "grid": { group: "cad", accent: [1], body: [
     '<path d="M5 3.5V20.5M12 3.5V20.5M19 3.5V20.5M3.5 5H20.5M3.5 12H20.5M3.5 19H20.5" stroke-opacity="0.45"/>',
     '<circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>',
+  ] },
+  "capacitor": { group: "cad", body: [
+    '<path d="M2.5 12h7.5"/>',
+    '<path d="M10 5.5v13"/>',
+    '<path d="M14 5.5v13"/>',
+    '<path d="M14 12h7.5"/>',
+  ] },
+  "ground": { group: "cad", body: [
+    '<path d="M12 3.5v8"/>',
+    '<path d="M5 11.5h14"/>',
+    '<path d="M8 15.5h8"/>',
+    '<path d="M10.8 19.5h2.4"/>',
+  ] },
+  "resistor": { group: "cad", body: [
+    '<path d="M2.5 12h4l1.7-4.5 3.4 9 3.4-9 1.7 4.5h4.8"/>',
+  ] },
+  "wire-trace": { group: "cad", accent: [1, 2], body: [
+    '<path d="M4.5 18.5h6v-13h9"/>',
+    '<circle cx="4.5" cy="18.5" r="2.2" fill="currentColor" stroke="none"/>',
+    '<circle cx="19.5" cy="5.5" r="2.2" fill="currentColor" stroke="none"/>',
+  ] },
+  "net-label": { group: "cad", body: [
+    '<path d="M2.5 12h3"/>',
+    '<path d="M5.5 7.5h11l4.5 4.5-4.5 4.5h-11z"/>',
+  ] },
+  "no-connect": { group: "cad", accent: [1], body: [
+    '<path d="M2.5 12h8"/>',
+    '<path d="M12.5 8.5l7 7M19.5 8.5l-7 7"/>',
+  ] },
+  "footprint": { group: "cad", body: [
+    '<rect x="7" y="5.5" width="10" height="13" rx="1"/>',
+    '<path d="M2.5 8.5h4.5M2.5 12h4.5M2.5 15.5h4.5M17 8.5h4.5M17 12h4.5M17 15.5h4.5"/>',
+  ] },
+  "route-trace": { group: "cad", body: [
+    '<circle cx="4.5" cy="17.5" r="2"/>',
+    '<path d="M6.5 17.5h4l4-9h3"/>',
+    '<circle cx="19.5" cy="8.5" r="2"/>',
+  ] },
+  "via": { group: "cad", accent: [1], body: [
+    '<circle cx="12" cy="12" r="8.5"/>',
+    '<circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/>',
+  ] },
+  "sine-wave": { group: "cad", body: [
+    '<path d="M2.5 12c3-8.5 6-8.5 9.5 0s6.5 8.5 9.5 0"/>',
+  ] },
+  "charge-curve": { group: "cad", body: [
+    '<path d="M3.5 3.5v17h17"/>',
+    '<path d="M6.5 17.5c1.5-7 5-9.5 12-9.5"/>',
+  ] },
+  "pcb-board": { group: "cad", accent: [2, 3], body: [
+    '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/>',
+    '<path d="M7.5 9h4.5v6h4.5"/>',
+    '<circle cx="7.5" cy="9" r="1.5" fill="currentColor" stroke="none"/>',
+    '<circle cx="16.5" cy="15" r="1.5" fill="currentColor" stroke="none"/>',
+  ] },
+  "schematic": { group: "cad", body: [
+    '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/>',
+    '<path d="M6 12h2.5l1.3-3 2.4 6 2.4-6 1.3 3H18"/>',
+  ] },
+  "spice-deck": { group: "cad", body: [
+    '<path d="M13.5 3h-6A1.5 1.5 0 0 0 6 4.5v15A1.5 1.5 0 0 0 7.5 21h9a1.5 1.5 0 0 0 1.5-1.5v-12z"/>',
+    '<path d="M13.5 3v4.5H18"/>',
+    '<path d="M8.5 15c1-4 2-4 3.5 0s2.5 4 3.5 0"/>',
   ] },
   "hatch": { group: "cad", accent: [1], body: [
     '<rect x="4" y="5" width="16" height="14" rx="1"/>',
@@ -3325,4 +3493,111 @@ export const ICONS = {
     '<path d="M4 12h12M12.5 8.5 16 12l-3.5 3.5"/>',
     '<path d="M19.5 5v14"/>',
   ] },
+
+  // --- maths: Ábaco's modules, workspaces and block diagram library ---
+  "math-document": { group: "maths", body: [
+    '<path d="M14 3.5H8A1.5 1.5 0 0 0 6.5 5v14A1.5 1.5 0 0 0 8 20.5h8a1.5 1.5 0 0 0 1.5-1.5V7z"/>',
+    '<path d="M14 3.5V7h3.5"/>',
+    '<path d="M9.5 11h5M9.5 14h5"/>',
+    '<path d="M9.5 17.25h2.5"/>',
+  ], accent: [2] },
+  "math-script": { group: "maths", body: [
+    '<path d="M14 3.5H6.5A1.5 1.5 0 0 0 5 5v14a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V8.5z"/>',
+    '<path d="M14 3.5v5h5"/>',
+    '<path d="M8.75 12.25l2.5 2-2.5 2"/>',
+    '<path d="M13 16.25h2.5"/>',
+  ], accent: [2, 3] },
+  "math-blocks": { group: "maths", body: [
+    '<rect x="3.5" y="4.5" width="7.5" height="6" rx="1.5"/>',
+    '<rect x="13" y="13.5" width="7.5" height="6" rx="1.5"/>',
+    '<path d="M11 7.5h2.25a1.5 1.5 0 0 1 1.5 1.5v4.5"/>',
+    '<path d="M13.5 11.75l1.25 1.75 1.25-1.75"/>',
+  ], fill: [0], accent: [2, 3] },
+  "math-notebook": { group: "maths", body: [
+    '<path d="M8.5 3.5h9A1.5 1.5 0 0 1 19 5v14a1.5 1.5 0 0 1-1.5 1.5h-9"/>',
+    '<path d="M4.5 7.5h5M4.5 12h5M4.5 16.5h5"/>',
+    '<path d="M9.5 3.5v17"/>',
+    '<path d="M15.75 8c-.5-.4-1.1-.3-1.5.1-.5.5-.5 1.2-.5 2v4c0 .8 0 1.5-.5 1.9-.4.4-1 .5-1.5.1"/>',
+  ], accent: [3] },
+  "math-matrix": { group: "maths", body: [
+    '<rect x="4" y="4" width="16" height="16" rx="2"/>',
+    '<path d="M4 9.25h16M4 14.75h16M9.25 4v16M14.75 4v16"/>',
+  ] },
+  "math-plot": { group: "maths", body: [
+    '<path d="M4.5 4v15.5H20"/>',
+    '<path d="M7.5 15.5c1.75-7.5 3.75-8.5 5.5-4s3.5 1 5.5-4.5"/>',
+  ], accent: [1] },
+  "math-scope": { group: "maths", body: [
+    '<rect x="3.5" y="5" width="17" height="14" rx="2"/>',
+    '<path d="M6.5 12c1.15-4.5 2.35-4.5 3.5 0s2.35 4.5 3.5 0 2.35-4.5 3.5 0"/>',
+  ], accent: [1] },
+  "math-sum": { group: "maths", body: [
+    '<circle cx="12" cy="12" r="8.5"/>',
+    '<path d="M12 7.25v4.5M9.75 9.5h4.5"/>',
+    '<path d="M9.75 15h4.5"/>',
+  ], accent: [1, 2] },
+  "math-gain": { group: "maths", body: [
+    '<path d="M5.5 4.5v15L19 12z"/>',
+  ], fill: [0] },
+  "math-integrator": { group: "maths", body: [
+    '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/>',
+    '<path d="M13.25 8.5c-.4-.3-.9-.2-1.2.1-.4.4-.4.9-.4 1.5v3.8c0 .6 0 1.1-.4 1.5-.3.3-.8.4-1.2.1"/>',
+  ], accent: [1] },
+  "math-derivative": { group: "maths", body: [
+    '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/>',
+    '<path d="M8 10.25h3.5M9.75 8.5v5M12.5 14.5l-1 2.25M14 8.5l1 7.5"/>',
+  ], accent: [1] },
+  "math-transfer": { group: "maths", body: [
+    '<rect x="3.5" y="5" width="17" height="14" rx="2"/>',
+    '<path d="M8.5 12h7"/>',
+    '<path d="M9.75 9h4.5M9.25 15h5.5"/>',
+  ], accent: [1, 2] },
+  "math-step": { group: "maths", body: [
+    '<rect x="3.5" y="5" width="17" height="14" rx="2"/>',
+    '<path d="M6.5 15.5h5v-7h6"/>',
+  ], accent: [1] },
+  "math-sine": { group: "maths", body: [
+    '<rect x="3.5" y="5" width="17" height="14" rx="2"/>',
+    '<path d="M6.5 12c1.4-5 3-5 4.25 0s2.85 5 4.25 0"/>',
+  ], accent: [1] },
+  "math-constant": { group: "maths", body: [
+    '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/>',
+    '<path d="M15 10c-1-.9-3.2-.9-4.3.3-1.2 1.3-1.2 2.9 0 4.2 1.1 1.2 3.3 1.2 4.3.3"/>',
+  ], accent: [1] },
+  "math-delay": { group: "maths", body: [
+    '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/>',
+    '<path d="M8.25 9.5h4l-4 5h4"/>',
+    '<path d="M14.5 10h3"/>',
+  ], accent: [1, 2] },
+  "math-lookup": { group: "maths", body: [
+    '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>',
+    '<path d="M3.5 9.5h17M9.25 9.5v10"/>',
+    '<path d="M11.75 16.5l2-2.25 2 1 2-3"/>',
+  ], accent: [2] },
+  "math-subsystem": { group: "maths", body: [
+    '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>',
+    '<rect x="7.5" y="8.5" width="4" height="3" rx=".75"/>',
+    '<rect x="12.5" y="12.5" width="4" height="3" rx=".75"/>',
+    '<path d="M11.5 10h1.25a.75.75 0 0 1 .75.75v1.75"/>',
+  ], accent: [1, 2] },
+  "math-mux": { group: "maths", body: [
+    '<path d="M12.5 4.5h3v15h-3z"/>',
+    '<path d="M4 8h8.5M4 12h8.5M4 16h8.5"/>',
+    '<path d="M15.5 12H20"/>',
+  ], fill: [0], accent: [2] },
+  "math-solver": { group: "maths", body: [
+    '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/>',
+    '<path d="M19.5 4.5v3.75h-3.75"/>',
+    '<path d="M9 10.25h6M9 13.75h6"/>',
+  ], accent: [2] },
+  "math-workspace": { group: "maths", body: [
+    '<rect x="4" y="4.5" width="16" height="15" rx="2"/>',
+    '<path d="M4 9h16M9 9v10.5"/>',
+    '<path d="M6.25 12h.75M6.25 15h.75M11.5 12h5M11.5 15h3"/>',
+  ], accent: [2] },
+  "math-command": { group: "maths", body: [
+    '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/>',
+    '<path d="M7.5 9.5l3 2.5-3 2.5"/>',
+    '<path d="M12.5 15h4"/>',
+  ], accent: [1] },
 };

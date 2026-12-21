@@ -27,7 +27,7 @@ use crate::agent::Assistant;
 use crate::provider::Provider;
 
 pub use chat::{panel, Outcome};
-pub use prefs::preferences;
+pub use prefs::{preferences, preferences_for};
 
 /// The width of the chat panel's content.
 pub const PANEL_WIDTH: f32 = 400.0;
@@ -76,7 +76,20 @@ pub fn badge(painter: &Painter, look: &Look, rect: Rect, provider: Provider, act
         (color(p.control_bg), color(p.text_primary))
     };
     painter.rect_filled(rect, rect.height() * 0.3, fill);
-    let inner = rect.shrink(rect.height() * 0.22);
+    mark_in(painter, look, rect, 0.22, provider, ink);
+}
+
+/// The provider's mark alone, in `ink`, with no tile behind it.
+/// `inset` is the share of `rect`'s height left empty on each side.
+fn mark_in(
+    painter: &Painter,
+    look: &Look,
+    rect: Rect,
+    inset: f32,
+    provider: Provider,
+    ink: Color32,
+) {
+    let inner = rect.shrink(rect.height() * inset);
     if let Some(mark) = mark_of(provider) {
         mark(painter, inner, ink);
     } else if !marks::draw(painter, inner, provider, ink) {
@@ -93,8 +106,15 @@ pub fn badge(painter: &Painter, look: &Look, rect: Rect, provider: Provider, act
 /// The button for the app's title bar: the selected provider's badge. Click it to open or close
 /// the panel. A dot says the assistant is working, or waiting for you.
 pub fn button(ui: &mut Ui, look: &Look, assistant: &mut Assistant) -> Response {
+    button_sized(ui, look, assistant, BUTTON_SIZE)
+}
+
+/// [`button`] at `size` points square, for a title bar whose controls are shorter than
+/// [`BUTTON_SIZE`]: the open state's fill must not stand taller than the bar's other controls.
+pub fn button_sized(ui: &mut Ui, look: &Look, assistant: &mut Assistant, size: f32) -> Response {
+    let size = size.clamp(20.0, BUTTON_SIZE);
     let p = &look.palette;
-    let (rect, resp) = ui.allocate_exact_size(vec2(BUTTON_SIZE, BUTTON_SIZE), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(size, size), Sense::click());
     resp.widget_info(|| {
         egui::WidgetInfo::selected(
             egui::Role::Button,
@@ -104,17 +124,28 @@ pub fn button(ui: &mut Ui, look: &Look, assistant: &mut Assistant) -> Response {
         )
     });
     let painter = ui.painter();
-    if assistant.open {
-        painter.rect_filled(rect, 10.0, color(p.accent_subtle));
+    if resp.is_pointer_button_down_on() {
+        painter.rect_filled(rect, 10.0, color(p.control_bg_pressed));
     } else if resp.hovered() {
         painter.rect_filled(rect, 10.0, color(p.control_bg_hover));
     }
-    badge(
+    // Flat like the title bar's other buttons: no tile, only the mark; the fill above shows
+    // only on hover and press, so an idle button, open or not, leaves no outline.
+    // The mark fills most of the button, as large as the comments icon beside it; only the
+    // clickable area is `size`. The colour is unchanged.
+    let ink = if resp.hovered() {
+        p.text_primary
+    } else {
+        p.text_secondary
+    };
+    let side = (size - 4.0).clamp(14.0, 18.0);
+    mark_in(
         painter,
         look,
-        Rect::from_center_size(rect.center(), vec2(24.0, 24.0)),
+        Rect::from_center_size(rect.center(), vec2(side, side)),
+        0.04,
         assistant.settings.provider,
-        assistant.open,
+        color(ink),
     );
     if assistant.waiting_for_approval() || assistant.busy() {
         let dot = if assistant.waiting_for_approval() {
@@ -313,6 +344,50 @@ mod tests {
         }
     }
 
+    /// A long message of the user's wraps inside the panel: it used to be laid out on one line,
+    /// which pushed the panel wider than its column and off the window.
+    #[test]
+    fn a_long_message_stays_inside_the_panel() {
+        let mut a = assistant(Provider::Ollama, Lang::Spanish);
+        a.settings.set_model("llama3");
+        a.items = vec![Item::User(
+            "Redacta un informe con portada, tablas y buen diseño sobre las ventas del último trimestre".into(),
+        )];
+        let long =
+            "una frase larga que no cabe en una sola línea del panel del asistente ".repeat(3);
+        a.items.extend([
+            Item::Assistant(long.clone()),
+            Item::Tool(ToolItem {
+                name: "write".into(),
+                summary: long.clone(),
+                detail: long.clone(),
+                changes: true,
+                state: ToolState::Failed(long.clone()),
+            }),
+            Item::Error(Failure::Network(long)),
+        ]);
+        let ctx = egui::Context::default();
+        let look = Look::new(Mode::Dark.palette_with(Accent::Celdas));
+        let column = Rect::from_min_size(pos2(700.0, 0.0), vec2(300.0, 800.0));
+        let mut used = Rect::NOTHING;
+        for _ in 0..3 {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(1000.0, 800.0))),
+                ..Default::default()
+            };
+            let mut out = ctx.run_ui(input, |ui| {
+                let mut child = ui.new_child(egui::UiBuilder::new().max_rect(column));
+                panel(&mut child, &look, &mut a, &mut Nothing);
+                used = child.min_rect();
+            });
+            out.textures_delta.clear();
+        }
+        assert!(
+            used.left() >= column.left() - 0.5 && used.right() <= column.right() + 0.5,
+            "the panel used {used:?}, outside its column {column:?}"
+        );
+    }
+
     #[test]
     fn a_registered_mark_replaces_the_built_in_one() {
         fn mark(_: &Painter, _: Rect, _: Color32) {}
@@ -325,5 +400,67 @@ mod tests {
         letters.sort_unstable();
         letters.dedup();
         assert_eq!(letters.len(), Provider::ALL.len());
+    }
+
+    struct Long;
+
+    const LONG: &str = "Dale formato de informe con títulos y una tabla de contenido completa";
+
+    impl Host for Long {
+        fn app_name(&self) -> &str {
+            "Letra"
+        }
+        fn guide(&self) -> String {
+            String::new()
+        }
+        fn context(&mut self) -> Result<Value, String> {
+            Ok(json!({}))
+        }
+        fn tools(&self) -> Vec<ToolSpec> {
+            Vec::new()
+        }
+        fn call(&mut self, _: &str, _: &Value) -> Result<Value, String> {
+            Ok(Value::Null)
+        }
+        fn suggestions(&self, _: Lang) -> Vec<String> {
+            vec![LONG.into()]
+        }
+        fn undo_depth(&mut self) -> usize {
+            0
+        }
+        fn undo(&mut self, _: usize) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    /// A suggestion longer than the panel wraps inside its box instead of running past the edge.
+    #[test]
+    fn a_long_suggestion_wraps_inside_the_panel() {
+        let ctx = egui::Context::default();
+        let look = Look::new(Mode::Dark.palette_with(Accent::Celdas));
+        let mut a = assistant(Provider::Ollama, Lang::Spanish);
+        a.settings.set_model("llama3");
+        let mut widest = 0.0_f32;
+        let mut rows = 0;
+        for _ in 0..3 {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(330.0, 800.0))),
+                ..Default::default()
+            };
+            let mut out = ctx.run_ui(input, |ui| {
+                panel(ui, &look, &mut a, &mut Long);
+            });
+            out.textures_delta.clear();
+            for clipped in &out.shapes {
+                if let egui::epaint::Shape::Text(text) = &clipped.shape {
+                    if text.galley.text() == LONG {
+                        rows = text.galley.rows.len();
+                        widest = text.galley.size().x;
+                    }
+                }
+            }
+        }
+        assert!(rows > 1, "the suggestion should wrap, it has {rows} row(s)");
+        assert!(widest <= 330.0 - 24.0, "the suggestion is {widest} wide");
     }
 }

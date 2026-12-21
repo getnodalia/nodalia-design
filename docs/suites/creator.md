@@ -81,6 +81,27 @@ la lista con una marca en la opción actual y el nombre en seminegrita. Con más
 lista lleva buscador y se desplaza. Cada suite tiene su propio desplegable (oficina y ingeniería
 usan el `ComboBox` de su estilo); este es el de las creativas.
 
+## El par de colores
+
+Al pie de la barra de herramientas cada app enseña los dos colores con los que trabaja: el frontal
+y el de fondo en Lienzo, el relleno y el trazo en Pluma. Los dibuja `creator::color_pair`, igual en
+todas: dos **muestras redondas** de 30, la de arriba sobre la otra con un hueco del color de la barra
+entre ambas, cada una con un filo claro por dentro y otro oscuro por fuera para que cualquier color
+se lea. Con una columna de herramientas van apiladas (`Arrangement::Stacked`); con dos, una al lado
+de la otra (`Arrangement::Side`). Debajo, la curva de **Intercambiar** (`swap_curve`); los dos puntos
+de **Colores por defecto** (`default_dots`) van en la esquina superior derecha o, con dos columnas, a
+la izquierda de la curva.
+
+Un trazo es un anillo (`hole`), con su abertura del color de la barra. Un degradado se pinta con
+`sampled`; lo que no es opaco deja ver los cuartos blancos y grises de `checker`; «sin pintura» es
+una muestra blanca con `slash`. En un panel (Color, Degradado, Muestras) el par ocupa un cuadrado
+(`diagonal`): las mismas muestras redondas en esquinas opuestas, y `focus` rodea la que el panel
+edita. Las muestras sueltas de relleno y trazo (barra de control, Propiedades, Apariencia) son el
+mismo disco y el mismo anillo. Las cuadrículas de muestras guardadas siguen siendo cuadradas.
+
+El módulo solo coloca y pinta; cada app detecta los clics y ejecuta sus comandos. Los esquemas
+heredados de cada app (Pro en Lienzo, Moderno y Clásico en Pluma) conservan sus muestras cuadradas.
+
 ## Diálogos
 
 - Título en seminegrita a la izquierda y `close_button` (círculo de 28) a la derecha, a la misma
@@ -102,5 +123,6 @@ usan el `ComboBox` de su estilo); este es el de las creativas.
 | Carril de Inicio | sí | pendiente | sí | — |
 | Pestañas, campos, búsqueda | sí | pendiente | sí | — |
 | Esquinas de isla | sí | pendiente | sí | — |
+| Par de colores (`color_pair`) | sí | sí | sí | — |
 | Pantalla de Inicio | sí | pendiente | pendiente | — |
 | Barra de la app | descrita | — | — | — |

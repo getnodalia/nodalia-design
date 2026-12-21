@@ -50,6 +50,27 @@ impl Style {
 /// Paint `icon` into the square `rect`. False (nothing painted) when one of its elements is
 /// outside the subset this reader understands.
 pub fn paint(p: &Painter, rect: Rect, icon: &Icon, style: Style) -> bool {
+    // A faded painter (a disabled `Ui`) multiplies every shape's alpha, so where strokes, round
+    // joins and caps overlap the overlap shows darker and the icon looks blurred. Draw it opaque,
+    // in the ink already blended into the panel colour, instead.
+    let opacity = p.opacity();
+    if opacity < 0.999 && flattens_faded(p.ctx()) {
+        let panel = p.ctx().global_style().visuals.panel_fill;
+        // When the panel itself is faded too (a whole window disabled behind a dialog), what the
+        // eye sees behind the icon is the panel mixed with what lies under it.
+        let bg = match faded_backdrop(p.ctx()) {
+            Some(behind) => flatten(panel, behind, opacity),
+            None => panel,
+        };
+        let mut flat = p.clone();
+        flat.set_opacity(1.0);
+        let style = Style {
+            ink: flatten(style.ink, bg, opacity),
+            accent: style.accent.map(|c| flatten(c, bg, opacity)),
+            ..style
+        };
+        return paint(&flat, rect, icon, style);
+    }
     let body = if style.bold {
         icon.bold_body()
     } else {
@@ -63,11 +84,23 @@ pub fn paint(p: &Painter, rect: Rect, icon: &Icon, style: Style) -> bool {
         return false;
     };
     let s = rect.width() / 24.0;
-    let at = |(x, y): (f32, f32)| pos2(rect.min.x + x * s, rect.min.y + y * s);
+    let ppp = p.ctx().pixels_per_point();
+    let ppp = if ppp.is_finite() && ppp > 0.0 {
+        ppp
+    } else {
+        1.0
+    };
     let w = style
         .stroke
         .filter(|w| w.is_finite() && *w > 0.0)
         .unwrap_or(if style.bold { BOLD_STROKE } else { STROKE } * s);
+    // A whole number of device pixels, so a straight stroke can sit exactly on them.
+    let w_px = (w * ppp).round().max(1.0);
+    let w = w_px / ppp;
+    let odd = w_px as i64 % 2 == 1;
+    let hint_x = Hint::new(&elements, false, rect.min.x, s, ppp, odd);
+    let hint_y = Hint::new(&elements, true, rect.min.y, s, ppp, odd);
+    let at = |(x, y): (f32, f32)| pos2(hint_x.at(x), hint_y.at(y));
     for (i, el) in elements.iter().enumerate() {
         let color = match style.accent {
             Some(accent) if icon.accent.contains(&i) => accent,
@@ -112,6 +145,100 @@ pub fn paint(p: &Painter, rect: Rect, icon: &Icon, style: Style) -> bool {
         }
     }
     true
+}
+
+/// Fits an icon's straight horizontal and vertical edges to the device's pixels on one axis, so
+/// they are drawn sharp at any size and scale instead of smeared over two pixel rows. The
+/// coordinates between two fitted edges move with them (linearly), so curves stay smooth; nothing
+/// moves by more than half a pixel.
+struct Hint {
+    origin: f32,
+    scale: f32,
+    /// Grid coordinate of each fitted edge and how far it moves, in points; sorted by coordinate.
+    stems: Vec<(f32, f32)>,
+}
+
+impl Hint {
+    /// The shortest straight run, on the 24 grid, that counts as an edge worth fitting.
+    const MIN_RUN: f32 = 1.5;
+
+    fn new(
+        elements: &[Element],
+        vertical: bool,
+        origin: f32,
+        scale: f32,
+        ppp: f32,
+        odd: bool,
+    ) -> Self {
+        // (grid coordinate, on a stroke's centre line rather than a bare fill's edge)
+        let mut found: Vec<(f32, bool)> = Vec::new();
+        for el in elements {
+            if !(el.fill || el.stroke) {
+                continue;
+            }
+            for o in &el.outlines {
+                let n = o.pts.len();
+                let last = if o.closed { n } else { n.saturating_sub(1) };
+                for i in 0..last {
+                    let (Some(&a), Some(&b)) = (o.pts.get(i), o.pts.get((i + 1) % n.max(1))) else {
+                        continue;
+                    };
+                    let (a, b) = if vertical {
+                        ((a.1, a.0), (b.1, b.0))
+                    } else {
+                        (a, b)
+                    };
+                    if (a.0 - b.0).abs() < 1e-3 && (a.1 - b.1).abs() >= Self::MIN_RUN {
+                        found.push((a.0, el.stroke));
+                    }
+                }
+            }
+        }
+        found.retain(|(g, _)| g.is_finite());
+        found.sort_by(|a, b| a.0.total_cmp(&b.0));
+        found.dedup_by(|b, a| (a.0 - b.0).abs() < 1e-3);
+        let mut stems: Vec<(f32, f32)> = Vec::with_capacity(found.len());
+        let mut previous: Option<(f32, f32)> = None; // (unfitted, fitted) device pixels
+        for (g, stroke) in found {
+            let px = (origin + g * scale) * ppp;
+            // An odd-width stroke is sharp centred on a pixel; anything else on a pixel boundary.
+            let mut fitted = if stroke && odd {
+                (px - 0.5).round() + 0.5
+            } else {
+                px.round()
+            };
+            if let Some((before, before_fitted)) = previous {
+                // Two edges that would land on the same pixel keep their distance instead.
+                if fitted - before_fitted < (px - before).min(1.0) {
+                    fitted = before_fitted + (px - before);
+                }
+            }
+            previous = Some((px, fitted));
+            stems.push((g, (fitted - px) / ppp));
+        }
+        Self {
+            origin,
+            scale,
+            stems,
+        }
+    }
+
+    /// The screen coordinate, in points, of grid coordinate `g`.
+    fn at(&self, g: f32) -> f32 {
+        let plain = self.origin + g * self.scale;
+        let after = self.stems.partition_point(|(sg, _)| *sg < g);
+        let shift = match (
+            after.checked_sub(1).and_then(|i| self.stems.get(i)),
+            self.stems.get(after),
+        ) {
+            (Some(&(g0, d0)), Some(&(g1, d1))) if g1 - g0 > 1e-6 => {
+                d0 + (d1 - d0) * ((g - g0) / (g1 - g0))
+            }
+            (Some(&(_, d)), _) | (None, Some(&(_, d))) => d,
+            (None, None) => 0.0,
+        };
+        plain + shift
+    }
 }
 
 /// One flattened outline on the 24 grid: its points, whether it closes, and the indices of its
@@ -857,13 +984,14 @@ mod tests {
             stroke: Some(1.25),
             ..regular
         };
-        // The style's own stroke grows with the icon: 1.75 on the grid is 2.33 pt at 32 pt.
+        // The style's own stroke grows with the icon (1.75 on the grid is 2.33 pt at 32 pt), and
+        // every width is a whole number of device pixels (one per point here).
         assert!(stroke_widths("line", 32.0, regular)
             .iter()
-            .all(|w| (*w - 1.75 * 32.0 / 24.0).abs() < 1e-3));
+            .all(|w| (*w - 2.0).abs() < 1e-3));
         assert!(stroke_widths("line", 32.0, fine)
             .iter()
-            .all(|w| (*w - 1.25).abs() < 1e-3));
+            .all(|w| (*w - 1.0).abs() < 1e-3));
         // A nonsense width keeps the style's.
         let bad = Style {
             stroke: Some(f32::NAN),
@@ -871,6 +999,159 @@ mod tests {
         };
         assert!(stroke_widths("line", 24.0, bad)
             .iter()
-            .all(|w| (*w - 1.75).abs() < 1e-3));
+            .all(|w| (*w - 2.0).abs() < 1e-3));
+    }
+
+    #[test]
+    fn straight_edges_land_on_device_pixels() {
+        let rect = parse_element(r#"<rect x="4" y="5" width="15" height="13" rx="2"/>"#).unwrap();
+        let fill =
+            parse_element(r#"<rect x="4" y="5" width="15" height="13" fill="1" stroke="none"/>"#)
+                .unwrap();
+        // A 16 pt icon at an awkward origin, at 1x and 2x.
+        for ppp in [1.0_f32, 2.0] {
+            let odd = Hint::new(
+                std::slice::from_ref(&rect),
+                false,
+                10.3,
+                16.0 / 24.0,
+                ppp,
+                true,
+            );
+            let even = Hint::new(
+                std::slice::from_ref(&rect),
+                false,
+                10.3,
+                16.0 / 24.0,
+                ppp,
+                false,
+            );
+            let edge = Hint::new(
+                std::slice::from_ref(&fill),
+                false,
+                10.3,
+                16.0 / 24.0,
+                ppp,
+                true,
+            );
+            for g in [4.0, 19.0] {
+                let plain = 10.3 + g * 16.0 / 24.0;
+                // Centre of a pixel for an odd stroke, a pixel boundary otherwise.
+                assert!(
+                    ((odd.at(g) * ppp).fract() - 0.5).abs() < 1e-3,
+                    "{g} at {ppp}x"
+                );
+                for h in [&even, &edge] {
+                    let f = (h.at(g) * ppp).fract();
+                    assert!(!(1e-3..=1.0 - 1e-3).contains(&f), "{g} at {ppp}x");
+                    assert!((h.at(g) - plain).abs() * ppp <= 0.5 + 1e-3);
+                }
+            }
+            // Between two fitted edges the grid stays monotonic, and it is untouched without any.
+            assert!(odd.at(8.0) < odd.at(12.0) && odd.at(12.0) < odd.at(19.0));
+            let none = Hint::new(&[], false, 10.3, 16.0 / 24.0, ppp, true);
+            assert!((none.at(7.0) - (10.3 + 7.0 * 16.0 / 24.0)).abs() < 1e-6);
+        }
+    }
+}
+
+/// Where the app keeps the colour under its faded panels, see [`set_faded_backdrop`].
+fn backdrop_id() -> egui::Id {
+    egui::Id::unique("nodalia_theme::icons::faded_backdrop")
+}
+
+/// Tell [`paint`] what lies under the panels of a disabled `Ui`.
+///
+/// A button disabled inside a live panel needs nothing: its panel is painted at full strength and
+/// the icon is flattened against `panel_fill`. An app that disables a whole window (behind a
+/// dialog) fades the panels as well, so they show the window's clear colour through; such an app
+/// passes that colour here each frame, and `None` when nothing is faded.
+pub fn set_faded_backdrop(ctx: &egui::Context, behind: Option<Color32>) {
+    ctx.data_mut(|d| {
+        let _ = d.insert_temp(backdrop_id(), behind);
+    });
+}
+
+fn translucent_id() -> egui::Id {
+    egui::Id::unique("nodalia_theme::icons::faded_stay_translucent")
+}
+
+/// Whether [`paint`] turns the icons of a disabled `Ui` into one opaque colour (the default).
+///
+/// The opaque colour is worked out against `panel_fill`, which is wrong for an icon that sits on
+/// another surface (a tool rail, a tinted bar): there it comes out too faint or too strong. An app
+/// that dims a whole window with such surfaces passes `false` while it is dimmed, and its icons
+/// fade like everything else around them; `true` restores the default.
+pub fn set_flatten_faded(ctx: &egui::Context, flatten: bool) {
+    ctx.data_mut(|d| {
+        let _ = d.insert_temp(translucent_id(), !flatten);
+    });
+}
+
+fn flattens_faded(ctx: &egui::Context) -> bool {
+    !ctx.data(|d| d.get_temp::<bool>(translucent_id()).unwrap_or(false))
+}
+
+fn faded_backdrop(ctx: &egui::Context) -> Option<Color32> {
+    ctx.data(|d| d.get_temp::<Option<Color32>>(backdrop_id()).flatten())
+}
+
+/// `ink` at `opacity` laid over `bg`, as one opaque colour.
+fn flatten(ink: Color32, bg: Color32, opacity: f32) -> Color32 {
+    let a = (f32::from(ink.a()) / 255.0 * opacity).clamp(0.0, 1.0);
+    let mix = |i: u8, b: u8| (f32::from(i) * a + f32::from(b) * (1.0 - a)).round() as u8;
+    Color32::from_rgb(
+        mix(ink.r(), bg.r()),
+        mix(ink.g(), bg.g()),
+        mix(ink.b(), bg.b()),
+    )
+}
+
+#[cfg(test)]
+mod flatten_tests {
+    use super::*;
+
+    #[test]
+    fn a_faded_ink_becomes_one_opaque_colour() {
+        let c = flatten(Color32::BLACK, Color32::WHITE, 0.5);
+        assert_eq!(c.a(), 255);
+        assert_eq!(c.r(), 128);
+        assert_eq!(flatten(Color32::BLACK, Color32::WHITE, 1.0), Color32::BLACK);
+    }
+
+    #[test]
+    fn a_faded_backdrop_is_kept_per_context_and_can_be_cleared() {
+        let ctx = egui::Context::default();
+        assert_eq!(faded_backdrop(&ctx), None);
+        set_faded_backdrop(&ctx, Some(Color32::BLACK));
+        assert_eq!(faded_backdrop(&ctx), Some(Color32::BLACK));
+        set_faded_backdrop(&ctx, None);
+        assert_eq!(faded_backdrop(&ctx), None);
+    }
+
+    #[test]
+    fn flattening_is_the_default_and_an_app_can_turn_it_off_and_on() {
+        let ctx = egui::Context::default();
+        assert!(flattens_faded(&ctx));
+        set_flatten_faded(&ctx, false);
+        assert!(!flattens_faded(&ctx));
+        set_flatten_faded(&ctx, true);
+        assert!(flattens_faded(&ctx));
+    }
+
+    #[test]
+    fn an_icon_on_a_faded_panel_keeps_its_contrast_with_what_shows_through() {
+        // A light panel at half strength over a black window reads mid grey; the icon must be
+        // flattened against that grey, not against the light panel, or it vanishes into it.
+        let panel = Color32::from_rgb(240, 240, 240);
+        let seen = flatten(panel, Color32::BLACK, 0.5);
+        let naive = flatten(Color32::BLACK, panel, 0.5);
+        let right = flatten(Color32::BLACK, seen, 0.5);
+        let gap = |a: Color32, b: Color32| i32::from(a.r()).abs_diff(i32::from(b.r()));
+        assert!(
+            gap(naive, seen) < 5,
+            "the naive ink is the panel's own grey"
+        );
+        assert!(gap(right, seen) > 50, "the corrected ink stands out");
     }
 }
