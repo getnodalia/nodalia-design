@@ -226,6 +226,13 @@ impl Splash {
         family
     }
 
+    /// How much of an icon's width is transparent before its shape starts, at mid height.
+    fn left_margin((rgba, [w, h]): &(Vec<u8>, [usize; 2])) -> f32 {
+        let row = rgba.chunks_exact(4).skip(h / 2 * w).take(*w);
+        let empty = row.take_while(|px| px.last().is_some_and(|a| *a < 128));
+        (empty.count() as f32 / *w as f32).min(0.25)
+    }
+
     /// The part of a `size` picture that covers `area`, cropping its longer side around the centre.
     fn cover(size: [usize; 2], area: Rect) -> Rect {
         let (iw, ih) = (size[0] as f32, size[1] as f32);
@@ -295,7 +302,10 @@ impl Splash {
         let small = |size: f32| FontId::new(size, FontFamily::Proportional);
         let mut at: Pos2 = body.min;
         if let Some(icon) = &self.icon {
-            let r = Rect::from_min_size(at, vec2(ICON, ICON));
+            // The portraits sit on the icon grid with a transparent margin: hang it outside the
+            // column, so the portrait's edge and the name's line up.
+            let margin = self.icon_data.as_ref().map_or(0.0, Self::left_margin) * ICON;
+            let r = Rect::from_min_size(pos2(at.x - margin, at.y), vec2(ICON, ICON));
             let whole = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
             painter.image(icon.id(), r, whole, Color32::WHITE);
             at.y += ICON + 24.0;
@@ -491,5 +501,15 @@ mod tests {
         frame(&ctx);
         let family = FontFamily::Name(TITLE_FAMILY.into());
         assert!(ctx.fonts(|f| f.definitions().families.contains_key(&family)));
+    }
+
+    #[test]
+    fn the_icons_transparent_margin_is_measured() {
+        let mut icon = vec![255; 8 * 4 * 4];
+        for row in icon.chunks_exact_mut(8 * 4) {
+            row[3] = 0;
+        }
+        assert_eq!(Splash::left_margin(&(icon, [8, 4])), 0.125);
+        assert_eq!(Splash::left_margin(&(vec![0; 64], [4, 4])), 0.25);
     }
 }
