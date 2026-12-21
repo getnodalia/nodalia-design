@@ -394,6 +394,213 @@ fn worker(
     }
 }
 
+// --- Drawing without a renderer ---------------------------------------------------------------
+
+/// Largest side of the canvas [`paint`] draws on, in points.
+pub const MAX_CANVAS: u32 = 2048;
+
+/// A thumbnail drawn with an egui [`Painter`](egui::Painter), off screen and without a GPU: for
+/// apps whose documents are only ever painted by egui (a sheet, a schematic, a formula document)
+/// and so have no renderer of their own to call from the background thread.
+///
+/// `draw` gets a painter and the canvas rectangle, `width` x `height` points from the origin, over
+/// `background`; the result is scaled down to [`SIZE`]. `fonts` are the app's (`None`: egui's).
+/// It may run more than once. Textures `draw` loads through the painter's context work; paint
+/// callbacks are skipped. `None` for an empty canvas or one larger than [`MAX_CANVAS`].
+pub fn paint(
+    width: u32,
+    height: u32,
+    fonts: Option<egui::FontDefinitions>,
+    background: egui::Color32,
+    mut draw: impl FnMut(&egui::Painter, egui::Rect),
+) -> Option<Thumbnail> {
+    if width == 0 || height == 0 || width.max(height) > MAX_CANVAS {
+        return None;
+    }
+    let ctx = Context::default();
+    if let Some(fonts) = fonts {
+        ctx.set_fonts(fonts);
+    }
+    let canvas =
+        egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(width as f32, height as f32));
+    let input = egui::RawInput {
+        screen_rect: Some(canvas),
+        ..Default::default()
+    };
+    let mut output = ctx.run_ui(input, |ui| {
+        let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("thumbnail"));
+        draw(&ui.ctx().layer_painter(layer), canvas);
+    });
+    let mut textures: HashMap<TextureId, ColorImage> = HashMap::new();
+    for (id, deltas) in std::mem::take(&mut output.textures_delta.set) {
+        for delta in deltas {
+            apply_delta(&mut textures, id, &delta);
+        }
+    }
+    output.textures_delta.clear();
+    let (w, h) = (width as usize, height as usize);
+    // Premultiplied, like everything egui hands over.
+    let mut pixels = vec![background; w * h];
+    for primitive in ctx.tessellate(output.shapes, 1.0) {
+        let egui::epaint::Primitive::Mesh(mesh) = primitive.primitive else {
+            continue;
+        };
+        if let Some(texture) = textures.get(&mesh.texture_id) {
+            fill_mesh(&mut pixels, w, h, &mesh, texture, primitive.clip_rect);
+        }
+    }
+    let rgba: Vec<u8> = pixels
+        .iter()
+        .flat_map(|p| p.to_srgba_unmultiplied())
+        .collect();
+    Thumbnail::fit(width, height, &rgba)
+}
+
+/// A whole texture, or a patch of one that is already here.
+fn apply_delta(
+    textures: &mut HashMap<TextureId, ColorImage>,
+    id: TextureId,
+    delta: &egui::epaint::ImageDelta,
+) {
+    let egui::ImageData::Color(image) = &delta.image;
+    let Some([x, y]) = delta.pos else {
+        textures.insert(id, ColorImage::clone(image));
+        return;
+    };
+    let Some(whole) = textures.get_mut(&id) else {
+        return;
+    };
+    let [w, h] = image.size;
+    if w == 0 || x + w > whole.size[0] || y + h > whole.size[1] {
+        return;
+    }
+    let stride = whole.size[0];
+    for (row, line) in image.pixels.chunks_exact(w).enumerate() {
+        let at = (y + row) * stride + x;
+        if let Some(into) = whole.pixels.get_mut(at..at + w) {
+            into.copy_from_slice(line);
+        }
+    }
+}
+
+/// Fill a mesh's triangles, blending over what is there. A pixel belongs to the triangle that
+/// holds its centre; one on an edge shared by two triangles is painted once (the top-left rule).
+fn fill_mesh(
+    pixels: &mut [egui::Color32],
+    w: usize,
+    h: usize,
+    mesh: &egui::Mesh,
+    texture: &ColorImage,
+    clip: egui::Rect,
+) {
+    // `as usize` saturates: a negative or absent bound becomes 0, a huge one the canvas's edge.
+    let clip_x = (
+        clip.min.x.round() as usize,
+        (clip.max.x.round() as usize).min(w),
+    );
+    let clip_y = (
+        clip.min.y.round() as usize,
+        (clip.max.y.round() as usize).min(h),
+    );
+    for corner in mesh.indices.chunks_exact(3) {
+        let vertex = |i: usize| {
+            corner
+                .get(i)
+                .and_then(|v| mesh.vertices.get(*v as usize))
+                .copied()
+        };
+        let (Some(a), Some(mut b), Some(mut c)) = (vertex(0), vertex(1), vertex(2)) else {
+            continue;
+        };
+        let mut area = cross(a.pos, b.pos, c.pos);
+        if !area.is_finite() || area == 0.0 {
+            continue;
+        }
+        if area < 0.0 {
+            std::mem::swap(&mut b, &mut c);
+            area = -area;
+        }
+        let min = a.pos.min(b.pos).min(c.pos);
+        let max = a.pos.max(b.pos).max(c.pos);
+        let xs = (min.x.floor() as usize).max(clip_x.0)..(max.x.ceil() as usize).min(clip_x.1);
+        let ys = (min.y.floor() as usize).max(clip_y.0)..(max.y.ceil() as usize).min(clip_y.1);
+        let edges = [(b.pos, c.pos), (c.pos, a.pos), (a.pos, b.pos)];
+        for y in ys {
+            for x in xs.clone() {
+                let p = egui::Pos2::new(x as f32 + 0.5, y as f32 + 0.5);
+                let k = edges.map(|(from, to)| cross(from, to, p));
+                let inside = k.iter().zip(&edges).all(|(k, (from, to))| {
+                    let top_left = to.y < from.y || (to.y == from.y && to.x > from.x);
+                    *k > 0.0 || (*k == 0.0 && top_left)
+                });
+                if !inside {
+                    continue;
+                }
+                let [ka, kb, kc] = k.map(|v| v / area);
+                let uv = a.uv.to_vec2() * ka + b.uv.to_vec2() * kb + c.uv.to_vec2() * kc;
+                let texel = sample(texture, uv);
+                let (ca, cb, cc) = (a.color.to_array(), b.color.to_array(), c.color.to_array());
+                let Some(under) = pixels.get_mut(y * w + x) else {
+                    continue;
+                };
+                let source: [f32; 4] = std::array::from_fn(|i| {
+                    let tint =
+                        f32::from(ca[i]) * ka + f32::from(cb[i]) * kb + f32::from(cc[i]) * kc;
+                    tint * texel[i] / 255.0
+                });
+                let keep = 1.0 - source[3] / 255.0;
+                let old = under.to_array();
+                // `as u8` saturates.
+                let [r, g, b_, a_] =
+                    std::array::from_fn(|i| (source[i] + f32::from(old[i]) * keep).round() as u8);
+                *under = egui::Color32::from_rgba_premultiplied(r, g, b_, a_);
+            }
+        }
+    }
+}
+
+/// Twice the signed area of the triangle: positive when `p` is to the right of `a` → `b` as seen
+/// with y growing down.
+fn cross(a: egui::Pos2, b: egui::Pos2, p: egui::Pos2) -> f32 {
+    (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
+}
+
+/// The texture at `uv` (0 to 1), between its four nearest texels.
+fn sample(texture: &ColorImage, uv: Vec2) -> [f32; 4] {
+    let [w, h] = texture.size;
+    if w == 0 || h == 0 {
+        return [0.0; 4];
+    }
+    let x = (uv.x * w as f32 - 0.5).clamp(0.0, (w - 1) as f32);
+    let y = (uv.y * h as f32 - 0.5).clamp(0.0, (h - 1) as f32);
+    let (x0, y0) = (x as usize, y as usize);
+    let (fx, fy) = (x - x0 as f32, y - y0 as f32);
+    let at = |x: usize, y: usize| {
+        texture
+            .pixels
+            .get(y.min(h - 1) * w + x.min(w - 1))
+            .map_or([0; 4], |c| c.to_array())
+    };
+    let near = [
+        at(x0, y0),
+        at(x0 + 1, y0),
+        at(x0, y0 + 1),
+        at(x0 + 1, y0 + 1),
+    ];
+    let weight = [
+        (1.0 - fx) * (1.0 - fy),
+        fx * (1.0 - fy),
+        (1.0 - fx) * fy,
+        fx * fy,
+    ];
+    std::array::from_fn(|i| {
+        near.iter()
+            .zip(weight)
+            .map(|(c, k)| f32::from(c[i]) * k)
+            .sum()
+    })
+}
+
 // --- The disk cache ---------------------------------------------------------------------------
 
 /// `<cache>/nodalia/<app>/thumbs`: `~/.cache` (or `$XDG_CACHE_HOME`) on Linux and BSD,
@@ -785,6 +992,70 @@ mod tests {
         assert_eq!(size, Vec2::new(SIZE as f32, (SIZE / 2) as f32));
         let _ = std::fs::remove_dir_all(&dir);
         let _ = std::fs::remove_dir_all(&files);
+    }
+
+    fn pixel(t: &Thumbnail, x: u32, y: u32) -> [u8; 4] {
+        let at = ((y * t.width + x) * 4) as usize;
+        t.rgba[at..at + 4].try_into().unwrap()
+    }
+
+    #[test]
+    fn paint_draws_shapes_where_they_are_and_blends_once_on_shared_edges() {
+        use egui::{pos2, Color32, Rect};
+        let t = paint(200, 100, None, Color32::WHITE, |p, canvas| {
+            assert_eq!(canvas.size(), Vec2::new(200.0, 100.0));
+            let half = Rect::from_min_max(pos2(20.0, 20.0), pos2(120.0, 80.0));
+            p.rect_filled(half, 0.0, Color32::from_rgba_unmultiplied(0, 0, 0, 128));
+            let clipped =
+                p.with_clip_rect(Rect::from_min_max(pos2(150.0, 0.0), pos2(160.0, 100.0)));
+            clipped.rect_filled(canvas, 0.0, Color32::RED);
+        })
+        .unwrap();
+        assert_eq!((t.width, t.height), (200, 100));
+        assert_eq!(pixel(&t, 5, 5), [255; 4]);
+        assert_eq!(pixel(&t, 155, 50), [255, 0, 0, 255]);
+        assert_eq!(pixel(&t, 165, 50), [255; 4]);
+        // Every pixel inside the translucent box, its diagonal included, is the same grey.
+        for y in 22..78 {
+            for x in 22..118 {
+                let [r, ..] = pixel(&t, x, y);
+                assert!((125..=129).contains(&r), "{x},{y}: {r}");
+            }
+        }
+    }
+
+    #[test]
+    fn paint_draws_text() {
+        let t = paint(120, 40, None, egui::Color32::WHITE, |p, canvas| {
+            p.text(
+                canvas.center(),
+                egui::Align2::CENTER_CENTER,
+                "Nodalia",
+                egui::FontId::proportional(24.0),
+                egui::Color32::BLACK,
+            );
+        })
+        .unwrap();
+        let dark = t.rgba.chunks_exact(4).filter(|p| p[0] < 90).count();
+        assert!((100..2000).contains(&dark), "{dark} dark pixels");
+        assert_eq!(pixel(&t, 1, 1), [255; 4]);
+    }
+
+    #[test]
+    fn paint_survives_hostile_sizes_and_coordinates() {
+        use egui::{pos2, Color32, Rect, Stroke};
+        assert!(paint(0, 10, None, Color32::WHITE, |_, _| {}).is_none());
+        assert!(paint(MAX_CANVAS + 1, 10, None, Color32::WHITE, |_, _| {}).is_none());
+        let t = paint(400, 300, None, Color32::WHITE, |p, _| {
+            let far = Rect::from_min_max(pos2(-1e9, -1e9), pos2(1e9, 1e9));
+            p.rect_filled(far, 0.0, Color32::BLUE);
+            p.line_segment(
+                [pos2(f32::NAN, 0.0), pos2(1.0, f32::INFINITY)],
+                Stroke::new(1.0, Color32::RED),
+            );
+        })
+        .unwrap();
+        assert_eq!((t.width, t.height), (SIZE, 192));
     }
 
     #[test]
