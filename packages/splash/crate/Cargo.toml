@@ -1,6 +1,6 @@
 [package]
 name = "nodalia-splash"
-version = "0.1.0-alpha.1"
+version = "0.2.0-alpha.1"
 edition = "2021"
 rust-version = "1.85"
 license = "MIT"
@@ -8,8 +8,23 @@ description = "The loading banner of the Nodalia egui apps: shown from the first
 repository = "https://github.com/getnodalia/nodalia-design"
 publish = false
 
+[features]
+# `Boot`, the eframe app that shows the banner and then becomes the real app.
+boot = ["dep:eframe"]
+# For apps whose eframe has its `glow` feature on: `eframe::App::on_exit` then takes the GL context,
+# and `Boot` has to match.
+glow = ["boot", "eframe/glow"]
+# `Splash::with_backdrop_jpeg`.
+jpeg = ["dep:image"]
+
 [dependencies]
 egui = { version = "0.37", default-features = false }
+eframe = { version = "0.37", default-features = false, optional = true }
+image = { version = "0.25", default-features = false, features = ["jpeg"], optional = true }
+
+[dev-dependencies]
+# winit builds on Linux only with a display backend.
+eframe = { version = "0.37", default-features = false, features = ["x11"] }
 
 [lints.rust]
 unsafe_code = "deny"

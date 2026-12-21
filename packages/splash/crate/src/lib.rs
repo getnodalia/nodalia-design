@@ -4,13 +4,16 @@
 //! line while the heavy work (settings, fonts, recent files, caches) runs on a worker thread, so
 //! launching feels instant without giving up any loading.
 //!
-//! Three pieces, all free of any toolkit beyond egui:
+//! The pieces (only `Boot` needs eframe, behind the `boot` feature):
 //!
 //! * [`preference`]: the "Show the loading banner" switch every app offers in Preferences. It is
 //!   a marker file in the app's settings folder, so `main` can read it before the window exists.
 //! * [`Loader`]: runs the preparation on a thread, reports [`Progress`] and hands the result back
 //!   on the UI thread. A panic in the worker comes back as an error, never a crash.
-//! * [`Splash`]: draws the banner over the window until the loader is done.
+//! * [`Splash`]: draws the banner over the window until the loader is done, over a picture about
+//!   what the app is for when it is given one.
+//! * `Boot` (feature `boot`): the eframe app that puts them together, so an app only hands over its
+//!   slow work and how to build itself.
 //!
 //! ```no_run
 //! # fn demo(ctx: &egui::Context, ui: &mut egui::Ui) {
@@ -31,9 +34,13 @@
 //! # }
 //! ```
 
+#[cfg(feature = "boot")]
+mod boot;
 mod loader;
 pub mod preference;
 mod splash;
 
+#[cfg(feature = "boot")]
+pub use boot::Boot;
 pub use loader::{Loader, Progress};
 pub use splash::{Colors, Splash, CARD_RADIUS, MIN_VISIBLE};

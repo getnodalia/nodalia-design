@@ -122,9 +122,12 @@ jobs:
       - name: Format
         run: cargo fmt --check
       - name: Lints
-        run: cargo clippy --all-targets -- -D warnings
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          cargo clippy --all-targets --features boot,jpeg -- -D warnings
+          cargo clippy --all-targets --features glow,jpeg -- -D warnings
       - name: Tests
-        run: cargo test
+        run: cargo test --features glow,jpeg
 
   global-menu-crate:
     # The global-menu exporter every Linux egui app shares. The bus test starts a private

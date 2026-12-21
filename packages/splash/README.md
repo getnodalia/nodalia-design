@@ -10,5 +10,13 @@ on a worker thread. Apps offer a "Show the loading banner" switch in Preferences
 - `Splash::ui` draws the banner over the whole window each frame until `Loader::poll` answers.
 - `Colors::new(window, card, text, muted, accent, track)` takes the app's palette, so the banner
   follows light, dark and the accent.
+- `Splash::with_backdrop_jpeg` (feature `jpeg`) puts an openly licensed picture about the app's trade
+  behind the card, veiled with the window colour, and `with_credit` names it in the corner. The
+  picture lives in the app's repository with its `ATTRIBUTION.md` row.
+- `Boot::start(ctx, splash, prepare, build)` (feature `boot`) is the whole thing as an `eframe::App`:
+  banner on the first frame, `prepare` on a worker thread, `build` on the UI thread behind the banner,
+  then the app itself. Add the `glow` feature when the app's eframe has it.
+- `NODALIA_SPLASH_HOLD_MS=3000` keeps the banner up to take its picture; `NODALIA_SPLASH_TIMING=1`
+  prints when the first frame and the app appeared.
 
 The crate is standalone (own workspace) and follows the egui version the apps pin.

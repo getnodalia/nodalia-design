@@ -128,6 +128,21 @@ impl Splash {
         self
     }
 
+    /// Like [`Splash::with_backdrop_rgba`], from the bytes of a JPEG file. A file that cannot be
+    /// read leaves the plain background. Keep it near 1280 px wide: it is decoded before the
+    /// first frame.
+    #[cfg(feature = "jpeg")]
+    pub fn with_backdrop_jpeg(self, jpeg: &[u8]) -> Self {
+        match image::load_from_memory_with_format(jpeg, image::ImageFormat::Jpeg) {
+            Ok(picture) => {
+                let picture = picture.into_rgba8();
+                let (w, h) = picture.dimensions();
+                self.with_backdrop_rgba(picture.into_raw(), w, h)
+            }
+            Err(_) => self,
+        }
+    }
+
     /// The credit line shown small in the corner, e.g. "Photo: Tour Eiffel, 1888 · public domain".
     pub fn with_credit(mut self, credit: &str) -> Self {
         self.credit = credit.to_owned();
@@ -156,6 +171,11 @@ impl Splash {
     pub fn visible_long_enough(&self) -> bool {
         self.painted
             .is_some_and(|at| at.elapsed() >= self.min_visible)
+    }
+
+    /// The colours it is drawn with.
+    pub fn colors(&self) -> Colors {
+        self.colors
     }
 
     /// Follows a change of light/dark or accent.
@@ -347,6 +367,15 @@ mod tests {
         let bad =
             Splash::new("A", "1", Colors::dark([1, 2, 3])).with_backdrop_rgba(vec![0; 3], 8, 4);
         assert!(bad.backdrop_data.is_none());
+    }
+
+    #[cfg(feature = "jpeg")]
+    #[test]
+    fn a_damaged_jpeg_leaves_the_plain_background() {
+        let mut s =
+            Splash::new("A", "1", Colors::dark([1, 2, 3])).with_backdrop_jpeg(b"not a jpeg");
+        assert!(s.backdrop_data.is_none());
+        assert!(run(&mut s, &Progress::detached()) > 0);
     }
 
     #[test]
