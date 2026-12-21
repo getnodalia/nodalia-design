@@ -15,6 +15,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - Iconos `header`, `footer` y `page-number` (Encabezado y pie, Número de diapositiva): redibujados con más aire, sin rayas discontinuas ni detalles diminutos pegados.
 
 ### Corregido
+- `nodalia-theme`: la ventana de Preferencias de ingeniería (`engineering::preferences::show`) ya no cambia de tamaño al pasar de una página a otra: la columna de contenido ocupa siempre el mismo sitio y una página demasiado ancha se desplaza dentro en vez de ensanchar la ventana.
 - `nodalia-theme`: los iconos de las herramientas no disponibles de las apps de oficina ya no salen borrosos: se dibujan con una tinta opaca en vez de un trazo translúcido.
 
 ### Cambiado
