@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- `nodalia-theme`: `office::recents_with` da a cada archivo reciente sitio para una miniatura de 72 × 44, sin que la lista salte cuando llegan.
+- `nodalia-theme`: `thumbs::paint` dibuja una miniatura con un `Painter` de egui sin ventana ni GPU, en el hilo de fondo, para las apps que no tienen un renderizador propio (hojas de cálculo, esquemas, documentos matemáticos).
 - Iconos de oficina en color (`icons::composed`): comentarios (añadir, eliminar, anterior, siguiente), accesibilidad, ventanas (organizar, cambiar, zoom al 100 %), encabezado y pie, número de página, repetir encabezado, validación de datos, comparar, historial, macro, solver, calculadora, índice, bombilla y otros que hasta ahora se dibujaban en una sola tinta. Glifos nuevos: `header-footer`, `switch-windows`, `arrange-windows`, `zoom-actual` y `effect-options`; `index` pierde un pico suelto y `borders` pasa a líneas continuas.
 - `icons::composed::paint_tinted`: bolígrafo, lápiz y rotulador dibujados con el color con el que escriben.
 - `nodalia-theme`: módulo `dialog` (feature `egui`) con `tab_body` y `TabFloor`, para los diálogos con pestañas: recuerda el tamaño de la pestaña más grande mientras el diálogo está abierto y mantiene todas las demás de ese tamaño, de modo que al cambiar a una pestaña con menos contenido el diálogo ya no se encoge desde el centro ni se mueven los botones compartidos (Aceptar, Cancelar…); un cuerpo más alto o ancho que la ventana se desplaza dentro en vez de crecer.
