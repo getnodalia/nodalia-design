@@ -326,11 +326,19 @@ pub fn flat_controls(v: &mut egui::Visuals) {
     }
 }
 
-/// The frame of a text field: a fill a shade off the panel (the field colour is the light panel's
-/// own, so it would vanish), rounded like a row, with no outline. Pass it to `TextEdit::frame`.
+/// The frame of a text field: rounded like a row, with no outline, and a fill that reads on both
+/// surfaces a field sits on, the panel and the raised card or dialog. Pass it to
+/// `TextEdit::frame`.
 pub fn field(look: &Look) -> Frame {
+    let p = &look.palette;
+    // The lifted dark gives `control_bg` the raised surface's own colour: go one step up there.
+    let fill = if p.control_bg == p.surface_raised {
+        p.control_bg_hover
+    } else {
+        p.control_bg
+    };
     Frame::NONE
-        .fill(color(look.palette.control_bg))
+        .fill(color(fill))
         .corner_radius(CornerRadius::same(layout::ROW_RADIUS as u8))
         .inner_margin(Margin::symmetric(8, 6))
 }
@@ -1429,6 +1437,18 @@ mod shell_tests {
         });
         out.textures_delta.clear();
         assert_eq!(clicked, None);
+    }
+
+    #[test]
+    fn a_field_stands_out_from_the_panel_and_from_a_raised_card() {
+        for mode in [Mode::Dark, Mode::Light] {
+            for accent in [crate::Accent::Forja, crate::Accent::Vortia] {
+                let look = Look::new(palette(mode, accent));
+                let fill = field(&look).fill;
+                assert_ne!(fill, color(look.palette.surface_panel), "{mode:?}");
+                assert_ne!(fill, color(look.palette.surface_raised), "{mode:?}");
+            }
+        }
     }
 
     #[test]
