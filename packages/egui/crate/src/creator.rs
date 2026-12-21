@@ -31,6 +31,7 @@ use egui::{
 
 use crate::{for_egui::color, icons, Palette};
 
+pub mod color_pair;
 pub mod home;
 
 /// The suite's measures, in points.
@@ -189,8 +190,8 @@ pub fn primary_button_min(
     resp
 }
 
-/// Every other dialog action (Cancel, Apply, Open…, Reset): outlined, filled only under the
-/// pointer.
+/// Every other dialog action (Cancel, Apply, Open…, Reset): no outline, a fill a shade off its
+/// background that changes under the pointer and when pressed.
 pub fn secondary_button(ui: &mut Ui, look: &Look, text: &str, enabled: bool) -> Response {
     secondary_button_min(ui, look, text, enabled, layout::BUTTON_MIN_WIDTH)
 }
@@ -210,19 +211,16 @@ pub fn secondary_button_min(
         color(p.text_disabled)
     };
     let (rect, resp, galley) = button_rect(ui, look, text, ink, enabled, min_width);
-    if enabled && resp.hovered() {
-        ui.painter().rect_filled(
-            rect,
-            radius(layout::CONTROL_RADIUS),
-            color(p.control_bg_hover),
-        );
-    }
-    ui.painter().rect_stroke(
-        rect,
-        radius(layout::CONTROL_RADIUS),
-        Stroke::new(1.0, color(p.border_default)),
-        StrokeKind::Inside,
-    );
+    let [rest, hover, pressed] = crate::for_egui::control_fills(p);
+    let fill = if enabled && resp.is_pointer_button_down_on() {
+        pressed
+    } else if enabled && resp.hovered() {
+        hover
+    } else {
+        rest
+    };
+    ui.painter()
+        .rect_filled(rect, radius(layout::CONTROL_RADIUS), color(fill));
     ui.painter()
         .galley(rect.center() - galley.size() / 2.0, galley, ink);
     resp
@@ -387,11 +385,11 @@ pub fn tab(ui: &mut Ui, look: &Look, text: &str, selected: bool) -> Response {
 
 // --- Fields -----------------------------------------------------------------------------------
 
-/// The frame of a text field, dropdown or table: the field surface, a hairline, the field radius.
+/// The frame of a text field, dropdown or table: the field fill ([`crate::for_egui::field_fill`]),
+/// no outline, the field radius.
 pub fn field_frame(look: &Look) -> Frame {
     Frame::NONE
-        .fill(color(look.palette.control_field_bg))
-        .stroke(Stroke::new(1.0, color(look.palette.border_default)))
+        .fill(color(crate::for_egui::field_fill(&look.palette)))
         .corner_radius(radius(layout::FIELD_RADIUS))
 }
 

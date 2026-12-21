@@ -856,8 +856,7 @@ pub fn title_bar_with(
     }
     ui.add_space(8.0);
     for (i, doc) in bar.documents.iter().enumerate() {
-        let (tab, closed, x) =
-            document_tab(ui, look, doc, bar.active == Some(i), l.close_document);
+        let (tab, closed, x) = document_tab(ui, look, doc, bar.active == Some(i), l.close_document);
         targets.push((TitleAction::Document(i), tab.rect));
         targets.push((TitleAction::CloseDocument(i), x));
         if closed {

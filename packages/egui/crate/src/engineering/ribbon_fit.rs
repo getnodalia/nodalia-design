@@ -68,7 +68,11 @@ impl Plan {
     }
 
     fn menu() -> Self {
-        Self { form: Form::Menu, shown: 0, widths: Vec::new() }
+        Self {
+            form: Form::Menu,
+            shown: 0,
+            widths: Vec::new(),
+        }
     }
 
     /// The group's width on the row (0 in the » menu).
@@ -82,17 +86,27 @@ impl Plan {
 }
 
 fn clean(v: f32) -> f32 {
-    if v.is_finite() { v.max(0.0) } else { 0.0 }
+    if v.is_finite() {
+        v.max(0.0)
+    } else {
+        0.0
+    }
 }
 
 /// A group's width with these button widths.
 pub fn group_width(buttons: &[f32]) -> f32 {
-    (buttons.iter().sum::<f32>() + buttons.len().saturating_sub(1) as f32 * BUTTON_GAP + GROUP_PADDING)
+    (buttons.iter().sum::<f32>()
+        + buttons.len().saturating_sub(1) as f32 * BUTTON_GAP
+        + GROUP_PADDING)
         .max(FOLDED_WIDTH)
 }
 
 fn used(plans: &[Plan]) -> f32 {
-    plans.iter().filter(|p| p.form != Form::Menu).map(|p| p.width() + GROUP_GAP).sum()
+    plans
+        .iter()
+        .filter(|p| p.form != Form::Menu)
+        .map(|p| p.width() + GROUP_GAP)
+        .sum()
 }
 
 /// Steps 1 and 2: every group on the row, or `None` when even one button each does not fit.
@@ -119,7 +133,9 @@ fn shrink(groups: &[Group], room: f32) -> Option<Vec<Plan>> {
             .iter()
             .zip(groups)
             .enumerate()
-            .filter(|(_, (p, g))| !g.pinned && p.form == Form::Buttons && (p.shown > 1 || p.width() > FOLDED_WIDTH))
+            .filter(|(_, (p, g))| {
+                !g.pinned && p.form == Form::Buttons && (p.shown > 1 || p.width() > FOLDED_WIDTH)
+            })
             .max_by(|(i, (a, _)), (j, (b, _))| a.shown.cmp(&b.shown).then(i.cmp(j)))
             .map(|(i, _)| i);
         let plan = plans.get_mut(pick?)?;
@@ -148,7 +164,16 @@ pub fn fit(groups: &[Group], room: f32) -> Vec<Plan> {
             return plans;
         }
     }
-    groups.iter().map(|g| if g.pinned { Plan::whole(g) } else { Plan::menu() }).collect()
+    groups
+        .iter()
+        .map(|g| {
+            if g.pinned {
+                Plan::whole(g)
+            } else {
+                Plan::menu()
+            }
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -156,7 +181,16 @@ mod tests {
     use super::*;
 
     fn group(n: usize) -> Group {
-        Group { buttons: vec![Button { width: 70.0, min_width: 54.0 }; n], pinned: false }
+        Group {
+            buttons: vec![
+                Button {
+                    width: 70.0,
+                    min_width: 54.0
+                };
+                n
+            ],
+            pinned: false,
+        }
     }
 
     fn row(plans: &[Plan]) -> f32 {
@@ -226,7 +260,10 @@ mod tests {
     #[test]
     fn hostile_input_does_not_panic() {
         let weird = Group {
-            buttons: vec![Button { width: f32::NAN, min_width: f32::INFINITY }],
+            buttons: vec![Button {
+                width: f32::NAN,
+                min_width: f32::INFINITY,
+            }],
             pinned: false,
         };
         for room in [f32::NAN, f32::INFINITY, -5.0, 0.0] {

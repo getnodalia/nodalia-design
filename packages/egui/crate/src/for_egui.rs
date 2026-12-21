@@ -72,6 +72,8 @@ pub(crate) fn shadow(value: Shadow) -> ::egui::Shadow {
     }
 }
 
+/// A control's look. Outside the high-contrast modes a control has no outline: it reads as a
+/// control by being a shade darker or lighter than the surface under it.
 fn widget(fill: Rgba, border: Rgba, border_width: f32, text: Rgba) -> WidgetVisuals {
     WidgetVisuals {
         bg_fill: color(fill),
@@ -101,36 +103,31 @@ pub fn visuals_with(mode: Mode, accent: Accent) -> Visuals {
     v.weak_text_color = Some(color(p.text_secondary));
 
     // Static content draws on a panel; controls stack the three control backgrounds.
+    // Controls have no outline: they read as buttons by being a shade off the background.
     v.widgets.noninteractive = widget(
         p.surface_panel,
         p.border_subtle,
         border_width::THIN,
         p.text_primary,
     );
-    v.widgets.inactive = widget(
-        p.control_bg,
-        p.border_default,
-        border_width::THIN,
-        p.text_primary,
-    );
-    v.widgets.hovered = widget(
-        p.control_bg_hover,
-        p.border_strong,
-        border_width::THIN,
-        p.text_primary,
-    );
-    v.widgets.active = widget(
-        p.control_bg_pressed,
-        p.border_focus,
-        border_width::THIN,
-        p.text_primary,
-    );
-    v.widgets.open = widget(
-        p.control_bg_hover,
-        p.border_default,
-        border_width::THIN,
-        p.text_primary,
-    );
+    let [rest, hover, pressed] = control_fills(p);
+    v.widgets.inactive = widget(rest, Rgba::new(0, 0, 0, 0), 0.0, p.text_primary);
+    v.widgets.hovered = widget(hover, Rgba::new(0, 0, 0, 0), 0.0, p.text_primary);
+    v.widgets.active = widget(pressed, Rgba::new(0, 0, 0, 0), 0.0, p.text_primary);
+    v.widgets.open = widget(hover, Rgba::new(0, 0, 0, 0), 0.0, p.text_primary);
+
+    // Buttons have no outline (a few pixels of black around a button read as a box, not a
+    // button): the fill is what sets a control apart. High contrast keeps its outlines.
+    if !mode.is_high_contrast() {
+        for w in [
+            &mut v.widgets.inactive,
+            &mut v.widgets.hovered,
+            &mut v.widgets.active,
+            &mut v.widgets.open,
+        ] {
+            w.bg_stroke = Stroke::NONE;
+        }
+    }
 
     // egui uses the selection stroke both for selected content and for the keyboard focus outline.
     v.selection = Selection {
@@ -141,7 +138,7 @@ pub fn visuals_with(mode: Mode, accent: Accent) -> Visuals {
     v.hyperlink_color = color(p.text_link);
     v.faint_bg_color = color(p.surface_sunken);
     v.extreme_bg_color = color(p.control_field_bg);
-    v.text_edit_bg_color = Some(color(p.control_field_bg));
+    v.text_edit_bg_color = Some(color(field_fill(p)));
     v.code_bg_color = color(p.surface_sunken);
     v.warn_fg_color = color(p.status_warning_fg);
     v.error_fg_color = color(p.status_danger_fg);
@@ -155,6 +152,30 @@ pub fn visuals_with(mode: Mode, accent: Accent) -> Visuals {
     v.popup_shadow = shadow(p.elevation_raised);
     v.text_cursor.stroke = Stroke::new(border_width::THICK, color(p.text_primary));
     v
+}
+
+/// The scroll bar for every suite: a slim round handle floating over the content, with no track
+/// and no outline. It rests thin and faint, widens to a comfortable grab width when the pointer
+/// comes near and when it is dragged, and takes the ink colour so it reads in light and dark.
+/// The content keeps its full width (nothing is reserved for the bar).
+pub fn scroll_style() -> egui::style::ScrollStyle {
+    egui::style::ScrollStyle {
+        floating: true,
+        bar_width: 8.0,
+        floating_width: 3.0,
+        floating_allocated_width: 0.0,
+        handle_min_length: 36.0,
+        bar_inner_margin: 2.0,
+        bar_outer_margin: 2.0,
+        foreground_color: true,
+        dormant_background_opacity: 0.0,
+        active_background_opacity: 0.0,
+        interact_background_opacity: 0.0,
+        dormant_handle_opacity: 0.18,
+        active_handle_opacity: 0.32,
+        interact_handle_opacity: 0.62,
+        ..egui::style::ScrollStyle::solid()
+    }
 }
 
 /// A full egui style: visuals, spacing, text sizes and animation time.
@@ -178,7 +199,7 @@ pub fn style(appearance: &Appearance) -> Style {
     s.spacing.icon_spacing = space::SM;
     s.spacing.slider_rail_height = component::SLIDER_TRACK_HEIGHT;
     s.spacing.tooltip_width = size::TOOLTIP_MAX;
-    s.spacing.scroll.bar_width = size::SCROLLBAR;
+    s.spacing.scroll = scroll_style();
 
     // Only sizes are set: NDL does not ship fonts, so the families stay whatever the app loaded.
     for (text_style, font) in &mut s.text_styles {
@@ -231,4 +252,39 @@ pub fn apply_system(ctx: &Context, appearance: &Appearance) {
         }),
     );
     ctx.set_theme(ThemePreference::System);
+}
+
+/// The fill of a field (text field, dropdown, picker). Fields have no outline, like every other
+/// control, so a field that would be the colour of its panel or dialog takes the control fill to
+/// stay visible.
+pub fn field_fill(p: &Palette) -> crate::Rgba {
+    if p.control_field_bg == p.surface_panel || p.control_field_bg == p.surface_overlay {
+        p.control_bg
+    } else {
+        p.control_field_bg
+    }
+}
+
+/// The fills of a button at rest, under the pointer and pressed. Buttons have no outline, so the
+/// resting fill must differ from both surfaces a button sits on, the panel and the dialog. Where
+/// the palette's control colour is one of them (the dark palette's is its dialog colour), the
+/// ramp moves up a step: hover's colour at rest, pressed's under the pointer, and a step further
+/// towards the text colour when pressed.
+pub fn control_fills(p: &Palette) -> [Rgba; 3] {
+    if p.control_bg != p.surface_panel && p.control_bg != p.surface_overlay {
+        return [p.control_bg, p.control_bg_hover, p.control_bg_pressed];
+    }
+    let toward_text = |from: u8, to: u8| {
+        let step = (i16::from(to) - i16::from(from)) / 8;
+        u8::try_from(i16::from(from) + step).unwrap_or(from)
+    };
+    let a = p.control_bg_pressed;
+    let t = p.text_primary;
+    let further = Rgba::new(
+        toward_text(a.r, t.r),
+        toward_text(a.g, t.g),
+        toward_text(a.b, t.b),
+        a.a,
+    );
+    [p.control_bg_hover, p.control_bg_pressed, further]
 }

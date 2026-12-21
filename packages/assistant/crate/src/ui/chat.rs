@@ -98,14 +98,17 @@ fn header(
                     .font(egui::FontId::new(15.0, look.bold.clone()))
                     .color(color(p.text_primary)),
             );
-            ui.label(
-                RichText::new(format!(
-                    "{} · {}",
-                    a.settings.provider.name(),
-                    a.settings.model()
-                ))
-                .font(font(look, 11.5))
-                .color(color(p.text_secondary)),
+            ui.add(
+                egui::Label::new(
+                    RichText::new(format!(
+                        "{} · {}",
+                        a.settings.provider.name(),
+                        a.settings.model()
+                    ))
+                    .font(font(look, 11.5))
+                    .color(color(p.text_secondary)),
+                )
+                .truncate(),
             );
         });
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -140,17 +143,24 @@ fn transcript(ui: &mut Ui, look: &Look, a: &Assistant, host: &mut dyn Host, acts
     for (index, item) in a.items.iter().enumerate() {
         match item {
             Item::User(text) => {
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::TOP), |ui| {
+                // Top-down and aligned to the end: the bubble sits at the far side and its text
+                // wraps. In a horizontal layout a label is one line, however long, and a long
+                // message pushed the whole panel wider than its column.
+                let width = ui.available_width();
+                ui.with_layout(egui::Layout::top_down(egui::Align::Max), |ui| {
                     Frame::new()
                         .fill(color(p.accent_subtle))
                         .corner_radius(14)
                         .inner_margin(Margin::symmetric(12, 8))
                         .show(ui, |ui| {
-                            ui.set_max_width(ui.available_width() * 0.88);
-                            ui.label(
-                                RichText::new(text)
-                                    .font(font(look, 14.0))
-                                    .color(color(p.accent_text)),
+                            ui.set_max_width((width * 0.88 - 24.0).max(40.0));
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(text)
+                                        .font(font(look, 14.0))
+                                        .color(color(p.accent_text)),
+                                )
+                                .wrap(),
                             );
                         });
                 });
@@ -207,14 +217,27 @@ fn empty(ui: &mut Ui, look: &Look, a: &Assistant, host: &mut dyn Host, acts: &mu
     );
     ui.add_space(6.0);
     ui.label(
-        RichText::new(lang.t("It can read your document and, with your approval, change it."))
+        RichText::new(if a.settings.approval == crate::settings::Approval::Auto {
+            lang.t("It reads your document and works on it from what you ask. One click undoes everything it did.")
+        } else {
+            lang.t("It can read your document and, with your approval, change it.")
+        })
             .font(font(look, 13.5))
             .color(color(p.text_secondary)),
     );
     ui.add_space(14.0);
     for suggestion in host.suggestions(lang) {
-        let (rect, resp) =
-            ui.allocate_exact_size(vec2(ui.available_width(), 38.0), egui::Sense::click());
+        // The text wraps inside the box and the box grows with it, so a long
+        // suggestion in a narrow panel is never cut by the edge.
+        let width = ui.available_width();
+        let galley = ui.painter().layout(
+            suggestion.clone(),
+            font(look, 13.5),
+            color(p.text_primary),
+            (width - 24.0).max(40.0),
+        );
+        let height = (galley.size().y + 20.0).max(38.0);
+        let (rect, resp) = ui.allocate_exact_size(vec2(width, height), egui::Sense::click());
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &suggestion));
         let painter = ui.painter();
         painter.rect_filled(
@@ -226,11 +249,9 @@ fn empty(ui: &mut Ui, look: &Look, a: &Assistant, host: &mut dyn Host, acts: &mu
                 p.control_bg
             }),
         );
-        painter.text(
-            egui::pos2(rect.left() + 12.0, rect.center().y),
-            egui::Align2::LEFT_CENTER,
-            &suggestion,
-            font(look, 13.5),
+        painter.galley(
+            egui::pos2(rect.left() + 12.0, rect.center().y - galley.size().y / 2.0),
+            galley,
             color(p.text_primary),
         );
         if resp.clicked() {
@@ -398,6 +419,7 @@ fn note_row(
         ),
         Note::Refused => say(ui, lang.t("The model declined to answer.")),
         Note::Empty => say(ui, lang.t("The model sent an empty answer.")),
+        Note::Checked => say(ui, lang.t("Checked the result and asked for fixes")),
         Note::Applied { steps, undone } => {
             ui.horizontal(|ui| {
                 let text = if *steps == 1 {
@@ -424,8 +446,15 @@ fn composer(ui: &mut Ui, look: &Look, a: &mut Assistant, acts: &mut Vec<Act>) {
     let lang = a.lang;
     let id = ui.make_persistent_id("ndl_assistant_input");
     // Enter sends, Shift+Enter breaks the line.
+    // `consume_key(NONE)` also matches Shift+Enter, so Shift is tested apart and left to the box.
     let enter = ui.memory(|m| m.has_focus(id))
-        && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
+        && ui.input_mut(|i| {
+            // The event's own modifiers, as the keys are matched: `i.modifiers` can lag a frame.
+            let shifted = i.events.iter().any(|e| {
+                matches!(e, egui::Event::Key { key: Key::Enter, pressed: true, modifiers, .. } if modifiers.shift)
+            });
+            !shifted && !i.modifiers.shift && i.consume_key(Modifiers::NONE, Key::Enter)
+        });
     Frame::new()
         .fill(color(p.control_field_bg))
         .stroke(Stroke::new(1.0, color(p.border_default)))

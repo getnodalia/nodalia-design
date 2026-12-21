@@ -22,6 +22,8 @@ pub use tokens::*;
 pub mod about;
 #[cfg(feature = "creator")]
 pub mod creator;
+#[cfg(feature = "egui")]
+pub mod dialog;
 #[cfg(feature = "engineering")]
 pub mod engineering;
 #[cfg(feature = "enterprise")]
@@ -31,6 +33,18 @@ pub mod for_egui;
 pub mod icons;
 #[cfg(feature = "egui")]
 pub mod office;
+#[cfg(feature = "egui")]
+pub mod office_chrome;
+#[cfg(feature = "egui")]
+pub mod office_combo;
+#[cfg(feature = "egui")]
+pub mod office_file;
+#[cfg(feature = "egui")]
+pub mod office_prefs;
+#[cfg(feature = "egui")]
+pub mod slider;
+#[cfg(feature = "egui")]
+pub mod thumbs;
 #[cfg(feature = "egui")]
 pub mod titlebar;
 #[cfg(feature = "egui")]
