@@ -346,7 +346,7 @@ pub fn nav_row_with(
         look.font(14.0)
     };
     painter.text(
-        pos2(rect.left() + text_x, rect.center().y),
+        pos2(rect.left() + 42.0, rect.center().y),
         Align2::LEFT_CENTER,
         label,
         font,
