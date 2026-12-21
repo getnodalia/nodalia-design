@@ -252,6 +252,13 @@ Apariencia. `engineering::workspace` guarda por actividad qué paneles están ab
 si el ribbon está plegado, con «Guardar como…» y «Restablecer»; el formato es texto versionado y
 tolerante (un archivo roto da los valores por defecto, nunca un error).
 
+## Ventanas de ajustes
+
+`engineering::sections` dibuja la barra lateral de Preferencias: `search_field` arriba y `section_nav`
+debajo, con las secciones agrupadas (rótulo en mayúsculas pequeñas, filas de 30 con icono de 16). La
+fila activa usa el tinte suave del acento y la tipografía media; no hay contornos ni botones con
+borde. La app guarda la selección, las páginas y lo que cuenta como coincidencia de la búsqueda.
+
 ## Estado
 
 | Pieza | En `engineering` | Torno | Vortia | Forja |
