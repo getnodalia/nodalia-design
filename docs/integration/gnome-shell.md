@@ -9,7 +9,9 @@
 | Fichero | Contenido |
 | --- | --- |
 | `ndl-colors-light.scss`, `ndl-colors-dark.scss`, `ndl-colors-light-hc.scss`, `ndl-colors-dark-hc.scss` | Las variables de color que define `gnome-shell-sass` (`$bg_color`, `$panel_bg_color`, `$hover_bg_color`…), con el valor del token en ese modo |
-| `ndl-metrics.scss` | `$ndl_radius_control`, `$ndl_radius_popup`, `$ndl_radius_dialog`, desde los tokens de radio |
+| `ndl-metrics.scss` | `$ndl_radius_control`, `$ndl_radius_popup`, `$ndl_radius_dialog`, `$ndl_border_width`, `$ndl_focus_width` y `$ndl_font_weight_medium` |
+
+Los parciales de color traen además `$ndl_elevation_raised` y `$ndl_elevation_overlay`, las sombras de ese modo.
 
 Solo hay variables: ningún selector. Qué widget lleva qué valor lo decide la propia hoja de la shell. La correspondencia entre las variables de GNOME y los tokens está en `packages/gnome-shell/mapping.json`; un test comprueba que cada token existe y que cada variable aparece en cada modo.
 

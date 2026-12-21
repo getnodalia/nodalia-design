@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MODES, SOURCE_DIR, loadTokens, resolve } from '@nodalia/tokens/lib';
-import { mapping, colorsScss, metricsScss, allSheets, sassColor, entryColor } from '../scripts/build.mjs';
+import { mapping, colorsScss, metricsScss, allSheets, sassColor, sassShadow, entryColor } from '../scripts/build.mjs';
 
 const tokens = loadTokens(SOURCE_DIR);
 const spec = (entry) => (typeof entry === 'string' ? { token: entry } : entry);
@@ -16,10 +16,22 @@ test('every mapped shell colour points at an existing colour token', () => {
   }
 });
 
-test('every mapped metric points at a dimension token', () => {
+test('every mapped metric points at a dimension or font weight token, every shadow at a shadow token', () => {
   for (const [name, path] of Object.entries(mapping.metrics)) {
-    assert.equal(tokens.get(path)?.type, 'dimension', `${name} -> ${path}`);
+    assert.match(tokens.get(path)?.type ?? '', /^(dimension|fontWeight)$/, `${name} -> ${path}`);
   }
+  for (const [name, path] of Object.entries(mapping.shadows)) {
+    assert.equal(tokens.get(path)?.type, 'shadow', `${name} -> ${path}`);
+  }
+});
+
+test('each mode partial carries the shadows of that mode', () => {
+  for (const mode of MODES) {
+    for (const [name, path] of Object.entries(mapping.shadows)) {
+      assert.ok(colorsScss(mode).includes(`$${name}: ${sassShadow(path, mode)};`), `${mode}: ${name}`);
+    }
+  }
+  assert.notEqual(sassShadow('elevation.overlay', 'light'), sassShadow('elevation.overlay', 'dark'));
 });
 
 test('each mode partial defines every mapped colour, with the value the token has in that mode', () => {

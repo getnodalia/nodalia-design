@@ -66,6 +66,13 @@
   "metrics": {
     "ndl_radius_control": "radius.lg",
     "ndl_radius_popup": "radius.xl",
-    "ndl_radius_dialog": "radius.xxl"
+    "ndl_radius_dialog": "radius.xxl",
+    "ndl_border_width": "border-width.thin",
+    "ndl_focus_width": "border-width.thick",
+    "ndl_font_weight_medium": "font.weight.medium"
+  },
+  "shadows": {
+    "ndl_elevation_raised": "elevation.raised",
+    "ndl_elevation_overlay": "elevation.overlay"
   }
 }
