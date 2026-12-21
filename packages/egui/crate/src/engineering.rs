@@ -42,7 +42,10 @@ pub use split::{
     ribbon_group_more, ribbon_small_split_tool, ribbon_split_tool, GroupOut, SplitOut, SplitTool,
 };
 
-use crate::{for_egui::color, icons, Palette};
+use crate::{
+    for_egui::{self, color},
+    icons, Accent, Mode, Palette, Rgba,
+};
 
 // --- Type -------------------------------------------------------------------------------------
 
@@ -207,6 +210,84 @@ pub mod layout {
     pub const ISLAND_RADIUS: f32 = 12.0;
     /// Radius of a row, a tool or a tab highlight.
     pub const ROW_RADIUS: f32 = 7.0;
+}
+
+/// The palette of every engineering app: Forja, Torno, Vortia, Ábaco and Circuito take theirs
+/// here, so the frame, the islands and the controls are the same colours in all five and only the
+/// accent tells them apart. Light and the high-contrast modes are NDL's. Dark is NDL's with its
+/// surfaces, controls and borders lifted: a near-black frame reads as too dark over a long
+/// drawing session. The steps between surfaces stay NDL's and text keeps 4.5:1 on each (tested).
+pub fn palette(mode: Mode, accent: Accent) -> Palette {
+    let p = mode.palette_with(accent);
+    if mode == Mode::Dark {
+        lifted_dark(p)
+    } else {
+        p
+    }
+}
+
+/// The dark half of [`palette`], for an app that adjusts the accent ramp first.
+pub const fn lifted_dark(mut p: Palette) -> Palette {
+    const fn rgb(r: u8, g: u8, b: u8) -> Rgba {
+        Rgba::new(r, g, b, 255)
+    }
+    /// A tenth of the way from `a` to `b`: the selected fill stays a step off the lifted panel.
+    const fn tenth(a: u8, b: u8) -> u8 {
+        ((a as u16 * 9 + b as u16) / 10) as u8
+    }
+    p.surface_window = rgb(25, 27, 33);
+    p.surface_panel = rgb(36, 39, 48);
+    p.surface_raised = rgb(45, 49, 60);
+    p.surface_sunken = rgb(30, 32, 40);
+    p.surface_overlay = rgb(45, 49, 60);
+    p.text_tertiary = rgb(152, 158, 177);
+    p.border_subtle = rgb(52, 57, 70);
+    p.border_default = rgb(82, 89, 108);
+    p.control_bg = rgb(45, 49, 60);
+    p.control_bg_hover = rgb(54, 59, 72);
+    p.control_bg_pressed = rgb(65, 71, 87);
+    p.control_bg_disabled = rgb(36, 39, 48);
+    p.control_field_bg = rgb(30, 32, 40);
+    p.selection_bg_inactive = rgb(45, 49, 60);
+    let (s, a) = (p.accent_subtle, p.accent_default);
+    p.accent_subtle = rgb(tenth(s.r, a.r), tenth(s.g, a.g), tenth(s.b, a.b));
+    p.selection_bg = p.accent_subtle;
+    p
+}
+
+/// Dresses egui for an engineering app: [`palette`], flat controls and the suite's text sizes.
+/// The app loads the fonts once ([`install_fonts`] or [`add_fonts`]) and calls this whenever the
+/// person changes the appearance. With `follow_system` both themes are installed and the desktop
+/// picks; `appearance.mode` then only decides the contrast.
+pub fn apply(ctx: &egui::Context, appearance: &for_egui::Appearance, follow_system: bool) {
+    let install = |mode: Mode| {
+        let a = for_egui::Appearance {
+            mode,
+            ..*appearance
+        };
+        let theme = if mode.is_dark() {
+            egui::Theme::Dark
+        } else {
+            egui::Theme::Light
+        };
+        let mut style = for_egui::style_of(&a, &palette(mode, a.accent));
+        flat_controls(&mut style.visuals);
+        ctx.set_style_of(theme, style);
+        theme
+    };
+    if follow_system {
+        let (light, dark) = if appearance.mode.is_high_contrast() {
+            (Mode::LightHc, Mode::DarkHc)
+        } else {
+            (Mode::Light, Mode::Dark)
+        };
+        install(light);
+        install(dark);
+        ctx.set_theme(egui::ThemePreference::System);
+    } else {
+        ctx.set_theme(install(appearance.mode));
+    }
+    apply_text_styles(ctx);
 }
 
 /// The colours the shared parts draw with.

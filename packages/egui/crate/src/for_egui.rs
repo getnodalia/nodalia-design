@@ -92,7 +92,13 @@ pub fn visuals(mode: Mode) -> Visuals {
 
 /// egui visuals for one mode and the accent of an app.
 pub fn visuals_with(mode: Mode, accent: Accent) -> Visuals {
-    let p: &Palette = &mode.palette_with(accent);
+    visuals_of(mode, &mode.palette_with(accent))
+}
+
+/// egui visuals for a palette of the app's or the suite's own (`engineering::palette`), so egui's
+/// widgets and the shared parts draw with the same colours. `mode` says whether it is dark and
+/// high contrast.
+pub fn visuals_of(mode: Mode, p: &Palette) -> Visuals {
     let mut v = if mode.is_dark() {
         Visuals::dark()
     } else {
@@ -180,9 +186,14 @@ pub fn scroll_style() -> egui::style::ScrollStyle {
 
 /// A full egui style: visuals, spacing, text sizes and animation time.
 pub fn style(appearance: &Appearance) -> Style {
+    style_of(appearance, &appearance.mode.palette_with(appearance.accent))
+}
+
+/// [`style`] with a palette of the suite's own, see [`visuals_of`].
+pub fn style_of(appearance: &Appearance, palette: &Palette) -> Style {
     let d = appearance.density;
     let mut s = Style {
-        visuals: visuals_with(appearance.mode, appearance.accent),
+        visuals: visuals_of(appearance.mode, palette),
         ..Style::default()
     };
 

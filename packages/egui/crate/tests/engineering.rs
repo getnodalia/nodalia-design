@@ -2,7 +2,7 @@
 
 use egui::{FontDefinitions, FontFamily};
 use nodalia_theme::engineering::{self as eng, Look, TreeHit, TreeRow};
-use nodalia_theme::{Accent, Mode};
+use nodalia_theme::{contrast, for_egui, Accent, Mode};
 
 #[test]
 fn plex_leads_every_family_and_keeps_what_was_there() {
@@ -577,4 +577,88 @@ fn the_ribbon_group_divider_can_be_seen_in_both_themes() {
     assert!(nodalia_theme::contrast(eng::group_divider(&light), light.surface_panel) >= 1.7);
     assert_eq!(eng::group_divider(&light), light.border_default);
     assert_eq!(eng::group_divider(&dark), dark.border_subtle);
+}
+
+const SUITE: [Accent; 5] = [
+    Accent::Forja,
+    Accent::Torno,
+    Accent::Vortia,
+    Accent::Abaco,
+    Accent::Circuito,
+];
+
+#[test]
+fn every_engineering_app_draws_on_the_same_surfaces() {
+    for mode in Mode::ALL {
+        let first = eng::palette(mode, SUITE[0]);
+        for accent in SUITE {
+            let p = eng::palette(mode, accent);
+            let surfaces = |p: &nodalia_theme::Palette| {
+                [
+                    p.surface_window,
+                    p.surface_panel,
+                    p.surface_raised,
+                    p.surface_sunken,
+                    p.surface_overlay,
+                    p.control_bg,
+                    p.control_field_bg,
+                    p.border_subtle,
+                ]
+            };
+            assert_eq!(surfaces(&p), surfaces(&first), "{mode:?} {accent:?}");
+        }
+    }
+}
+
+#[test]
+fn text_reads_on_every_surface_of_the_lifted_dark_palette() {
+    let mode = Mode::Dark;
+    for accent in SUITE {
+        let p = eng::palette(mode, accent);
+        for bg in [
+            p.surface_window,
+            p.surface_panel,
+            p.surface_raised,
+            p.surface_sunken,
+            p.surface_overlay,
+        ] {
+            for fg in [
+                p.text_primary,
+                p.text_secondary,
+                p.text_tertiary,
+                p.accent_text,
+            ] {
+                let c = contrast(fg, bg);
+                assert!(c >= 4.5, "{mode:?} {accent:?} {fg:?} on {bg:?}: {c:.2}");
+            }
+        }
+        let c = contrast(p.text_primary, p.selection_bg);
+        assert!(c >= 4.5, "{mode:?} {accent:?} text on selection: {c:.2}");
+    }
+}
+
+#[test]
+fn apply_dresses_egui_with_the_suite_palette_text_sizes_and_flat_controls() {
+    let ctx = egui::Context::default();
+    let appearance = for_egui::Appearance {
+        mode: Mode::Dark,
+        accent: Accent::Vortia,
+        ..for_egui::Appearance::default()
+    };
+    for follow_system in [false, true] {
+        eng::apply(&ctx, &appearance, follow_system);
+        for (theme, mode) in [
+            (egui::Theme::Dark, Mode::Dark),
+            (egui::Theme::Light, Mode::Light),
+        ] {
+            if !follow_system && theme == egui::Theme::Light {
+                continue;
+            }
+            let style = ctx.style_of(theme);
+            let p = eng::palette(mode, Accent::Vortia);
+            assert_eq!(style.visuals.panel_fill, for_egui::color(p.surface_panel));
+            assert_eq!(style.visuals.widgets.inactive.bg_stroke, egui::Stroke::NONE);
+            assert_eq!(style.text_styles[&egui::TextStyle::Body], eng::body());
+        }
+    }
 }
