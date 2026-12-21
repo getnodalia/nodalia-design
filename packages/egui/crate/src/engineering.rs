@@ -26,6 +26,7 @@ pub mod density;
 pub mod menu;
 pub mod preferences;
 pub mod semantic;
+pub mod split;
 pub mod workspace;
 
 use std::sync::Arc;
@@ -33,6 +34,10 @@ use std::sync::Arc;
 use egui::{
     pos2, vec2, Align2, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Frame, Margin,
     Rect, Response, RichText, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo,
+};
+
+pub use split::{
+    ribbon_group_more, ribbon_small_split_tool, ribbon_split_tool, GroupOut, SplitOut, SplitTool,
 };
 
 use crate::{for_egui::color, icons, Palette};
@@ -583,9 +588,22 @@ pub fn ribbon_group<R>(
             pos2(rect.center().x, rect.top() + 6.0),
             pos2(rect.center().x, rect.bottom() - 4.0),
         ],
-        Stroke::new(1.0, color(p.border_subtle)),
+        Stroke::new(1.0, color(group_divider(p))),
     );
     out
+}
+
+/// The colour of the thin line between ribbon groups. In the light theme `border_subtle` is the
+/// window colour itself (228, 230, 235), so a line in it vanishes on the ribbon; the default
+/// border is the lightest token that still reads there. The dark theme keeps the subtle one.
+pub fn group_divider(p: &Palette) -> crate::Rgba {
+    let luma =
+        |c: crate::Rgba| 0.299 * f32::from(c.r) + 0.587 * f32::from(c.g) + 0.114 * f32::from(c.b);
+    if luma(p.surface_panel) > 128.0 {
+        p.border_default
+    } else {
+        p.border_subtle
+    }
 }
 
 // --- Title bar --------------------------------------------------------------------------------
