@@ -79,6 +79,16 @@ pub struct Rail<'a> {
     pub links: &'a [Link<'a>],
 }
 
+/// A page of the Home screen that the rail switches between (Recent files, Online, Templates).
+/// With sections, they replace the single Home row; the selected one is the pill.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Section<'a> {
+    /// An NDL icon name.
+    pub icon: &'a str,
+    pub label: &'a str,
+    pub selected: bool,
+}
+
 /// What was clicked in the rail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pick {
@@ -89,6 +99,8 @@ pub enum Pick {
     Learn,
     /// The index into [`Rail::links`].
     Link(usize),
+    /// The index into the sections given to [`view_with_sections`].
+    Section(usize),
 }
 
 /// Draws the Home screen over `rect`: the island, the rail and the page with the app's mark (a
@@ -102,6 +114,22 @@ pub fn view(
     app: &str,
     mark: &dyn Fn(&Painter, Rect),
     rail: &Rail,
+    body: impl FnOnce(&mut Ui),
+) -> Option<Pick> {
+    view_with_sections(ui, look, rect, app, mark, rail, &[], body)
+}
+
+/// [`view`] for an app whose Home has several pages: `sections` take the place of the Home row
+/// and report [`Pick::Section`].
+#[allow(clippy::too_many_arguments)]
+pub fn view_with_sections(
+    ui: &mut Ui,
+    look: &Look,
+    rect: Rect,
+    app: &str,
+    mark: &dyn Fn(&Painter, Rect),
+    rail: &Rail,
+    sections: &[Section],
     body: impl FnOnce(&mut Ui),
 ) -> Option<Pick> {
     let p = &look.palette;
@@ -138,7 +166,7 @@ pub fn view(
         pos2(inner.right(), rect.bottom() - 16.0),
     );
     let mut rail_ui = ui.new_child(egui::UiBuilder::new().max_rect(rail_rect).layout(top_down));
-    side_rail(&mut rail_ui, look, rail, &mut picked);
+    side_rail(&mut rail_ui, look, rail, sections, &mut picked);
     let mut page_ui = ui.new_child(egui::UiBuilder::new().max_rect(page_rect).layout(top_down));
     egui::ScrollArea::vertical()
         .id_salt("ndl_creator_home")
@@ -168,18 +196,37 @@ fn actions(ui: &mut Ui, look: &Look, rail: &Rail, picked: &mut Option<Pick>) {
     }
 }
 
-fn side_rail(ui: &mut Ui, look: &Look, rail: &Rail, picked: &mut Option<Pick>) {
+fn side_rail(
+    ui: &mut Ui,
+    look: &Look,
+    rail: &Rail,
+    sections: &[Section],
+    picked: &mut Option<Pick>,
+) {
     ui.spacing_mut().item_spacing.y = 0.0;
     ui.add_space(8.0);
     actions(ui, look, rail, picked);
     ui.add_space(16.0);
     separator(ui, look, measures::RAIL);
     ui.add_space(14.0);
-    if home_row(ui, look, "home", rail.home, true)
-        .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .clicked()
-    {
-        *picked = Some(Pick::Home);
+    if sections.is_empty() {
+        if home_row(ui, look, "home", rail.home, true)
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .clicked()
+        {
+            *picked = Some(Pick::Home);
+        }
+    }
+    for (i, section) in sections.iter().enumerate() {
+        if i > 0 {
+            ui.add_space(4.0);
+        }
+        if home_row(ui, look, section.icon, section.label, section.selected)
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .clicked()
+        {
+            *picked = Some(Pick::Section(i));
+        }
     }
     if let Some(learn) = rail.learn {
         ui.add_space(4.0);

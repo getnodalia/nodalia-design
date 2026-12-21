@@ -170,6 +170,68 @@ fn the_home_screen_draws_wide_and_narrow_with_and_without_recent_files() {
 }
 
 #[test]
+fn a_home_with_sections_draws_them_in_place_of_the_home_row() {
+    use cr::home;
+    let rail = home::Rail {
+        new_file: "New file",
+        open: "Open…",
+        home: "Home",
+        learn: None,
+        links: &[],
+    };
+    let sections = [
+        home::Section {
+            icon: "home",
+            label: "Recents",
+            selected: true,
+        },
+        home::Section {
+            icon: "globe",
+            label: "Online",
+            selected: false,
+        },
+        home::Section {
+            icon: "image",
+            label: "Templates",
+            selected: false,
+        },
+    ];
+    let mark = |p: &egui::Painter, r: Rect| {
+        p.rect_filled(r, 4.0, egui::Color32::RED);
+    };
+    for mode in [Mode::Light, Mode::Dark] {
+        let look = look(mode);
+        for width in [1200.0, 500.0] {
+            let ctx = egui::Context::default();
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(width, 800.0))),
+                ..Default::default()
+            };
+            let mut drew = false;
+            let mut out = ctx.run_ui(input, |ui| {
+                let rect = ui.max_rect();
+                let picked = home::view_with_sections(
+                    ui,
+                    &look,
+                    rect,
+                    "Trama",
+                    &mark,
+                    &rail,
+                    &sections,
+                    |ui| {
+                        home::section_heading(ui, &look, "Recent files");
+                        drew = true;
+                    },
+                );
+                assert_eq!(picked, None);
+            });
+            out.textures_delta.clear();
+            assert!(drew);
+        }
+    }
+}
+
+#[test]
 fn the_home_icons_exist() {
     for name in [
         "home",
