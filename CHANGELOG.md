@@ -5,6 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- `nodalia-theme`: `office::recents_with` da a cada archivo reciente sitio para una miniatura de 72 × 44, sin que la lista salte cuando llegan.
 - `nodalia-theme`: `thumbs::paint` dibuja una miniatura con un `Painter` de egui sin ventana ni GPU, en el hilo de fondo, para las apps que no tienen un renderizador propio (hojas de cálculo, esquemas, documentos matemáticos).
 - `nodalia-theme`: módulo `dialog` (feature `egui`) con `tab_body` y `TabFloor`, para los diálogos con pestañas: recuerda el tamaño de la pestaña más grande mientras el diálogo está abierto y mantiene todas las demás de ese tamaño, de modo que al cambiar a una pestaña con menos contenido el diálogo ya no se encoge desde el centro ni se mueven los botones compartidos (Aceptar, Cancelar…); un cuerpo más alto o ancho que la ventana se desplaza dentro en vez de crecer.
 - `nodalia-cloud` (crate nuevo, `packages/cloud`): archivos en la nube de cada persona para todas las apps. Cuentas compartidas por la suite en `…/nodalia/cloud.json` (sin secretos; las contraseñas van al llavero bajo «Nodalia Cloud») con elección opcional por app; nubes WebDAV (Nextcloud, ownCloud, NAS) y carpeta sincronizada tras una misma interfaz `Backend`; `Mirror`, la copia de trabajo local, que solo descarga lo que cambió, encola las subidas sin conexión y, si otra persona guardó antes, sube la versión local como copia en conflicto en vez de sobrescribir. Sin interfaz todavía.
