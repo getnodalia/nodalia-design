@@ -22,7 +22,7 @@
     "panel_border_color": "color.border.subtle",
 
     "card_bg_color": "color.surface.raised",
-    "card_shadow_color": "color.scrim.default",
+    "card_shadow_color": { "token": "color.scrim.default", "alpha": 0.1 },
     "card_shadow_border_color": "color.border.subtle",
     "card_insensitive_fg_color": "color.text.secondary",
 
