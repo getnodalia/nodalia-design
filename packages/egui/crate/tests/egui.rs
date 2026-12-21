@@ -223,7 +223,7 @@ fn the_scroll_bar_floats_with_no_track_and_no_outline() {
 }
 
 #[test]
-fn the_slider_maps_values_both_ways_and_survives_odd_ranges() {
+fn the_slider_survives_odd_ranges() {
     use nodalia_theme::slider::Slider;
     let ctx = egui::Context::default();
     for_egui::apply(&ctx, &Appearance::default());
@@ -232,12 +232,111 @@ fn the_slider_maps_values_both_ways_and_survives_odd_ranges() {
         (0.0, 1.0, false),
         (5.0, 5.0, true),
         (-3.0, 3.0, true),
+        (9.0, 1.0, false),
     ] {
-        let mut v = lo;
+        let mut v: f64 = lo;
         let mut out = ctx.run_ui(Default::default(), |ui| {
-            ui.add(Slider::new(&mut v, lo..=hi).logarithmic(log));
+            ui.add(Slider::new(&mut v, lo..=hi).logarithmic(log).width(1.0));
         });
         out.textures_delta.clear();
         assert!(v.is_finite());
     }
+}
+
+/// Every shape painted, with the groups opened up.
+fn flat(shape: &egui::Shape, out: &mut Vec<egui::Shape>) {
+    if let egui::Shape::Vec(v) = shape {
+        v.iter().for_each(|s| flat(s, out));
+    } else {
+        out.push(shape.clone());
+    }
+}
+
+#[test]
+fn the_slider_is_a_capsule_with_a_round_thumb_and_no_outline() {
+    use nodalia_theme::slider::Slider;
+    for (value, at_left) in [(0i32, true), (100, false)] {
+        let ctx = egui::Context::default();
+        for_egui::apply(&ctx, &Appearance::default());
+        let mut v = value;
+        let mut out = ctx.run_ui(Default::default(), |ui| {
+            ui.add(Slider::new(&mut v, 0..=100).show_value(false).width(120.0));
+        });
+        out.textures_delta.clear();
+        let mut shapes = Vec::new();
+        out.shapes.iter().for_each(|s| flat(&s.shape, &mut shapes));
+        let capsule = shapes
+            .iter()
+            .find_map(|s| match s {
+                egui::Shape::Rect(r) if (r.rect.width() - 120.0).abs() < 0.1 => Some(r.rect),
+                _ => None,
+            })
+            .expect("the capsule");
+        assert!((capsule.height() - 26.0).abs() < 0.1);
+        let thumb = shapes
+            .iter()
+            .rev()
+            .find_map(|s| match s {
+                egui::Shape::Circle(c) => Some(*c),
+                _ => None,
+            })
+            .expect("the thumb");
+        // Concentric with the round end it rests against, so the gap is even all round.
+        let end = if at_left {
+            capsule.left() + 13.0
+        } else {
+            capsule.right() - 13.0
+        };
+        assert!((thumb.center.x - end).abs() < 0.1, "{thumb:?} {capsule:?}");
+        for s in &shapes {
+            match s {
+                egui::Shape::Rect(r) => assert!(r.stroke.is_empty(), "{r:?}"),
+                egui::Shape::Circle(c) => assert!(c.stroke.is_empty(), "{c:?}"),
+                _ => {}
+            }
+        }
+    }
+}
+
+#[test]
+fn a_press_on_the_slider_sets_a_value_on_its_step() {
+    use nodalia_theme::slider::Slider;
+    let ctx = egui::Context::default();
+    for_egui::apply(&ctx, &Appearance::default());
+    let mut v = 0.0f32;
+    let mut rect = egui::Rect::NOTHING;
+    let mut changed = false;
+    for frame in 0..3 {
+        let pos = rect.center();
+        let events = if frame < 2 {
+            vec![]
+        } else {
+            vec![
+                egui::Event::PointerMoved(pos),
+                egui::Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed: true,
+                    modifiers: Default::default(),
+                },
+            ]
+        };
+        let input = egui::RawInput {
+            events,
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| {
+            let r = ui.add(
+                Slider::new(&mut v, 0.0..=10.0)
+                    .step_by(5.0)
+                    .show_value(false)
+                    .width(120.0),
+            );
+            rect = r.rect;
+            changed |= r.changed();
+        });
+        out.textures_delta.clear();
+    }
+    assert!(changed);
+    assert_eq!(v, 5.0);
 }
