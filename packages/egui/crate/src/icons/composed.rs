@@ -28,12 +28,15 @@ pub(super) enum Role {
     Tan,
     /// Metal, plastic: a printer body.
     Steel,
+    /// The colour the caller gives: what a drawing pen draws with ([`paint_tinted`]).
+    Tint(Color32),
 }
 
 impl Role {
     fn color(self, ink: Color32, dark: bool) -> Color32 {
         let (l, d) = match self {
             Role::Ink => return ink,
+            Role::Tint(c) => return c,
             Role::Paper => (0xFF_FFFF, 0x30_3644),
             Role::White => (0xFF_FFFF, 0xEE_F1F6),
             Role::Blue => (0x2F_6FD6, 0x6F_A8F7),
@@ -58,13 +61,41 @@ use Role::{Blue, Green, Ink, Orange, Paper, Purple, Red, Steel, Tan, Teal, White
 /// The composed icons by NDL name, sorted by name.
 #[rustfmt::skip]
 static COMPOSED: &[(&str, &[Layer])] = &[
+    ("accessibility", &[
+        (Blue, &[r#"<circle cx="12" cy="12" r="8.75" fill="1" stroke="none"/>"#]),
+        (White, &[r#"<circle cx="12" cy="7.6" r="1.5" fill="1" stroke="none"/>"#, r#"<path d="M7.75 10.5h8.5M12 10.5v3.25l-2.25 3.75M12 13.75l2.25 3.75"/>"#]),
+    ]),
+    ("arrange-windows", &[
+        (Paper, &[r#"<rect x="3.5" y="3.5" width="17" height="7.5" rx="1.5" fill="1" stroke="none"/>"#, r#"<rect x="3.5" y="13" width="17" height="7.5" rx="1.5" fill="1" stroke="none"/>"#]),
+        (Blue, &[r#"<path d="M3.5 6.5V5A1.5 1.5 0 0 1 5 3.5h14A1.5 1.5 0 0 1 20.5 5v1.5z" fill="1" stroke="none"/>"#]),
+        (Orange, &[r#"<path d="M3.5 16v-1.5A1.5 1.5 0 0 1 5 13h14a1.5 1.5 0 0 1 1.5 1.5V16z" fill="1" stroke="none"/>"#]),
+        (Ink, &[r#"<rect x="3.5" y="3.5" width="17" height="7.5" rx="1.5"/>"#, r#"<rect x="3.5" y="13" width="17" height="7.5" rx="1.5"/>"#]),
+    ]),
+    ("book", &[
+        (Paper, &[r#"<path d="M12 6.5C10 5 7.5 4.5 4 4.5V18c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4.5c-3.5 0-6 .5-8 2z" fill="1" stroke="none"/>"#]),
+        (Blue, &[r#"<path d="M12 6.5C10 5 7.5 4.5 4 4.5V18c3.5 0 6 .5 8 2z" fill="1" fill-opacity="0.25" stroke="none"/>"#]),
+        (Ink, &[r#"<path d="M12 6.5C10 5 7.5 4.5 4 4.5V18c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4.5c-3.5 0-6 .5-8 2z"/>"#, r#"<path d="M12 6.5V20"/>"#]),
+    ]),
     ("bookmark", &[
         (Red, &[r#"<path d="M7 4h10a1 1 0 0 1 1 1v15.5l-6-4-6 4V5a1 1 0 0 1 1-1z" fill="1" stroke="none"/>"#]),
         (Ink, &[r#"<path d="M7 4h10a1 1 0 0 1 1 1v15.5l-6-4-6 4V5a1 1 0 0 1 1-1z"/>"#]),
     ]),
     ("borders", &[
-        (Steel, &[r#"<path d="M4 4h16M20 4v16M4 4v16M12 4v16M4 12h16" stroke-dasharray="1.5 2.5"/>"#]),
+        (Paper, &[r#"<rect x="4" y="4" width="16" height="16" fill="1" stroke="none"/>"#]),
+        (Steel, &[r#"<path d="M4 4h16v16M4 4v16M12 4v16M4 12h16"/>"#]),
         (Blue, &[r#"<path d="M3.5 20h17"/>"#]),
+    ]),
+    ("bulb", &[
+        (Yellow, &[r#"<path d="M12 3.5a6.25 6.25 0 0 0-3.5 11.4V17h7v-2.1A6.25 6.25 0 0 0 12 3.5z" fill="1" stroke="none"/>"#]),
+        (Ink, &[r#"<path d="M12 3.5a6.25 6.25 0 0 0-3.5 11.4V17h7v-2.1A6.25 6.25 0 0 0 12 3.5z"/>"#]),
+        (Steel, &[r#"<path d="M9.5 20.5h5"/>"#]),
+    ]),
+    ("calculator", &[
+        (Paper, &[r#"<rect x="5" y="3.5" width="14" height="17" rx="1.5" fill="1" stroke="none"/>"#]),
+        (Teal, &[r#"<rect x="8" y="6.5" width="8" height="3.5" rx="0.5" fill="1" stroke="none"/>"#]),
+        (Ink, &[r#"<rect x="5" y="3.5" width="14" height="17" rx="1.5"/>"#]),
+        (Steel, &[r#"<circle cx="8.75" cy="13.5" r="1.1" fill="1" stroke="none"/>"#, r#"<circle cx="12" cy="13.5" r="1.1" fill="1" stroke="none"/>"#, r#"<circle cx="8.75" cy="17" r="1.1" fill="1" stroke="none"/>"#, r#"<circle cx="12" cy="17" r="1.1" fill="1" stroke="none"/>"#]),
+        (Orange, &[r#"<circle cx="15.25" cy="13.5" r="1.1" fill="1" stroke="none"/>"#, r#"<circle cx="15.25" cy="17" r="1.1" fill="1" stroke="none"/>"#]),
     ]),
     ("calendar", &[
         (Paper, &[r#"<rect x="4" y="5.5" width="16" height="14.5" rx="1.5" fill="1" stroke="none"/>"#]),
@@ -110,11 +141,37 @@ static COMPOSED: &[(&str, &[Layer])] = &[
         (Yellow, &[r#"<path d="M5.5 4.5h13A1.5 1.5 0 0 1 20 6v9a1.5 1.5 0 0 1-1.5 1.5H11L6.5 20v-3.500h-1A1.5 1.5 0 0 1 4 15V6a1.5 1.5 0 0 1 1.5-1.5z" fill="1" fill-opacity="0.9" stroke="none"/>"#]),
         (Orange, &[r#"<path d="M5.5 4.5h13A1.5 1.5 0 0 1 20 6v9a1.5 1.5 0 0 1-1.5 1.5H11L6.5 20v-3.500h-1A1.5 1.5 0 0 1 4 15V6a1.5 1.5 0 0 1 1.5-1.5z"/>"#]),
     ]),
+    ("comment-add", &[
+        (Yellow, &[r#"<path d="M12 4.5H5.5A1.5 1.5 0 0 0 4 6v9a1.5 1.5 0 0 0 1.5 1.5h1V20l4.5-3.5h7.5A1.5 1.5 0 0 0 20 15v-3.5H12z" fill="1" fill-opacity="0.9" stroke="none"/>"#]),
+        (Orange, &[r#"<path d="M12 4.5H5.5A1.5 1.5 0 0 0 4 6v9a1.5 1.5 0 0 0 1.5 1.5h1V20l4.5-3.5h7.5A1.5 1.5 0 0 0 20 15v-3.5"/>"#]),
+        (Green, &[r#"<path d="M17 3v6.5M13.75 6.25h6.5"/>"#]),
+    ]),
+    ("comment-delete", &[
+        (Yellow, &[r#"<path d="M12 4.5H5.5A1.5 1.5 0 0 0 4 6v9a1.5 1.5 0 0 0 1.5 1.5h1V20l4.5-3.5h7.5A1.5 1.5 0 0 0 20 15v-3.5H12z" fill="1" fill-opacity="0.9" stroke="none"/>"#]),
+        (Orange, &[r#"<path d="M12 4.5H5.5A1.5 1.5 0 0 0 4 6v9a1.5 1.5 0 0 0 1.5 1.5h1V20l4.5-3.5h7.5A1.5 1.5 0 0 0 20 15v-3.5"/>"#]),
+        (Red, &[r#"<path d="M14.75 3.75l4.75 4.75M19.5 3.75l-4.75 4.75"/>"#]),
+    ]),
+    ("comment-next", &[
+        (Yellow, &[r#"<path d="M5.5 4.5h13A1.5 1.5 0 0 1 20 6v9a1.5 1.5 0 0 1-1.5 1.5H11L6.5 20v-3.5h-1A1.5 1.5 0 0 1 4 15V6a1.5 1.5 0 0 1 1.5-1.5z" fill="1" fill-opacity="0.9" stroke="none"/>"#]),
+        (Orange, &[r#"<path d="M5.5 4.5h13A1.5 1.5 0 0 1 20 6v9a1.5 1.5 0 0 1-1.5 1.5H11L6.5 20v-3.5h-1A1.5 1.5 0 0 1 4 15V6a1.5 1.5 0 0 1 1.5-1.5z"/>"#]),
+        (Blue, &[r#"<path d="M8 10.5h7.5M12.5 7.5l3 3-3 3"/>"#]),
+    ]),
+    ("comment-previous", &[
+        (Yellow, &[r#"<path d="M5.5 4.5h13A1.5 1.5 0 0 1 20 6v9a1.5 1.5 0 0 1-1.5 1.5H11L6.5 20v-3.5h-1A1.5 1.5 0 0 1 4 15V6a1.5 1.5 0 0 1 1.5-1.5z" fill="1" fill-opacity="0.9" stroke="none"/>"#]),
+        (Orange, &[r#"<path d="M5.5 4.5h13A1.5 1.5 0 0 1 20 6v9a1.5 1.5 0 0 1-1.5 1.5H11L6.5 20v-3.5h-1A1.5 1.5 0 0 1 4 15V6a1.5 1.5 0 0 1 1.5-1.5z"/>"#]),
+        (Blue, &[r#"<path d="M16 10.5H8.5M11.5 7.5l-3 3 3 3"/>"#]),
+    ]),
     ("comments", &[
         (Paper, &[r#"<path d="M8 4.5h10.5A1.5 1.5 0 0 1 20 6v7H8z" fill="1" stroke="none"/>"#]),
         (Ink, &[r#"<path d="M8 4.5h10.5A1.5 1.5 0 0 1 20 6v7"/>"#]),
         (Yellow, &[r#"<path d="M5.5 8h10A1.5 1.5 0 0 1 17 9.5v6a1.5 1.5 0 0 1-1.5 1.5H10l-3.500 3v-3h-1A1.5 1.5 0 0 1 4 15.5v-6A1.5 1.5 0 0 1 5.5 8z" fill="1" fill-opacity="0.9" stroke="none"/>"#]),
         (Orange, &[r#"<path d="M5.5 8h10A1.5 1.5 0 0 1 17 9.5v6a1.5 1.5 0 0 1-1.5 1.5H10l-3.500 3v-3h-1A1.5 1.5 0 0 1 4 15.5v-6A1.5 1.5 0 0 1 5.5 8z"/>"#]),
+    ]),
+    ("compare", &[
+        (Paper, &[r#"<rect x="3.5" y="5" width="7" height="14" rx="1.25" fill="1" stroke="none"/>"#, r#"<rect x="13.5" y="5" width="7" height="14" rx="1.25" fill="1" stroke="none"/>"#]),
+        (Ink, &[r#"<rect x="3.5" y="5" width="7" height="14" rx="1.25"/>"#, r#"<rect x="13.5" y="5" width="7" height="14" rx="1.25"/>"#]),
+        (Red, &[r#"<path d="M5.75 9h2.5M5.75 12h2.5"/>"#]),
+        (Green, &[r#"<path d="M15.75 9h2.5M15.75 12h2.5M15.75 15h2.5"/>"#]),
     ]),
     ("conditional-format", &[
         (Paper, &[r#"<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="1" stroke="none"/>"#]),
@@ -133,9 +190,19 @@ static COMPOSED: &[(&str, &[Layer])] = &[
         (Steel, &[r#"<path d="M8.6 8 20 17.5"/>"#, r#"<path d="M8.6 16 20 6.5"/>"#]),
         (Red, &[r#"<circle cx="6.5" cy="6.5" r="2.5"/>"#, r#"<circle cx="6.5" cy="17.5" r="2.5"/>"#]),
     ]),
+    ("data-validation", &[
+        (Paper, &[r#"<rect x="3.5" y="4" width="17" height="7" rx="1.5" fill="1" stroke="none"/>"#]),
+        (Ink, &[r#"<rect x="3.5" y="4" width="17" height="7" rx="1.5"/>"#]),
+        (Green, &[r#"<path d="M4 17l2.5 2.5 4.25-4.75"/>"#]),
+        (Red, &[r#"<path d="M15 14.75l4.75 4.75M19.75 14.75 15 19.5"/>"#]),
+    ]),
     ("delete", &[
         (Red, &[r#"<path d="M6.5 7l.8 12.1a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7z" fill="1" fill-opacity="0.22" stroke="none"/>"#, r#"<path d="M6.5 7l.8 12.1a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7"/>"#, r#"<path d="M10 11v5.5M14 11v5.5"/>"#]),
         (Ink, &[r#"<path d="M4 7h16"/>"#, r#"<path d="M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2"/>"#]),
+    ]),
+    ("effect-options", &[
+        (Yellow, &[r#"<path d="M10.5 3.5l1.7 4.8L17 10l-4.8 1.7-1.7 4.8-1.7-4.8L4 10l4.8-1.7z" fill="1"/>"#]),
+        (Purple, &[r#"<path d="M14 17.5l3 3 3-3"/>"#]),
     ]),
     ("effects", &[
         (Ink, &[r#"<path d="M11.5 4.5H10A2.5 2.5 0 0 0 7.5 7v12.5"/>"#, r#"<path d="M5 10.5h5.5"/>"#]),
@@ -177,6 +244,12 @@ static COMPOSED: &[(&str, &[Layer])] = &[
         (Yellow, &[r#"<path d="M3.5 18.5v-12A1.5 1.5 0 0 1 5 5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 9v9.500A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.500-1.5z" fill="1" stroke="none"/>"#]),
         (Orange, &[r#"<path d="M3.5 18.5v-12A1.5 1.5 0 0 1 5 5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 9v9.500A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.500-1.5z"/>"#]),
     ]),
+    ("footer", &[
+        (Paper, &[r#"<rect x="4.5" y="3.5" width="15" height="17" rx="1" fill="1" stroke="none"/>"#]),
+        (Blue, &[r#"<path d="M4.5 15h15v4.5a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z" fill="1" stroke="none"/>"#]),
+        (Ink, &[r#"<rect x="4.5" y="3.5" width="15" height="17" rx="1"/>"#]),
+        (Steel, &[r#"<path d="M8 7.5h8M8 11h8"/>"#]),
+    ]),
     ("format-as-table", &[
         (Paper, &[r#"<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="1" stroke="none"/>"#]),
         (Blue, &[r#"<path d="M3.5 9V5.5A1.5 1.5 0 0 1 5 4h14a1.5 1.5 0 0 1 1.5 1.5V9z" fill="1" stroke="none"/>"#, r#"<path d="M3.5 14.5h17V18.500A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.500-1.5z" fill="1" fill-opacity="0.3" stroke="none"/>"#]),
@@ -195,6 +268,11 @@ static COMPOSED: &[(&str, &[Layer])] = &[
     ("function", &[
         (Ink, &[r#"<path d="M11.5 4h-1.250A2.250 2.250 0 0 0 8 6.250v11.500A2.250 2.250 0 0 1 5.750 20H5"/>"#, r#"<path d="M5 10h6"/>"#]),
         (Green, &[r#"<path d="M13 10.500l6 7M19 10.500l-6 7"/>"#]),
+    ]),
+    ("globe", &[
+        (Blue, &[r#"<circle cx="12" cy="12" r="8.5" fill="1" fill-opacity="0.25" stroke="none"/>"#]),
+        (Green, &[r#"<path d="M12 3.5c2.5 2.3 3.8 5.2 3.8 8.5s-1.3 6.2-3.8 8.5c-2.5-2.3-3.8-5.2-3.8-8.5S9.5 5.8 12 3.5zM3.5 12h17"/>"#]),
+        (Blue, &[r#"<circle cx="12" cy="12" r="8.5"/>"#]),
     ]),
     ("graphic-styles", &[
         (Blue, &[r#"<rect x="4" y="4" width="6" height="6" rx="1.25" fill="1"/>"#]),
@@ -226,15 +304,50 @@ static COMPOSED: &[(&str, &[Layer])] = &[
         (Ink, &[r#"<rect x="5" y="3" width="14" height="18" rx="1.5"/>"#]),
         (Blue, &[r#"<rect x="7.75" y="6" width="3" height="4" rx="0.5" fill="1"/>"#, r#"<rect x="13.25" y="6" width="3" height="4" rx="0.5" fill="1"/>"#, r#"<rect x="7.75" y="13.5" width="3" height="4" rx="0.5" fill="1"/>"#, r#"<rect x="13.25" y="13.5" width="3" height="4" rx="0.5" fill="1"/>"#]),
     ]),
+    ("header", &[
+        (Paper, &[r#"<rect x="4.5" y="3.5" width="15" height="17" rx="1" fill="1" stroke="none"/>"#]),
+        (Blue, &[r#"<path d="M5.5 3.5h13a1 1 0 0 1 1 1V9h-15V4.5a1 1 0 0 1 1-1z" fill="1" stroke="none"/>"#]),
+        (Ink, &[r#"<rect x="4.5" y="3.5" width="15" height="17" rx="1"/>"#]),
+        (Steel, &[r#"<path d="M8 13h8M8 16.5h8"/>"#]),
+    ]),
+    ("header-footer", &[
+        (Paper, &[r#"<rect x="4.5" y="3.5" width="15" height="17" rx="1" fill="1" stroke="none"/>"#]),
+        (Blue, &[r#"<path d="M5.5 3.5h13a1 1 0 0 1 1 1V8h-15V4.5a1 1 0 0 1 1-1zM4.5 16h15v3.5a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z" fill="1" stroke="none"/>"#]),
+        (Ink, &[r#"<rect x="4.5" y="3.5" width="15" height="17" rx="1"/>"#]),
+        (Steel, &[r#"<path d="M8 12h8"/>"#]),
+    ]),
     ("highlight", &[
         (Yellow, &[r#"<path d="M14.5 4.5l5 5L11 18H6v-5z" fill="1" stroke="none"/>"#, r#"<path d="M4 21h8"/>"#]),
         (Ink, &[r#"<path d="M14.5 4.5l5 5L11 18H6v-5z"/>"#]),
+    ]),
+    ("histogram", &[
+        (Blue, &[r#"<rect x="5" y="12" width="3.5" height="7" rx="0.5" fill="1" stroke="none"/>"#]),
+        (Orange, &[r#"<rect x="10.25" y="5" width="3.5" height="14" rx="0.5" fill="1" stroke="none"/>"#]),
+        (Green, &[r#"<rect x="15.5" y="8.5" width="3.5" height="10.5" rx="0.5" fill="1" stroke="none"/>"#]),
+        (Ink, &[r#"<path d="M3.5 20.5h17"/>"#]),
+    ]),
+    ("history", &[
+        (Blue, &[r#"<path d="M4.25 13.5A8 8 0 1 0 6.3 6.4"/>"#, r#"<path d="M3.5 4.5v4h4"/>"#]),
+        (Ink, &[r#"<path d="M12 8v4l2.5 2"/>"#]),
     ]),
     ("image", &[
         (Blue, &[r#"<rect x="3.5" y="5" width="17" height="14" rx="1.5" fill="1" fill-opacity="0.28" stroke="none"/>"#]),
         (Green, &[r#"<path d="M3.5 16 8 12l4 3.5 3-2.5 5.5 4.5V17.500A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.500-1.5z" fill="1" stroke="none"/>"#]),
         (Yellow, &[r#"<circle cx="8.5" cy="9.5" r="1.7" fill="1" stroke="none"/>"#]),
         (Ink, &[r#"<rect x="3.5" y="5" width="17" height="14" rx="1.5"/>"#]),
+    ]),
+    ("index", &[
+        (Paper, &[r#"<path d="M5 18V5a1.5 1.5 0 0 1 1.5-1.5H17v16H6.5A1.5 1.5 0 0 1 5 18z" fill="1" stroke="none"/>"#]),
+        (Orange, &[r#"<path d="M17 5.5h2.5V9H17z" fill="1"/>"#]),
+        (Green, &[r#"<path d="M17 11.5h2.5V15H17z" fill="1"/>"#]),
+        (Ink, &[r#"<path d="M5 18V5a1.5 1.5 0 0 1 1.5-1.5H17v16H6.5A1.5 1.5 0 0 1 5 18z"/>"#]),
+        (Steel, &[r#"<path d="M8.5 8h5M8.5 11.5h5M8.5 15h3"/>"#]),
+    ]),
+    ("insert-icon", &[
+        (Orange, &[r#"<circle cx="8" cy="8" r="3.5" fill="1"/>"#]),
+        (Blue, &[r#"<rect x="13.5" y="5" width="6" height="6" rx="1" fill="1"/>"#]),
+        (Green, &[r#"<path d="M8 14l3.5 6h-7z" fill="1"/>"#]),
+        (Yellow, &[r#"<path d="M16.5 13.5l.9 2.1 2.1.3-1.6 1.5.4 2.2-1.8-1.1-1.8 1.1.4-2.2-1.6-1.5 2.1-.3z" fill="1"/>"#]),
     ]),
     ("layers", &[
         (Steel, &[r#"<path d="M3 17L12 13L21 17L12 21Z" fill="1" fill-opacity="0.45"/>"#]),
@@ -253,6 +366,11 @@ static COMPOSED: &[(&str, &[Layer])] = &[
     ("lock", &[
         (Steel, &[r#"<path d="M8 11V8a4 4 0 0 1 8 0v3"/>"#]),
         (Yellow, &[r#"<rect x="5" y="11" width="14" height="9.5" rx="1.5" fill="1"/>"#]),
+    ]),
+    ("macro", &[
+        (Paper, &[r#"<path d="M14 3.5H6.5A1.5 1.5 0 0 0 5 5v14a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V8.5z" fill="1" stroke="none"/>"#]),
+        (Ink, &[r#"<path d="M14 3.5H6.5A1.5 1.5 0 0 0 5 5v14a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V8.5z"/>"#, r#"<path d="M14 3.5v5h5"/>"#]),
+        (Green, &[r#"<path d="M9.75 11v6.5l5.5-3.25z" fill="1"/>"#]),
     ]),
     ("mail", &[
         (Paper, &[r#"<rect x="3.5" y="5.5" width="17" height="13" rx="1.5" fill="1" stroke="none"/>"#]),
@@ -311,6 +429,11 @@ static COMPOSED: &[(&str, &[Layer])] = &[
         (Ink, &[r#"<path d="M14 20.500H6a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1h8.500L19 8v4"/>"#, r#"<path d="M14.500 3.500V8H19"/>"#]),
         (Teal, &[r#"<path d="M18 14.500s-2.500 2.750-2.500 4.250a2.500 2.500 0 0 0 5 0c0-1.500-2.500-4.250-2.500-4.250z" fill="1"/>"#]),
     ]),
+    ("page-number", &[
+        (Paper, &[r#"<rect x="4.5" y="3.5" width="15" height="17" rx="1" fill="1" stroke="none"/>"#]),
+        (Ink, &[r#"<rect x="4.5" y="3.5" width="15" height="17" rx="1"/>"#]),
+        (Blue, &[r#"<path d="M10 10.5l2.5-2v8M10 16.5h5"/>"#]),
+    ]),
     ("palette", &[
         (Paper, &[r#"<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.200 0 2-.800 2-1.800 0-.500-.200-.900-.500-1.300-.300-.300-.500-.800-.500-1.200 0-1 .800-1.700 1.800-1.700H17a3.5 3.5 0 0 0 3.500-3.500c0-4.100-3.800-7.500-8.500-7.500z" fill="1" stroke="none"/>"#]),
         (Ink, &[r#"<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.200 0 2-.800 2-1.800 0-.500-.200-.900-.500-1.300-.300-.300-.500-.800-.500-1.200 0-1 .800-1.700 1.800-1.700H17a3.5 3.5 0 0 0 3.500-3.500c0-4.100-3.800-7.500-8.500-7.500z"/>"#]),
@@ -331,6 +454,11 @@ static COMPOSED: &[(&str, &[Layer])] = &[
         (Blue, &[r#"<path d="M12 3.5l5 9-2.500 6h-5L7 12.5z" fill="1" fill-opacity="0.3" stroke="none"/>"#]),
         (Ink, &[r#"<path d="M12 3.5l5 9-2.500 6h-5L7 12.5z"/>"#, r#"<path d="M12 3.5v8.5"/>"#, r#"<circle cx="12" cy="13.5" r="1.5"/>"#]),
         (Blue, &[r#"<path d="M8.5 21h7"/>"#]),
+    ]),
+    ("pencil", &[
+        (Yellow, &[r#"<path d="M15.5 4.6a2.12 2.12 0 0 1 3 3L8 18l-4 1.5L5.5 15.5z" fill="1" stroke="none"/>"#]),
+        (Red, &[r#"<path d="M15.5 4.6a2.12 2.12 0 0 1 3 3l-2 2-3-3z" fill="1" stroke="none"/>"#]),
+        (Ink, &[r#"<path d="M15.5 4.6a2.12 2.12 0 0 1 3 3L8 18l-4 1.5L5.5 15.5z"/>"#, r#"<path d="M13.5 6.5l3 3"/>"#]),
     ]),
     ("pivot-table", &[
         (Paper, &[r#"<rect x="3.5" y="3.5" width="17" height="17" rx="1.5" fill="1" stroke="none"/>"#]),
@@ -354,6 +482,11 @@ static COMPOSED: &[(&str, &[Layer])] = &[
         (Blue, &[r#"<rect x="4" y="4" width="6" height="6" rx="1" fill="1"/>"#]),
         (Orange, &[r#"<rect x="14" y="14" width="6" height="6" rx="1" fill="1"/>"#]),
         (Ink, &[r#"<path d="M13.500 7h3.500a2.500 2.500 0 0 1 2.500 2.500v1M10.500 17H7a2.500 2.500 0 0 1-2.500-2.500v-1"/>"#, r#"<path d="M17.500 8.750l2 2 2-2M6.500 15.250l-2-2-2 2"/>"#]),
+    ]),
+    ("repeat-header", &[
+        (Paper, &[r#"<rect x="3.5" y="4" width="17" height="16" rx="1.5" fill="1" stroke="none"/>"#]),
+        (Blue, &[r#"<path d="M3.5 8.5v-3A1.5 1.5 0 0 1 5 4h14a1.5 1.5 0 0 1 1.5 1.5v3z" fill="1" stroke="none"/>"#]),
+        (Ink, &[r#"<rect x="3.5" y="4" width="17" height="16" rx="1.5"/>"#, r#"<path d="M3.5 8.5h17M3.5 14.25h17M9.25 8.5V20"/>"#]),
     ]),
     ("replace", &[
         (Blue, &[r#"<circle cx="9" cy="9" r="4.5" fill="1" fill-opacity="0.25" stroke="none"/>"#]),
@@ -379,6 +512,10 @@ static COMPOSED: &[(&str, &[Layer])] = &[
         (Paper, &[r#"<rect x="3.5" y="13" width="7.5" height="6.5" rx="1" fill="1" stroke="none"/>"#, r#"<rect x="13" y="13" width="7.5" height="6.5" rx="1" fill="1" stroke="none"/>"#]),
         (Ink, &[r#"<rect x="3.5" y="13" width="7.5" height="6.5" rx="1"/>"#, r#"<rect x="13" y="13" width="7.5" height="6.5" rx="1"/>"#]),
     ]),
+    ("select-objects", &[
+        (Green, &[r#"<path d="M12 3h9v9h-9z" fill="1" fill-opacity="0.35"/>"#]),
+        (Ink, &[r#"<path d="M4 6v14l3.5-3.5 3 5 2-1-3-5 4.5-.5z" fill="1"/>"#]),
+    ]),
     ("shapes", &[
         (Orange, &[r#"<rect x="11.5" y="4" width="8.5" height="8.5" rx="1" fill="1" fill-opacity="0.85"/>"#]),
         (Blue, &[r#"<circle cx="8" cy="15.5" r="4.5" fill="1" fill-opacity="0.85"/>"#]),
@@ -387,6 +524,10 @@ static COMPOSED: &[(&str, &[Layer])] = &[
         (Ink, &[r#"<path d="M8.200 10.900l7.600-3.800M8.200 13.100l7.600 3.800"/>"#]),
         (Blue, &[r#"<circle cx="6" cy="12" r="2.5" fill="1"/>"#]),
         (Green, &[r#"<circle cx="18" cy="6" r="2.5" fill="1"/>"#, r#"<circle cx="18" cy="18" r="2.5" fill="1"/>"#]),
+    ]),
+    ("shield", &[
+        (Blue, &[r#"<path d="M12 3.5l7 2.5v5.5c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6z" fill="1"/>"#]),
+        (White, &[r#"<path d="M8.75 12l2.25 2.25 4.25-4.75"/>"#]),
     ]),
     ("shrink-font", &[
         (Ink, &[r#"<path d="M4 19.5 8.5 9l4.5 10.5M5.5 16h6"/>"#]),
@@ -409,6 +550,11 @@ static COMPOSED: &[(&str, &[Layer])] = &[
         (Blue, &[r#"<rect x="3.5" y="16" width="6" height="4.5" rx="1" fill="1"/>"#]),
         (Orange, &[r#"<rect x="14.5" y="16" width="6" height="4.5" rx="1" fill="1"/>"#]),
         (Ink, &[r#"<path d="M12 8v4M6.5 16v-4h11v4"/>"#]),
+    ]),
+    ("solver", &[
+        (Purple, &[r#"<rect x="6" y="6" width="12" height="12" rx="1.5" fill="1" fill-opacity="0.3"/>"#]),
+        (Orange, &[r#"<rect x="10" y="10" width="4" height="4" rx="0.5" fill="1"/>"#]),
+        (Ink, &[r#"<path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3"/>"#]),
     ]),
     ("sort-ascending", &[
         (Blue, &[r#"<path d="M3.5 11 6 4l2.500 7M4.400 8.750h3.200"/>"#]),
@@ -442,6 +588,14 @@ static COMPOSED: &[(&str, &[Layer])] = &[
         (Blue, &[r#"<path d="M6.5 16 9.750 8l3.250 8M7.600 13.500h4.300"/>"#]),
         (Orange, &[r#"<circle cx="16" cy="14" r="2" fill="1"/>"#, r#"<path d="M18 12v4"/>"#]),
     ]),
+    ("switch-windows", &[
+        (Paper, &[r#"<rect x="7.5" y="3.5" width="13" height="10.5" rx="1.5" fill="1" stroke="none"/>"#]),
+        (Orange, &[r#"<path d="M7.5 7V5A1.5 1.5 0 0 1 9 3.5h10A1.5 1.5 0 0 1 20.5 5v2z" fill="1" stroke="none"/>"#]),
+        (Ink, &[r#"<rect x="7.5" y="3.5" width="13" height="10.5" rx="1.5"/>"#]),
+        (Paper, &[r#"<rect x="3.5" y="9" width="13" height="11.5" rx="1.5" fill="1" stroke="none"/>"#]),
+        (Blue, &[r#"<path d="M3.5 12.5v-2A1.5 1.5 0 0 1 5 9h10a1.5 1.5 0 0 1 1.5 1.5v2z" fill="1" stroke="none"/>"#]),
+        (Ink, &[r#"<rect x="3.5" y="9" width="13" height="11.5" rx="1.5"/>"#]),
+    ]),
     ("symbol", &[
         (Green, &[r#"<circle cx="12" cy="7.5" r="3" fill="1"/>"#, r#"<circle cx="7.5" cy="13.5" r="3" fill="1"/>"#, r#"<circle cx="16.5" cy="13.5" r="3" fill="1"/>"#]),
         (Tan, &[r#"<path d="M12 12v8.500M9.500 20.500h5"/>"#]),
@@ -450,6 +604,11 @@ static COMPOSED: &[(&str, &[Layer])] = &[
         (Paper, &[r#"<rect x="3.5" y="5" width="17" height="14" rx="1.5" fill="1" stroke="none"/>"#]),
         (Green, &[r#"<path d="M3.5 10V6.5A1.5 1.5 0 0 1 5 5h14a1.5 1.5 0 0 1 1.5 1.500V10z" fill="1" fill-opacity="0.9" stroke="none"/>"#]),
         (Ink, &[r#"<rect x="3.5" y="5" width="17" height="14" rx="1.5"/>"#, r#"<path d="M3.5 10h17M3.5 14.5h17M9.5 5v14M15 5v14"/>"#]),
+    ]),
+    ("terminal", &[
+        (Ink, &[r#"<rect x="3.5" y="5" width="17" height="14" rx="1.5" fill="1"/>"#]),
+        (Green, &[r#"<path d="M7 9.5l3 2.5-3 2.5"/>"#]),
+        (Paper, &[r#"<path d="M12.5 15h4"/>"#]),
     ]),
     ("text-box", &[
         (Paper, &[r#"<rect x="3.5" y="5.5" width="17" height="13" rx="1" fill="1" stroke="none"/>"#]),
@@ -474,6 +633,10 @@ static COMPOSED: &[(&str, &[Layer])] = &[
         (Ink, &[r#"<rect x="3" y="3" width="10" height="10" rx="1.5"/>"#, r#"<path d="M13 11h6.500A1.500 1.500 0 0 1 21 12.500v7a1.500 1.500 0 0 1-1.500 1.500h-7a1.500 1.500 0 0 1-1.500-1.500V13"/>"#]),
         (Blue, &[r#"<path d="M5.500 11 8 5.500l2.500 5.500M6.400 9h3.200"/>"#]),
         (Orange, &[r#"<path d="M14 14.500h5M16.500 14.500V18.500M14.500 18.500h4"/>"#]),
+    ]),
+    ("unlock", &[
+        (Steel, &[r#"<path d="M8 11V8a4 4 0 0 1 7.5-2"/>"#]),
+        (Yellow, &[r#"<rect x="5" y="11" width="14" height="9.5" rx="1.5" fill="1"/>"#]),
     ]),
     ("user", &[
         (Blue, &[r#"<path d="M4.500 20a7.500 7.500 0 0 1 15 0z" fill="1"/>"#]),
@@ -527,7 +690,53 @@ static COMPOSED: &[(&str, &[Layer])] = &[
         (Green, &[r#"<rect x="8.5" y="8.5" width="7" height="7" rx="0.5" fill="1" fill-opacity="0.35"/>"#]),
         (Ink, &[r#"<path d="M4 4.5h16M4 8.5h2M18 8.5h2M4 12h2M18 12h2M4 15.5h2M18 15.5h2M4 19.5h16"/>"#]),
     ]),
+    ("zoom-actual", &[
+        (Paper, &[r#"<rect x="3.5" y="5" width="17" height="14" rx="1.5" fill="1" stroke="none"/>"#]),
+        (Ink, &[r#"<rect x="3.5" y="5" width="17" height="14" rx="1.5"/>"#]),
+        (Blue, &[r#"<path d="M7 9.75l1.5-1v6.5M15.5 9.75l1.5-1v6.5"/>"#, r#"<path d="M12.25 10.5v.01M12.25 13.75v.01"/>"#]),
+    ]),
 ];
+
+/// A drawing tool: its name, the parts in its colour, the parts in the ink and the parts in white.
+type Tinted = (
+    &'static str,
+    &'static [&'static str],
+    &'static [&'static str],
+    &'static [&'static str],
+);
+
+/// The drawing tools: a body filled with the colour the tool draws in, then its outline in the ink
+/// and its details in white, so a black pen, a red pen and a yellow highlighter are told apart.
+#[rustfmt::skip]
+static TINTED: &[Tinted] = &[
+    ("highlight",
+        &[r#"<path d="M14.5 4.5l5 5L11 18H6v-5z" fill="1" stroke="none"/>"#, r#"<path d="M4 21h9"/>"#],
+        &[r#"<path d="M14.5 4.5l5 5L11 18H6v-5z"/>"#],
+        &[]),
+    ("pen",
+        &[r#"<path d="M12 3.5l5 9-2.5 6h-5L7 12.5z" fill="1" stroke="none"/>"#, r#"<path d="M7.5 21h9"/>"#],
+        &[r#"<path d="M12 3.5l5 9-2.5 6h-5L7 12.5z"/>"#],
+        &[r#"<path d="M12 5.5v6.5"/>"#, r#"<circle cx="12" cy="13.5" r="1.25" fill="1" stroke="none"/>"#]),
+    ("pencil",
+        &[r#"<path d="M15.5 3.6a2.12 2.12 0 0 1 3 3L8 17l-4 1.5L5.5 14.5z" fill="1" stroke="none"/>"#, r#"<path d="M10 21h9"/>"#],
+        &[r#"<path d="M15.5 3.6a2.12 2.12 0 0 1 3 3L8 17l-4 1.5L5.5 14.5z"/>"#],
+        &[r#"<path d="M14 6l2.25 2.25"/>"#]),
+];
+
+/// Paints the drawing tool called `name` (`pen`, `pencil`, `highlight`) with the colour it draws
+/// in. False, with nothing painted, for any other name.
+pub fn paint_tinted(p: &Painter, rect: Rect, name: &str, tint: Color32, ink: Color32) -> bool {
+    let Some((_, body, outline, detail)) = TINTED.iter().find(|(n, ..)| *n == name) else {
+        return false;
+    };
+    let dark = p.ctx().global_style().visuals.dark_mode;
+    let layers = [
+        (Role::Tint(tint), *body),
+        (Role::Ink, *outline),
+        (Role::White, *detail),
+    ];
+    paint_layers(p, rect, &layers, ink, dark)
+}
 
 /// The layers of the composed icon called `name`.
 fn layers(name: &str) -> Option<&'static [Layer]> {
@@ -549,6 +758,10 @@ pub fn paint_composed(p: &Painter, rect: Rect, name: &str, ink: Color32, dark: b
     let Some(layers) = layers(name) else {
         return false;
     };
+    paint_layers(p, rect, layers, ink, dark)
+}
+
+fn paint_layers(p: &Painter, rect: Rect, layers: &[Layer], ink: Color32, dark: bool) -> bool {
     let side = rect.width().min(rect.height());
     // A touch finer than the bold glyph so filled parts keep their shape at ribbon sizes.
     let stroke = Some((side / 24.0 * 1.9).max(1.0));
@@ -589,6 +802,28 @@ mod tests {
             roles.dedup();
             assert!(roles.len() >= 2 || *name == "filter", "{name}");
         }
+    }
+
+    #[test]
+    fn a_drawing_tool_is_painted_with_the_colour_it_draws_in() {
+        let ctx = egui::Context::default();
+        let red = Color32::from_rgb(200, 30, 40);
+        let mut painted = Vec::new();
+        let out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let rect = Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(28.0, 28.0));
+            for name in ["pen", "pencil", "highlight", "save"] {
+                painted.push(paint_tinted(ui.painter(), rect, name, red, Color32::BLACK));
+            }
+        });
+        assert_eq!(painted, [true, true, true, false]);
+        let mut tinted = 0;
+        for s in &out.shapes {
+            if format!("{:?}", s.shape).contains(&format!("{red:?}")) {
+                tinted += 1;
+            }
+        }
+        out.drop_without_applying_deltas();
+        assert!(tinted >= 3, "{tinted}");
     }
 
     #[test]
