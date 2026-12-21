@@ -30,6 +30,7 @@ use crate::inbox::{Inbox, Request};
 struct Ivars {
     inbox: Inbox,
     handle_quit: bool,
+    handle_reopen: bool,
 }
 
 define_class!(
@@ -77,6 +78,16 @@ define_class!(
             }
             self.ivars().inbox.push(Request::Quit);
         }
+
+        // SAFETY: same two-descriptor signature as the other Apple-event handlers.
+        #[unsafe(method(reopenApplication:withReplyEvent:))]
+        fn reopen(&self, _event: &NSAppleEventDescriptor, _reply: &NSAppleEventDescriptor) {
+            // The app may be hidden (Cmd+H) or have no window: AppKit would unhide it, and ours
+            // replaces that handler, so do it here before the app is asked for a window.
+            let app = NSApplication::sharedApplication(self.mtm());
+            app.unhide(None);
+            self.ivars().inbox.push_reopen();
+        }
     }
 );
 
@@ -98,6 +109,11 @@ impl Handler {
                     andSelector: sel!(quitApplication:withReplyEvent:),
                     forEventClass: fourcc(*b"aevt"), andEventID: fourcc(*b"quit")];
             }
+            if self.ivars().handle_reopen {
+                let _: () = msg_send![&*manager, setEventHandler: self,
+                    andSelector: sel!(reopenApplication:withReplyEvent:),
+                    forEventClass: fourcc(*b"aevt"), andEventID: fourcc(*b"rapp")];
+            }
         }
     }
 }
@@ -108,9 +124,17 @@ pub(crate) struct Registration(Retained<Handler>);
 impl Registration {
     /// Register the handlers; `None` when not on the main thread (the files then only arrive on
     /// the command line, which macOS does not use for Finder launches).
-    pub(crate) fn install(inbox: Inbox, handle_quit: bool) -> Option<Registration> {
+    pub(crate) fn install(
+        inbox: Inbox,
+        handle_quit: bool,
+        handle_reopen: bool,
+    ) -> Option<Registration> {
         let mtm = MainThreadMarker::new()?;
-        let allocated = Handler::alloc(mtm).set_ivars(Ivars { inbox, handle_quit });
+        let allocated = Handler::alloc(mtm).set_ivars(Ivars {
+            inbox,
+            handle_quit,
+            handle_reopen,
+        });
         // SAFETY: NSObject's `init` completes the initialisation of our allocated subclass.
         let handler: Retained<Handler> = unsafe { msg_send![super(allocated), init] };
         // SAFETY: `installHandlers:` takes the notification and returns void; the observer is
@@ -134,7 +158,7 @@ impl Drop for Registration {
         unsafe {
             NSNotificationCenter::defaultCenter().removeObserver(&self.0);
             let manager = NSAppleEventManager::sharedAppleEventManager();
-            for id in [*b"odoc", *b"quit"] {
+            for id in [*b"odoc", *b"quit", *b"rapp"] {
                 let _: () = msg_send![&*manager, removeEventHandlerForEventClass: fourcc(*b"aevt"), andEventID: fourcc(id)];
             }
         }

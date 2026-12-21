@@ -38,6 +38,8 @@ pub mod office_combo;
 #[cfg(feature = "egui")]
 pub mod office_file;
 #[cfg(feature = "egui")]
+pub mod slider;
+#[cfg(feature = "egui")]
 pub mod thumbs;
 #[cfg(feature = "egui")]
 pub mod titlebar;

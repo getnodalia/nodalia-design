@@ -153,6 +153,30 @@ pub fn visuals_with(mode: Mode, accent: Accent) -> Visuals {
     v
 }
 
+/// The scroll bar for every suite: a slim round handle floating over the content, with no track
+/// and no outline. It rests thin and faint, widens to a comfortable grab width when the pointer
+/// comes near and when it is dragged, and takes the ink colour so it reads in light and dark.
+/// The content keeps its full width (nothing is reserved for the bar).
+pub fn scroll_style() -> egui::style::ScrollStyle {
+    egui::style::ScrollStyle {
+        floating: true,
+        bar_width: 8.0,
+        floating_width: 3.0,
+        floating_allocated_width: 0.0,
+        handle_min_length: 36.0,
+        bar_inner_margin: 2.0,
+        bar_outer_margin: 2.0,
+        foreground_color: true,
+        dormant_background_opacity: 0.0,
+        active_background_opacity: 0.0,
+        interact_background_opacity: 0.0,
+        dormant_handle_opacity: 0.18,
+        active_handle_opacity: 0.32,
+        interact_handle_opacity: 0.62,
+        ..egui::style::ScrollStyle::solid()
+    }
+}
+
 /// A full egui style: visuals, spacing, text sizes and animation time.
 pub fn style(appearance: &Appearance) -> Style {
     let d = appearance.density;
@@ -174,7 +198,7 @@ pub fn style(appearance: &Appearance) -> Style {
     s.spacing.icon_spacing = space::SM;
     s.spacing.slider_rail_height = component::SLIDER_TRACK_HEIGHT;
     s.spacing.tooltip_width = size::TOOLTIP_MAX;
-    s.spacing.scroll.bar_width = size::SCROLLBAR;
+    s.spacing.scroll = scroll_style();
 
     // Only sizes are set: NDL does not ship fonts, so the families stay whatever the app loaded.
     for (text_style, font) in &mut s.text_styles {
