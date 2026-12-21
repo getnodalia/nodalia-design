@@ -135,8 +135,8 @@ impl<'a> Entry<'a> {
 /// (Account, Preferences).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Nav<'a> {
-    /// The label of the first row, which leaves the view. Empty hides the row, for a start
-    /// screen with nothing to go back to.
+    /// The label of the first row, which leaves the view. Empty hides the row and its space, for
+    /// a start screen with nothing to go back to.
     pub back: &'a str,
     pub top: Vec<Entry<'a>>,
     /// Drawn from the bottom of the island, in the order given (top to bottom).
@@ -199,17 +199,15 @@ pub fn file_view_with(
         ))
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
-            if nav.back.is_empty() {
-                // Nothing to go back to (a start screen): keep the row's place.
-                ui.add_space(NAV_ROW);
-            } else {
+            // With nothing to go back to (a start screen) the entries begin at the top.
+            if !nav.back.is_empty() {
                 let back = nav_row(ui, look, "arrow-left", nav.back, false);
                 on_entry(BACK, &back);
                 if back.clicked() {
                     picked = Some(BACK.to_string());
                 }
+                ui.add_space(10.0);
             }
-            ui.add_space(10.0);
             entries(ui, look, &nav.top, nav.selected, &mut picked, &mut on_entry);
             ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
                 let reversed: Vec<Entry> = nav.bottom.iter().rev().cloned().collect();
@@ -763,6 +761,33 @@ mod tests {
             "the page column ends at {page_right}, past the island"
         );
         assert_eq!(picked, None, "no Back row to click");
+    }
+
+    #[test]
+    fn without_back_the_first_entry_takes_its_place() {
+        let look = Look::new(Mode::Light.palette_with(Accent::Lamina));
+        let top_of = |back: &str, id: &str| {
+            let nav = Nav {
+                back,
+                top: vec![Entry::item("home", "Home", "home")],
+                bottom: vec![],
+                selected: Some("home"),
+            };
+            let mut top = None;
+            run(|ui| {
+                let note = |entry: &str, row: &Response| {
+                    if entry == id {
+                        top = Some(row.rect.top());
+                    }
+                };
+                file_view_with(ui, &look, &nav, note, |_| {});
+            });
+            top
+        };
+        let first = top_of("Back", BACK);
+        assert!(first.is_some());
+        assert_eq!(top_of("", "home"), first, "no gap where Back would be");
+        assert!(top_of("Back", "home") > first);
     }
 
     #[test]
