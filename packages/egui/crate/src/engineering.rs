@@ -255,6 +255,9 @@ pub const fn lifted_dark(mut p: Palette) -> Palette {
     p
 }
 
+/// What a scroll bar takes from its panel in the engineering apps.
+const SCROLL_GUTTER: f32 = 10.0;
+
 /// Dresses egui for an engineering app: [`palette`], flat controls and the suite's text sizes.
 /// The app loads the fonts once ([`install_fonts`] or [`add_fonts`]) and calls this whenever the
 /// person changes the appearance. With `follow_system` both themes are installed and the desktop
@@ -272,6 +275,9 @@ pub fn apply(ctx: &egui::Context, appearance: &for_egui::Appearance, follow_syst
         };
         let mut style = for_egui::style_of(&a, &palette(mode, a.accent));
         flat_controls(&mut style.visuals);
+        // Panels here are columns of fields as wide as the panel: the bar gets a gutter of its own
+        // (only while there is something to scroll) instead of covering their right edge.
+        style.spacing.scroll.floating_allocated_width = SCROLL_GUTTER;
         ctx.set_style_of(theme, style);
         theme
     };
@@ -318,6 +324,15 @@ pub fn flat_controls(v: &mut egui::Visuals) {
         w.bg_fill = w.bg_fill.lerp_to_gamma(ink, lift);
         w.bg_stroke = egui::Stroke::NONE;
     }
+}
+
+/// The frame of a text field: a fill a shade off the panel (the field colour is the light panel's
+/// own, so it would vanish), rounded like a row, with no outline. Pass it to `TextEdit::frame`.
+pub fn field(look: &Look) -> Frame {
+    Frame::NONE
+        .fill(color(look.palette.control_bg))
+        .corner_radius(CornerRadius::same(layout::ROW_RADIUS as u8))
+        .inner_margin(Margin::symmetric(8, 6))
 }
 
 /// The frame of an island: the panel surface, rounded, padded, no stroke and no shadow.
