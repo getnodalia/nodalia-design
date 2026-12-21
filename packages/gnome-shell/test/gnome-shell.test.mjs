@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MODES, SOURCE_DIR, loadTokens, resolve } from '@nodalia/tokens/lib';
+import { MODES, SOURCE_DIR, loadTokens, resolve, contrast } from '@nodalia/tokens/lib';
 import { mapping, colorsScss, metricsScss, allSheets, sassColor, sassShadow, entryColor } from '../scripts/build.mjs';
 
 const tokens = loadTokens(SOURCE_DIR);
@@ -71,6 +71,26 @@ test('partials hold variables and imports only: no widget selectors, so no depen
   for (const [name, scss] of allSheets()) {
     for (const line of scss.split('\n')) {
       assert.match(line, /^(\/\/.*|@import '_(palette|default-colors)\.scss';|\$[a-z0-9_]+: [^;{}]+;|)$/, `${name}: ${line}`);
+    }
+  }
+});
+
+test('text the shell draws, dimmed text included, keeps AA contrast on its surface in every mode', () => {
+  // The shell dims secondary text (dates, notification source) with the "insensitive" variables, so they are
+  // read as text and must pass 4.5:1, not the lower bar for disabled controls.
+  const pairs = [
+    ['fg_color', 'bg_color'], ['insensitive_fg_color', 'bg_color'], ['fg_color', 'card_bg_color'],
+    ['card_insensitive_fg_color', 'card_bg_color'], ['system_fg_color', 'system_bg_color'],
+    ['system_insensitive_fg_color', 'system_bg_color'], ['panel_fg_color', 'panel_bg_color'],
+  ];
+  const hex = (name, mode) => {
+    const { token, mode: forced } = spec(mapping.colors[name]);
+    return resolve(tokens, token, forced ?? mode).slice(0, 7);
+  };
+  for (const mode of MODES) {
+    for (const [fg, bg] of pairs) {
+      const ratio = contrast(hex(fg, mode), hex(bg, mode));
+      assert.ok(ratio >= 4.5, `${mode}: ${fg} on ${bg} is ${ratio.toFixed(2)}:1`);
     }
   }
 });

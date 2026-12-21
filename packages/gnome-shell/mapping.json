@@ -14,7 +14,7 @@
     "system_fg_color": { "token": "color.text.primary", "mode": "dark" },
     "system_bg_color": { "token": "color.surface.panel", "mode": "dark" },
     "system_borders_color": { "token": "color.text.primary", "mode": "dark", "alpha": 0.1 },
-    "system_insensitive_fg_color": { "token": "color.text.disabled", "mode": "dark" },
+    "system_insensitive_fg_color": { "token": "color.text.tertiary", "mode": "dark" },
     "system_overlay_bg_color": { "token": "color.surface.raised", "mode": "dark" },
 
     "panel_bg_color": "color.surface.panel",
@@ -24,12 +24,12 @@
     "card_bg_color": "color.surface.raised",
     "card_shadow_color": "color.scrim.default",
     "card_shadow_border_color": "color.border.subtle",
-    "card_insensitive_fg_color": "color.text.disabled",
+    "card_insensitive_fg_color": "color.text.secondary",
 
     "borders_color": "color.border.default",
     "outer_borders_color": "color.border.subtle",
 
-    "insensitive_fg_color": "color.text.disabled",
+    "insensitive_fg_color": "color.text.tertiary",
     "insensitive_bg_color": "color.control.bg-disabled",
     "insensitive_borders_color": "color.border.subtle",
 
