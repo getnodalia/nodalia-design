@@ -1,18 +1,28 @@
 // SPDX-License-Identifier: MIT
+use egui::epaint::text::{FontInsert, FontPriority, InsertFontFamily};
+use egui::epaint::RectShape;
 use egui::{
-    pos2, vec2, Align2, Color32, ColorImage, CornerRadius, FontFamily, FontId, Rect, Sense,
-    TextureHandle, TextureOptions, Ui, ViewportCommand,
+    pos2, vec2, Align2, Color32, ColorImage, CornerRadius, FontData, FontFamily, FontId, Pos2,
+    Rect, Sense, TextureHandle, TextureOptions, Ui, ViewportCommand,
 };
 
 use std::time::{Duration, Instant};
 
 use crate::Progress;
 
-/// The card's corners: the same 16 pt as an island in the suites.
+/// The picture's corners: the same 16 pt as an island in the suites.
 pub const CARD_RADIUS: u8 = 16;
-const CARD_WIDTH: f32 = 420.0;
-const ICON: f32 = 96.0;
-const BAR_HEIGHT: f32 = 4.0;
+/// The space between the window's edge and the picture.
+const GAP: f32 = 12.0;
+/// The space around the column that holds the name.
+const PAD: f32 = 40.0;
+const ICON: f32 = 72.0;
+const TITLE: f32 = 40.0;
+const BAR_HEIGHT: f32 = 3.0;
+/// The name is set in Sora SemiBold, the brand's display face, whatever fonts the app uses. Only its
+/// Latin letters are bundled: every Nodalia app has a Latin name.
+const TITLE_FAMILY: &str = "nodalia-splash-title";
+const TITLE_FONT: &[u8] = include_bytes!("../fonts/Sora-SemiBold-latin.ttf");
 /// How long the banner stays at least, so a fast start reads as a banner and not as a flicker.
 pub const MIN_VISIBLE: Duration = Duration::from_millis(400);
 
@@ -117,9 +127,9 @@ impl Splash {
         self
     }
 
-    /// A picture for the window's background, as RGBA bytes: an openly licensed image about what
-    /// the app is for. It is scaled to cover the window and veiled with the window colour so the
-    /// text stays readable in light and dark. A size that does not match the bytes is ignored.
+    /// The banner's picture, as RGBA bytes: an openly licensed image about what the app is for. It
+    /// fills an island beside the name, cropped around its centre and never tinted, so it looks the
+    /// same in light and dark. A size that does not match the bytes is ignored.
     pub fn with_backdrop_rgba(mut self, rgba: Vec<u8>, width: u32, height: u32) -> Self {
         let (w, h) = (width as usize, height as usize);
         if w > 0 && h > 0 && w.checked_mul(h).and_then(|n| n.checked_mul(4)) == Some(rgba.len()) {
@@ -128,7 +138,22 @@ impl Splash {
         self
     }
 
-    /// The credit line shown small in the corner, e.g. "Photo: Tour Eiffel, 1888 · public domain".
+    /// Like [`Splash::with_backdrop_rgba`], from the bytes of a JPEG file. A file that cannot be
+    /// read leaves a plain island. Keep it near 1280 px wide: it is decoded before the
+    /// first frame.
+    #[cfg(feature = "jpeg")]
+    pub fn with_backdrop_jpeg(self, jpeg: &[u8]) -> Self {
+        match image::load_from_memory_with_format(jpeg, image::ImageFormat::Jpeg) {
+            Ok(picture) => {
+                let picture = picture.into_rgba8();
+                let (w, h) = picture.dimensions();
+                self.with_backdrop_rgba(picture.into_raw(), w, h)
+            }
+            Err(_) => self,
+        }
+    }
+
+    /// The credit line shown small under the progress, e.g. "Tour Eiffel, July 1888".
     pub fn with_credit(mut self, credit: &str) -> Self {
         self.credit = credit.to_owned();
         self
@@ -158,6 +183,11 @@ impl Splash {
             .is_some_and(|at| at.elapsed() >= self.min_visible)
     }
 
+    /// The colours it is drawn with.
+    pub fn colors(&self) -> Colors {
+        self.colors
+    }
+
     /// Follows a change of light/dark or accent.
     pub fn set_colors(&mut self, colors: Colors) {
         self.colors = colors;
@@ -175,138 +205,170 @@ impl Splash {
         }
     }
 
+    /// The family the name is set in. The app's own `set_fonts` drops it while the banner is still
+    /// up; it is then added again, and the app's text face stands in for the frame in between.
+    fn title_family(ui: &Ui) -> FontFamily {
+        let family = FontFamily::Name(TITLE_FAMILY.into());
+        let bound = |ui: &Ui| ui.fonts(|f| f.definitions().families.contains_key(&family));
+        if !bound(ui) {
+            ui.ctx().add_font(FontInsert::new(
+                TITLE_FAMILY,
+                FontData::from_static(TITLE_FONT),
+                vec![InsertFontFamily {
+                    family: family.clone(),
+                    priority: FontPriority::Highest,
+                }],
+            ));
+            if !bound(ui) {
+                return FontFamily::Proportional;
+            }
+        }
+        family
+    }
+
+    /// How much of an icon's width is transparent before its shape starts, at mid height.
+    fn left_margin((rgba, [w, h]): &(Vec<u8>, [usize; 2])) -> f32 {
+        let row = rgba.chunks_exact(4).skip(h / 2 * w).take(*w);
+        let empty = row.take_while(|px| px.last().is_some_and(|a| *a < 128));
+        (empty.count() as f32 / *w as f32).min(0.25)
+    }
+
+    /// The part of a `size` picture that covers `area`, cropping its longer side around the centre.
+    fn cover(size: [usize; 2], area: Rect) -> Rect {
+        let (iw, ih) = (size[0] as f32, size[1] as f32);
+        let (rw, rh) = (area.width().max(1.0), area.height().max(1.0));
+        let scale = (rw / iw).max(rh / ih);
+        let (vw, vh) = (rw / scale / iw, rh / scale / ih);
+        Rect::from_min_max(
+            pos2((1.0 - vw) / 2.0, (1.0 - vh) / 2.0),
+            pos2((1.0 + vw) / 2.0, (1.0 + vh) / 2.0),
+        )
+    }
+
+    /// Where the column and the picture go: side by side, or the picture above in a narrow window.
+    fn areas(rect: Rect) -> (Rect, Rect) {
+        let inner = rect.shrink(GAP);
+        if rect.width() >= 640.0 {
+            let split = rect.left() + (rect.width() * 0.34).clamp(280.0, 440.0);
+            (
+                Rect::from_min_max(rect.min, pos2(split, rect.bottom())),
+                Rect::from_min_max(pos2(split, inner.top()), inner.max),
+            )
+        } else {
+            let split = rect.top() + rect.height() * 0.42;
+            (
+                Rect::from_min_max(pos2(rect.left(), split), rect.max),
+                Rect::from_min_max(inner.min, pos2(inner.right(), split)),
+            )
+        }
+    }
+
+    fn texture(ui: &Ui, name: &str, data: &Option<(Vec<u8>, [usize; 2])>) -> Option<TextureHandle> {
+        let (rgba, size) = data.as_ref()?;
+        let image = ColorImage::from_rgba_unmultiplied(*size, rgba);
+        Some(ui.ctx().load_texture(name, image, TextureOptions::LINEAR))
+    }
+
     /// Paints the banner over `ui`'s whole area and keeps the animation running.
     pub fn ui(&mut self, ui: &mut Ui, progress: &Progress) {
         self.painted.get_or_insert_with(Instant::now);
+        let title_family = Self::title_family(ui);
         let rect = ui.max_rect();
         let c = self.colors;
         let painter = ui.painter_at(rect);
+        let (column, picture) = Self::areas(rect);
         painter.rect_filled(rect, CornerRadius::ZERO, c.window);
-        if self.backdrop.is_none() {
-            if let Some((rgba, size)) = &self.backdrop_data {
-                let image = ColorImage::from_rgba_unmultiplied(*size, rgba);
-                self.backdrop = Some(ui.ctx().load_texture(
-                    "nodalia-splash-backdrop",
-                    image,
-                    TextureOptions::LINEAR,
-                ));
-            }
-        }
-        if let (Some(tex), Some((_, [w, h]))) = (&self.backdrop, &self.backdrop_data) {
-            // Cover: fill the window, cropping the picture's longer side around its centre.
-            let (iw, ih) = (*w as f32, *h as f32);
-            let (rw, rh) = (rect.width().max(1.0), rect.height().max(1.0));
-            let scale = (rw / iw).max(rh / ih);
-            let (vw, vh) = (rw / scale / iw, rh / scale / ih);
-            let uv = Rect::from_min_max(
-                pos2((1.0 - vw) / 2.0, (1.0 - vh) / 2.0),
-                pos2((1.0 + vw) / 2.0, (1.0 + vh) / 2.0),
-            );
-            painter.image(tex.id(), rect, uv, Color32::WHITE);
-            painter.rect_filled(rect, CornerRadius::ZERO, c.window.gamma_multiply(0.72));
-        }
         Self::drag(ui, rect);
 
+        if self.backdrop.is_none() {
+            self.backdrop = Self::texture(ui, "nodalia-splash-backdrop", &self.backdrop_data);
+        }
         if self.icon.is_none() {
-            if let Some((rgba, size)) = &self.icon_data {
-                let image = ColorImage::from_rgba_unmultiplied(*size, rgba);
-                self.icon = Some(ui.ctx().load_texture(
-                    "nodalia-splash-icon",
-                    image,
-                    TextureOptions::LINEAR,
-                ));
-            }
+            self.icon = Self::texture(ui, "nodalia-splash-icon", &self.icon_data);
+        }
+        let island = CornerRadius::same(CARD_RADIUS);
+        painter.rect_filled(picture, island, c.card);
+        if let (Some(tex), Some((_, size))) = (&self.backdrop, &self.backdrop_data) {
+            painter.add(
+                RectShape::filled(picture, island, Color32::WHITE)
+                    .with_texture(tex.id(), Self::cover(*size, picture)),
+            );
         }
 
+        let body = column.shrink2(vec2(
+            PAD.min(column.width() * 0.1),
+            PAD.min(column.height() * 0.1),
+        ));
+        let small = |size: f32| FontId::new(size, FontFamily::Proportional);
+        let mut at: Pos2 = body.min;
+        if let Some(icon) = &self.icon {
+            // The portraits sit on the icon grid with a transparent margin: hang it outside the
+            // column, so the portrait's edge and the name's line up.
+            let margin = self.icon_data.as_ref().map_or(0.0, Self::left_margin) * ICON;
+            let r = Rect::from_min_size(pos2(at.x - margin, at.y), vec2(ICON, ICON));
+            let whole = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+            painter.image(icon.id(), r, whole, Color32::WHITE);
+            at.y += ICON + 24.0;
+        }
+        let set = |size: f32| {
+            painter.layout_no_wrap(
+                self.name.clone(),
+                FontId::new(size, title_family.clone()),
+                c.text,
+            )
+        };
+        let mut title = set(TITLE);
+        if title.size().x > body.width() {
+            title = set((TITLE * body.width() / title.size().x).max(12.0));
+        }
+        let title_height = title.size().y;
+        painter.galley(at, title, c.text);
+        at.y += title_height + 6.0;
+        painter.text(at, Align2::LEFT_TOP, &self.version, small(13.0), c.muted);
+
+        // From the bottom up: credit, progress line, what is being prepared.
+        let mut y = body.bottom();
+        if self.backdrop.is_some() && !self.credit.is_empty() {
+            painter.text(
+                pos2(body.left(), y),
+                Align2::LEFT_BOTTOM,
+                &self.credit,
+                small(11.0),
+                c.muted,
+            );
+            y -= 34.0;
+        }
         let (fraction, status) = progress.get();
         let status = if status.is_empty() {
             self.fallback_status.as_str()
         } else {
             status.as_str()
         };
-
-        let card_w = CARD_WIDTH.min((rect.width() - 32.0).max(120.0));
-        let card_h = 292.0_f32.min((rect.height() - 32.0).max(120.0));
-        let card = Rect::from_center_size(rect.center(), vec2(card_w, card_h));
-        let card_fill = if self.backdrop.is_some() {
-            c.card.gamma_multiply(0.9)
-        } else {
-            c.card
-        };
-        painter.rect_filled(card, CornerRadius::same(CARD_RADIUS), card_fill);
-
-        let mut y = card.top() + 36.0;
-        if let Some(icon) = &self.icon {
-            let r = Rect::from_min_size(pos2(card.center().x - ICON / 2.0, y), vec2(ICON, ICON));
-            painter.image(
-                icon.id(),
-                r,
-                Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
-                Color32::WHITE,
-            );
-            y += ICON + 18.0;
-        } else {
-            y += 12.0;
-        }
-        painter.text(
-            pos2(card.center().x, y),
-            Align2::CENTER_TOP,
-            &self.name,
-            FontId::new(24.0, FontFamily::Proportional),
-            c.text,
-        );
-        y += 32.0;
-        painter.text(
-            pos2(card.center().x, y),
-            Align2::CENTER_TOP,
-            &self.version,
-            FontId::new(12.0, FontFamily::Proportional),
-            c.muted,
-        );
-
-        let bar_w = card_w - 72.0;
-        let bar = Rect::from_min_size(
-            pos2(card.center().x - bar_w / 2.0, card.bottom() - 62.0),
-            vec2(bar_w, BAR_HEIGHT),
-        );
-        let pill = CornerRadius::same((BAR_HEIGHT / 2.0) as u8);
+        let width = body.width();
+        let bar = Rect::from_min_size(pos2(body.left(), y - BAR_HEIGHT), vec2(width, BAR_HEIGHT));
+        let pill = CornerRadius::same(2);
         painter.rect_filled(bar, pill, c.track);
         // Before the worker reports anything the bar slides (indeterminate); afterwards it fills.
-        let time = ui.input(|i| i.time) as f32;
         let fill = if fraction <= 0.0 {
-            let seg = bar_w * 0.28;
-            let travel = bar_w - seg;
-            let t = (time * 0.9).fract();
+            let seg = width * 0.28;
+            let t = (ui.input(|i| i.time) * 0.9).fract() as f32;
             let t = if t < 0.5 { t * 2.0 } else { (1.0 - t) * 2.0 };
-            let x = bar.left() + travel * (t * t * (3.0 - 2.0 * t));
+            let x = bar.left() + (width - seg) * (t * t * (3.0 - 2.0 * t));
             Rect::from_min_size(pos2(x, bar.top()), vec2(seg, BAR_HEIGHT))
         } else {
-            let shown = ui.ctx().animate_value_with_time(
-                ui.scope_id().with("nodalia-splash-fill"),
-                fraction,
-                0.18,
-            );
-            Rect::from_min_size(bar.min, vec2((bar_w * shown).max(BAR_HEIGHT), BAR_HEIGHT))
+            let id = ui.scope_id().with("nodalia-splash-fill");
+            let shown = ui.ctx().animate_value_with_time(id, fraction, 0.18);
+            Rect::from_min_size(bar.min, vec2((width * shown).max(BAR_HEIGHT), BAR_HEIGHT))
         };
         painter.rect_filled(fill, pill, c.accent);
         painter.text(
-            pos2(card.center().x, bar.bottom() + 14.0),
-            Align2::CENTER_TOP,
+            pos2(body.left(), bar.top() - 10.0),
+            Align2::LEFT_BOTTOM,
             status,
-            FontId::new(12.0, FontFamily::Proportional),
+            small(12.0),
             c.muted,
         );
-        if self.backdrop.is_some() && !self.credit.is_empty() {
-            painter.text(
-                pos2(rect.left() + 14.0, rect.bottom() - 12.0),
-                Align2::LEFT_BOTTOM,
-                &self.credit,
-                FontId::new(11.0, FontFamily::Proportional),
-                c.muted,
-            );
-        }
-        ui.ctx()
-            .request_repaint_after(std::time::Duration::from_millis(16));
+        ui.ctx().request_repaint_after(Duration::from_millis(16));
     }
 }
 
@@ -347,6 +409,15 @@ mod tests {
         let bad =
             Splash::new("A", "1", Colors::dark([1, 2, 3])).with_backdrop_rgba(vec![0; 3], 8, 4);
         assert!(bad.backdrop_data.is_none());
+    }
+
+    #[cfg(feature = "jpeg")]
+    #[test]
+    fn a_damaged_jpeg_leaves_the_plain_background() {
+        let mut s =
+            Splash::new("A", "1", Colors::dark([1, 2, 3])).with_backdrop_jpeg(b"not a jpeg");
+        assert!(s.backdrop_data.is_none());
+        assert!(run(&mut s, &Progress::detached()) > 0);
     }
 
     #[test]
@@ -391,5 +462,54 @@ mod tests {
         ctx.run_ui(input, |ui| splash.ui(ui, &p))
             .textures_delta
             .clear();
+    }
+
+    #[test]
+    fn a_picture_is_cropped_around_its_centre_and_never_stretched() {
+        let area = Rect::from_min_size(pos2(0.0, 0.0), vec2(100.0, 100.0));
+        let uv = Splash::cover([200, 100], area);
+        assert_eq!(uv, Rect::from_min_max(pos2(0.25, 0.0), pos2(0.75, 1.0)));
+    }
+
+    #[test]
+    fn the_picture_never_covers_the_name() {
+        for (w, h) in [
+            (1400.0, 900.0),
+            (640.0, 480.0),
+            (420.0, 700.0),
+            (200.0, 120.0),
+        ] {
+            let window = Rect::from_min_size(pos2(0.0, 0.0), vec2(w, h));
+            let (column, picture) = Splash::areas(window);
+            assert!(!column.shrink(0.5).intersects(picture), "{w}x{h}");
+            assert!(window.contains_rect(column));
+        }
+    }
+
+    #[test]
+    fn the_name_keeps_its_face_when_the_app_sets_its_own_fonts() {
+        let ctx = egui::Context::default();
+        let mut s = Splash::new("Código", "1", Colors::dark([1, 2, 3]));
+        let p = Progress::detached();
+        let mut frame = |ctx: &egui::Context| {
+            let mut out = ctx.run_ui(egui::RawInput::default(), |ui| s.ui(ui, &p));
+            out.textures_delta.clear();
+        };
+        frame(&ctx);
+        ctx.set_fonts(egui::FontDefinitions::default());
+        frame(&ctx);
+        frame(&ctx);
+        let family = FontFamily::Name(TITLE_FAMILY.into());
+        assert!(ctx.fonts(|f| f.definitions().families.contains_key(&family)));
+    }
+
+    #[test]
+    fn the_icons_transparent_margin_is_measured() {
+        let mut icon = vec![255; 8 * 4 * 4];
+        for row in icon.chunks_exact_mut(8 * 4) {
+            row[3] = 0;
+        }
+        assert_eq!(Splash::left_margin(&(icon, [8, 4])), 0.125);
+        assert_eq!(Splash::left_margin(&(vec![0; 64], [4, 4])), 0.25);
     }
 }
