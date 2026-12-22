@@ -197,6 +197,12 @@ Las mismas secciones, en el mismo orden, en las tres apps; una app omite la que 
 6. **Rendimiento**: GPU, suavizado, hilos (Vortia: núcleos del cálculo).
 7. **Actualizaciones**.
 
+Cada página lleva icono en la navegación y una frase bajo el título. Un ajuste que cambia el
+aspecto de algo se elige con dibujos (`Cx::cards`, `Cx::tiles`), no con palabras sueltas; dos o
+tres palabras cortas van en `Cx::choice`; sí o no, en `Cx::switch`. Donde varios ajustes actúan
+sobre lo mismo (la hoja, las gráficas), la página abre con `Cx::preview`, que lo enseña en vivo.
+Los dibujos se hacen en código sobre `preferences::pictures::Sheet`, con los colores del tema.
+
 ## Diálogos
 
 Ventanas NDL (`ndl_window` o equivalente) con controles integrados, nunca la barra de título de

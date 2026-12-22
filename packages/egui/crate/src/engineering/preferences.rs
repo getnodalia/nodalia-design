@@ -6,6 +6,10 @@
 //! The rows are flat: the label and its hint on the left, the control on the right, separated by
 //! a hairline. Nothing is outlined; a control that needs a surface gets the field fill.
 //!
+//! A setting that changes how something looks is picked from pictures ([`Cx::cards`],
+//! [`Cx::tiles`]) with the drawings of [`pictures`] or the app's own; a few short words are a
+//! [`Cx::choice`], on and off a [`Cx::switch`], and [`Cx::preview`] shows the result live.
+//!
 //! ```no_run
 //! # fn draw(ui: &mut egui::Ui, look: &nodalia_theme::engineering::Look) {
 //! use nodalia_theme::engineering::preferences::{self as prefs, Page, State};
@@ -21,12 +25,17 @@
 //! # }
 //! ```
 
+mod cards;
+pub mod pictures;
+
+pub use cards::{Card, Picture};
+
 use std::cell::{Cell, RefCell};
 
 use egui::{vec2, Color32, CornerRadius, Rect, RichText, Sense, Ui, UiBuilder};
 
-use super::{body, caption, field, layout, panel_title, Look};
-use crate::for_egui::color;
+use super::{body, caption, dialog_title, field, layout, panel_title, Look};
+use crate::{for_egui::color, icons};
 
 /// One page of the sidebar. `group` is the caption it sits under; pages with the same group are
 /// listed together, in the order given.
@@ -35,11 +44,31 @@ pub struct Page<'a> {
     pub id: &'a str,
     pub label: &'a str,
     pub group: &'a str,
+    /// The NDL icon in front of the label; empty for none.
+    pub icon: &'a str,
+    /// One sentence under the title of the page; empty for none.
+    pub about: &'a str,
 }
 
 impl<'a> Page<'a> {
     pub fn new(id: &'a str, label: &'a str, group: &'a str) -> Self {
-        Page { id, label, group }
+        Page {
+            id,
+            label,
+            group,
+            icon: "",
+            about: "",
+        }
+    }
+
+    pub fn icon(mut self, icon: &'a str) -> Self {
+        self.icon = icon;
+        self
+    }
+
+    pub fn about(mut self, about: &'a str) -> Self {
+        self.about = about;
+        self
     }
 }
 
@@ -136,16 +165,33 @@ impl Cx<'_> {
         if !matches(&self.query, label, hint) {
             return None;
         }
+        Some(self.row_always(ui, label, hint, control))
+    }
+
+    /// The title of the section, before its first row that is on screen.
+    fn heading(&self, ui: &mut Ui) {
+        let Some(title) = self.pending.borrow_mut().take() else {
+            return;
+        };
+        ui.add_space(18.0);
+        ui.label(
+            RichText::new(title)
+                .font(panel_title())
+                .color(color(self.look.palette.text_primary)),
+        );
+        ui.add_space(2.0);
+    }
+
+    /// [`Cx::row`] once the search has been answered.
+    fn row_always<R>(
+        &self,
+        ui: &mut Ui,
+        label: &str,
+        hint: &str,
+        control: impl FnOnce(&mut Ui) -> R,
+    ) -> R {
         let p = &self.look.palette;
-        if let Some(title) = self.pending.borrow_mut().take() {
-            ui.add_space(14.0);
-            ui.label(
-                RichText::new(title.to_uppercase())
-                    .font(caption())
-                    .color(color(p.text_tertiary)),
-            );
-            ui.add_space(4.0);
-        }
+        self.heading(ui);
         self.drawn.set(self.drawn.get() + 1);
         // The control goes first, from the right edge, so the text knows how much room is left and
         // wraps in it instead of running under the control.
@@ -205,11 +251,11 @@ impl Cx<'_> {
             row.bottom(),
             egui::Stroke::new(1.0, color(p.border_subtle)),
         );
-        Some(out)
+        out
     }
 }
 
-fn nav_row(ui: &mut Ui, look: &Look, text: &str, selected: bool) -> egui::Response {
+fn nav_row(ui: &mut Ui, look: &Look, text: &str, icon: &str, selected: bool) -> egui::Response {
     let p = &look.palette;
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), NAV_ROW), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, selected, text));
@@ -227,8 +273,15 @@ fn nav_row(ui: &mut Ui, look: &Look, text: &str, selected: bool) -> egui::Respon
     } else {
         color(p.text_secondary)
     };
+    let mut x = 10.0;
+    if let Some(icon) = icons::get(icon) {
+        let at = Rect::from_center_size(rect.left_center() + vec2(18.0, 0.0), vec2(16.0, 16.0));
+        let tint = if selected { color(p.accent_text) } else { ink };
+        icons::paint(ui.painter(), at, icon, icons::Style::bold(tint));
+        x = 34.0;
+    }
     ui.painter().text(
-        rect.left_center() + vec2(10.0, 0.0),
+        rect.left_center() + vec2(x, 0.0),
         egui::Align2::LEFT_CENTER,
         text,
         body(),
@@ -282,7 +335,7 @@ pub fn show(
                         ui.add_space(2.0);
                     }
                     let selected = !searching && state.page == x.id;
-                    if nav_row(ui, look, x.label, selected).clicked() {
+                    if nav_row(ui, look, x.label, x.icon, selected).clicked() {
                         state.page = x.id.to_owned();
                         state.query.clear();
                     }
@@ -290,9 +343,13 @@ pub fn show(
             },
         );
         ui.add_space(12.0);
-        ui.allocate_ui_with_layout(
-            vec2(ui.available_width(), height),
-            egui::Layout::top_down(egui::Align::Min),
+        // The column takes the room it is given and no more, so the window keeps its size from
+        // page to page. A page that is too wide scrolls instead of widening the window.
+        let column = egui::Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), height));
+        ui.scope_builder(
+            egui::UiBuilder::new()
+                .max_rect(column)
+                .layout(egui::Layout::top_down(egui::Align::Min)),
             |ui| {
                 let query = state.query.trim().to_lowercase();
                 let cx = Cx {
@@ -301,20 +358,26 @@ pub fn show(
                     pending: RefCell::new(None),
                     drawn: Cell::new(0),
                 };
-                egui::ScrollArea::vertical()
-                    .id_salt("ndl_eng_preferences")
+                // Each page keeps its own place, so a page never opens half way down.
+                let place = if query.is_empty() { &state.page } else { "" };
+                egui::ScrollArea::both()
+                    .id_salt(("ndl_eng_preferences", place))
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         if query.is_empty() {
-                            let title = pages
-                                .iter()
-                                .find(|x| x.id == state.page)
-                                .map_or("", |x| x.label);
-                            ui.label(
-                                RichText::new(title)
-                                    .font(panel_title())
-                                    .color(color(p.text_primary)),
-                            );
+                            if let Some(x) = pages.iter().find(|x| x.id == state.page) {
+                                ui.label(
+                                    RichText::new(x.label)
+                                        .font(dialog_title())
+                                        .color(color(p.text_primary)),
+                                );
+                                if !x.about.is_empty() {
+                                    let about = RichText::new(x.about)
+                                        .font(body())
+                                        .color(color(p.text_secondary));
+                                    ui.add(egui::Label::new(about).wrap());
+                                }
+                            }
                             page(ui, &cx, &state.page);
                         } else {
                             for x in pages {
@@ -387,6 +450,50 @@ mod tests {
         assert_eq!(run(&mut state), 1);
         state.query = "zzz".into();
         assert_eq!(run(&mut state), 0);
+    }
+
+    /// A page with a control wider than the column, or taller than the window, takes the same room
+    /// as an empty one: the window must not change size when another page is picked.
+    #[test]
+    fn every_page_takes_the_same_room() {
+        let look = Look::new(crate::Mode::Light.palette_with(crate::Accent::Forja));
+        let pages = [
+            Page::new("small", "Small", "Pages"),
+            Page::new("wide", "Wide", "Pages"),
+            Page::new("tall", "Tall", "Pages"),
+        ];
+        let size = |id: &str| {
+            let ctx = egui::Context::default();
+            let mut state = State {
+                page: id.to_owned(),
+                query: String::new(),
+            };
+            let mut size = egui::Vec2::ZERO;
+            for _ in 0..3 {
+                let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+                    size = ui
+                        .allocate_ui(vec2(820.0, 400.0), |ui| {
+                            let labels = Labels::default();
+                            show(ui, &look, &pages, &mut state, &labels, |ui, _, id| {
+                                let content = match id {
+                                    "wide" => vec2(900.0, 20.0),
+                                    "tall" => vec2(20.0, 900.0),
+                                    _ => vec2(20.0, 20.0),
+                                };
+                                ui.allocate_exact_size(content, Sense::hover());
+                            });
+                        })
+                        .response
+                        .rect
+                        .size();
+                });
+                out.textures_delta.clear();
+            }
+            size
+        };
+        let small = size("small");
+        assert_eq!(size("wide"), small);
+        assert_eq!(size("tall"), small);
     }
 
     /// A wide control beside a long hint: the hint wraps in the room that is left, the row grows

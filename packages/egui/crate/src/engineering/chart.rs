@@ -261,7 +261,14 @@ pub struct Chart {
     pub y_range: Option<(f64, f64)>,
     /// Leave the x tick labels off (charts stacked over one shared axis label only the last).
     pub hide_x_labels: bool,
+    /// Width of the traces in points; 0 is the usual one ([`TRACE`]).
+    pub trace: f32,
+    /// Draw no grid behind the traces.
+    pub hide_grid: bool,
 }
+
+/// The usual width of a trace, in points.
+pub const TRACE: f32 = 1.8;
 
 impl Chart {
     fn data_x(&self) -> Option<(f64, f64)> {
@@ -568,10 +575,12 @@ pub fn show(ui: &mut Ui, look: &Look, chart: &Chart, view: &mut ChartView, id: I
         if yy < area.top() - 0.5 || yy > area.bottom() + 0.5 {
             continue;
         }
-        painter.line_segment(
-            [pos2(area.left(), yy), pos2(area.right(), yy)],
-            if major { grid } else { minor },
-        );
+        if !chart.hide_grid {
+            painter.line_segment(
+                [pos2(area.left(), yy), pos2(area.right(), yy)],
+                if major { grid } else { minor },
+            );
+        }
         if major {
             painter.text(
                 pos2(area.left() - 6.0, yy),
@@ -598,10 +607,12 @@ pub fn show(ui: &mut Ui, look: &Look, chart: &Chart, view: &mut ChartView, id: I
         if xx < area.left() - 0.5 || xx > area.right() + 0.5 {
             continue;
         }
-        painter.line_segment(
-            [pos2(xx, area.top()), pos2(xx, area.bottom())],
-            if major { grid } else { minor },
-        );
+        if !chart.hide_grid {
+            painter.line_segment(
+                [pos2(xx, area.top()), pos2(xx, area.bottom())],
+                if major { grid } else { minor },
+            );
+        }
         if major && !chart.hide_x_labels {
             let text = if chart.x_unit.is_empty() {
                 axis_label(v)
@@ -627,6 +638,11 @@ pub fn show(ui: &mut Ui, look: &Look, chart: &Chart, view: &mut ChartView, id: I
     // Traces.
     let clip = painter.with_clip_rect(area);
     let budget = (area.width() * 2.0) as usize;
+    let trace = if chart.trace > 0.0 {
+        chart.trace
+    } else {
+        TRACE
+    };
     for s in &chart.series {
         let pts = decimate(&s.points, budget);
         let line: Vec<Pos2> = pts
@@ -637,7 +653,7 @@ pub fn show(ui: &mut Ui, look: &Look, chart: &Chart, view: &mut ChartView, id: I
         if line.len() >= 2 {
             clip.add(Shape::line(
                 line,
-                Stroke::new(1.8, series_color(look, s.slot)),
+                Stroke::new(trace, series_color(look, s.slot)),
             ));
         }
     }

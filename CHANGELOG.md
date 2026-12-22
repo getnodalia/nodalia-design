@@ -5,6 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- `nodalia-theme`: las Preferencias de ingeniería se eligen con dibujos. `Cx::cards` (tarjetas de una opción), `Cx::tiles` (tarjetas que se activan por separado), `Cx::choice` (selector de pocas palabras), `Cx::switch` y `Cx::preview` (vista previa en vivo), con `preferences::pictures` y su hoja `Sheet` para dibujar en los colores del tema. Cada página puede llevar icono y una frase (`Page::icon`, `Page::about`). Las gráficas (`chart::Chart`) aceptan grosor de trazo y ocultar la cuadrícula.
 - `nodalia-theme`: `engineering::palette` y `engineering::apply`, la paleta y el arranque del tema comunes a Forja, Torno, Vortia, Ábaco y Circuito: el mismo oscuro (el que ya usaba Forja, un poco más claro que el de NDL), las mismas letras y los mismos controles sin contorno; solo cambia el acento. Nuevos `for_egui::visuals_of` y `for_egui::style_of`, que visten egui con una paleta propia de una suite.
 - `nodalia-theme`: los archivos recientes de ingeniería (`engineering::recent_documents`) dibujan la miniatura entera, sin deformarla, sean cuales sean sus proporciones.
 - `nodalia-theme`: `office::recents_with` da a cada archivo reciente sitio para una miniatura de 72 × 44, sin que la lista salte cuando llegan.
@@ -25,6 +26,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ### Corregido
 - `nodalia-theme`: el acento de Circuito en la línea de egui 0.37 vuelve a ser el cobre rosado de los tokens (`#C06A4F`), como en la rama principal.
+- `nodalia-theme`: la ventana de Preferencias de ingeniería (`engineering::preferences::show`) ya no cambia de tamaño al pasar de una página a otra: la columna de contenido ocupa siempre el mismo sitio y una página demasiado ancha se desplaza dentro en vez de ensanchar la ventana.
 - `nodalia-theme`: en las Preferencias de ingeniería el texto de un ajuste ya no pasa por debajo de su control: se parte en líneas en el sitio que queda y la fila crece. La búsqueda lleva el mismo marco que los demás campos (nuevo `engineering::field`), y `engineering::apply` deja a la barra de desplazamiento un canal propio para que no tape el borde de los campos.
 - `nodalia-theme`: la pantalla Archivo (`office::file_view`) ya no deja un hueco donde iría «Atrás» cuando no hay documento al que volver: la primera entrada ocupa su sitio.
 - `nodalia-theme`: los iconos de las herramientas no disponibles de las apps de oficina ya no salen borrosos: se dibujan con una tinta opaca en vez de un trazo translúcido.
