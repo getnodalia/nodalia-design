@@ -6,10 +6,13 @@ use std::{
     sync::{Arc, Mutex, OnceLock, PoisonError},
 };
 
-use egui::{epaint::Mesh, pos2, Color32, Painter, Pos2, Rect, Shape, Stroke};
+use egui::{pos2, Color32, Painter, Rect, Stroke};
 
-use super::{Part, Role, Volumetric, BOX};
-use crate::icons::paint::{convex, parse_path, regions, triangulate, Outline, Pt};
+use super::{Role, Volumetric, BOX};
+use crate::icons::{
+    paint::Pt,
+    shapes::{fill, stroke, Shapes},
+};
 
 /// The colours of the roles for one surface. Start from [`Roles::light`] or [`Roles::dark`]
 /// and change what the app's palette owns.
@@ -75,19 +78,6 @@ impl Roles {
     }
 }
 
-/// One filled region: a convex polygon, or a triangulated one.
-struct Region {
-    poly: Vec<Pt>,
-    triangles: Option<Vec<[u32; 3]>>,
-    outer: Vec<Pt>,
-}
-
-/// A part, flattened.
-struct Shapes {
-    regions: Vec<Region>,
-    outlines: Vec<Outline>,
-}
-
 type Cache = Mutex<HashMap<&'static str, Option<Arc<Vec<Shapes>>>>>;
 
 /// The flattened parts of `icon`, computed once. `None` when a path is outside what the reader
@@ -104,25 +94,7 @@ fn shapes(icon: &'static Volumetric) -> Option<Arc<Vec<Shapes>>> {
 fn flatten(icon: &Volumetric) -> Option<Vec<Shapes>> {
     icon.parts
         .iter()
-        .map(|part| {
-            let outlines = parse_path(part.d)?;
-            let regions = if part.fill.is_some() {
-                regions(&outlines)
-                    .into_iter()
-                    .map(|(poly, holes, outer)| {
-                        let triangles = (holes || !convex(&poly)).then(|| triangulate(&poly));
-                        Region {
-                            poly,
-                            triangles,
-                            outer: outer.to_vec(),
-                        }
-                    })
-                    .collect()
-            } else {
-                Vec::new()
-            };
-            Some(Shapes { regions, outlines })
-        })
+        .map(|part| Shapes::new(part.d, part.fill.is_some()))
         .collect()
 }
 
@@ -136,149 +108,17 @@ pub fn paint(p: &Painter, rect: Rect, icon: &'static Volumetric, roles: &Roles) 
     let at = |(x, y): Pt| pos2(rect.min.x + x * s, rect.min.y + y * s);
     for (part, shape) in icon.parts.iter().zip(shapes.iter()) {
         if let Some(role) = part.fill {
-            fill(p, part, shape, &at, s, roles.get(role));
+            // Without a stroke over it, a triangulated fill's edge needs a hairline to be smooth.
+            let edge = part.stroke.is_none().then(|| 0.5 * s.max(1.0));
+            fill(p, shape, &at, edge, roles.get(role));
         }
         if let Some(role) = part.stroke {
-            stroke(p, part, shape, &at, s, roles.get(role));
+            let line = Stroke::new((part.width * s).max(0.5), roles.get(role));
+            let dash = part.dash.map(|(dash, gap)| (dash * s, gap * s));
+            stroke(p, shape, &at, line, dash);
         }
     }
     true
-}
-
-fn fill(
-    p: &Painter,
-    part: &Part,
-    shape: &Shapes,
-    at: &impl Fn(Pt) -> Pos2,
-    s: f32,
-    color: Color32,
-) {
-    for region in &shape.regions {
-        let screen: Vec<Pos2> = region.poly.iter().copied().map(at).collect();
-        let Some(triangles) = &region.triangles else {
-            p.add(fan(&dedupe(&screen), color));
-            continue;
-        };
-        let mut mesh = Mesh::default();
-        for &v in &screen {
-            mesh.colored_vertex(v, color);
-        }
-        for &[a, b, c] in triangles {
-            mesh.add_triangle(a, b, c);
-        }
-        p.add(Shape::mesh(mesh));
-        if part.stroke.is_none() {
-            // Without a stroke over it, a triangulated fill's edge needs a hairline to be smooth.
-            let edge: Vec<Pos2> = region.outer.iter().copied().map(at).collect();
-            let width = 0.5 * s.max(1.0);
-            polyline(p, &dedupe(&edge), true, Stroke::new(width, color));
-        }
-    }
-}
-
-/// The points without repeats: a zero-length edge has no direction, and egui's anti-aliasing
-/// stretches it into a spike across the screen.
-fn dedupe(pts: &[Pos2]) -> Vec<Pos2> {
-    let mut out: Vec<Pos2> = Vec::with_capacity(pts.len());
-    for &q in pts {
-        if out.last().is_none_or(|l| l.distance(q) > 0.02) {
-            out.push(q);
-        }
-    }
-    while out.len() > 1
-        && out
-            .first()
-            .zip(out.last())
-            .is_some_and(|(a, b)| a.distance(*b) <= 0.02)
-    {
-        out.pop();
-    }
-    out
-}
-
-/// A convex polygon as a triangle fan. Not `Shape::convex_polygon`: its anti-aliasing extrudes
-/// every corner along the bisector, so the thin acute slivers these icons are made of grow spikes.
-fn fan(pts: &[Pos2], color: Color32) -> Shape {
-    let mut mesh = Mesh::default();
-    for &v in pts {
-        mesh.colored_vertex(v, color);
-    }
-    for i in 1..pts.len().saturating_sub(1) {
-        if let (Ok(b), Ok(c)) = (u32::try_from(i), u32::try_from(i + 1)) {
-            mesh.add_triangle(0, b, c);
-        }
-    }
-    Shape::mesh(mesh)
-}
-
-/// A stroked polyline, cut at sharp turns and joined with discs.
-fn polyline(p: &Painter, pts: &[Pos2], closed: bool, stroke: Stroke) {
-    let mut line = pts.to_vec();
-    if closed {
-        line.extend(line.first().copied());
-    }
-    for (k, piece) in split_at_sharp_turns(&line).into_iter().enumerate() {
-        if let Some(&joint) = piece.first().filter(|_| k > 0 || closed) {
-            p.circle_filled(joint, stroke.width / 2.0, stroke.color);
-        }
-        p.add(Shape::line(piece, stroke));
-    }
-}
-
-/// The polyline cut into pieces at every sharp turn: egui extrudes a stroke's corner along the
-/// bisector without a limit, so a near-reversal (the cusp where a cylinder's silhouette meets its
-/// rim) shoots a spike across the screen. The cut corners are covered by the round joins.
-fn split_at_sharp_turns(pts: &[Pos2]) -> Vec<Vec<Pos2>> {
-    let mut pieces = Vec::new();
-    let mut piece: Vec<Pos2> = Vec::new();
-    for (i, &q) in pts.iter().enumerate() {
-        piece.push(q);
-        let sharp = match (i.checked_sub(1).and_then(|k| pts.get(k)), pts.get(i + 1)) {
-            (Some(&a), Some(&c)) => {
-                let (u, v) = (q - a, c - q);
-                u.dot(v) < -0.25 * u.length() * v.length()
-            }
-            _ => false,
-        };
-        if sharp && piece.len() >= 2 {
-            pieces.push(std::mem::replace(&mut piece, vec![q]));
-        }
-    }
-    if piece.len() >= 2 {
-        pieces.push(piece);
-    }
-    pieces
-}
-
-fn stroke(
-    p: &Painter,
-    part: &Part,
-    shape: &Shapes,
-    at: &impl Fn(Pt) -> Pos2,
-    s: f32,
-    color: Color32,
-) {
-    let w = (part.width * s).max(0.5);
-    let stroke = Stroke::new(w, color);
-    for o in &shape.outlines {
-        let pts: Vec<Pos2> = o.pts.iter().copied().map(at).collect();
-        let line_pts = dedupe(&pts);
-        if let Some((dash, gap)) = part.dash {
-            let mut line = line_pts.clone();
-            if o.closed {
-                line.extend(line_pts.first().copied());
-            }
-            p.extend(Shape::dashed_line(&line, stroke, dash * s, gap * s));
-            continue;
-        }
-        polyline(p, &line_pts, o.closed, stroke);
-        // Round caps and joins: a disc of the stroke's width on every corner.
-        for &i in &o.corners {
-            if let Some(&c) = pts.get(i) {
-                p.circle_filled(c, w / 2.0, color);
-            }
-        }
-    }
 }
 
 #[cfg(test)]
