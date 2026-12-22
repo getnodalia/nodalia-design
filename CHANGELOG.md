@@ -5,6 +5,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- `nodalia-theme`: los archivos recientes de ingeniería (`engineering::recent_documents`) dibujan la miniatura entera, sin deformarla, sean cuales sean sus proporciones.
+- `nodalia-theme`: `office::recents_with` da a cada archivo reciente sitio para una miniatura de 72 × 44, sin que la lista salte cuando llegan.
+- `nodalia-theme`: `thumbs::paint` dibuja una miniatura con un `Painter` de egui sin ventana ni GPU, en el hilo de fondo, para las apps que no tienen un renderizador propio (hojas de cálculo, esquemas, documentos matemáticos).
 - Iconos de oficina en color (`icons::composed`): comentarios (añadir, eliminar, anterior, siguiente), accesibilidad, ventanas (organizar, cambiar, zoom al 100 %), encabezado y pie, número de página, repetir encabezado, validación de datos, comparar, historial, macro, solver, calculadora, índice, bombilla y otros que hasta ahora se dibujaban en una sola tinta. Glifos nuevos: `header-footer`, `switch-windows`, `arrange-windows`, `zoom-actual` y `effect-options`; `index` pierde un pico suelto y `borders` pasa a líneas continuas.
 - `icons::composed::paint_tinted`: bolígrafo, lápiz y rotulador dibujados con el color con el que escriben.
 - `nodalia-theme`: módulo `dialog` (feature `egui`) con `tab_body` y `TabFloor`, para los diálogos con pestañas: recuerda el tamaño de la pestaña más grande mientras el diálogo está abierto y mantiene todas las demás de ese tamaño, de modo que al cambiar a una pestaña con menos contenido el diálogo ya no se encoge desde el centro ni se mueven los botones compartidos (Aceptar, Cancelar…); un cuerpo más alto o ancho que la ventana se desplaza dentro en vez de crecer.
@@ -23,6 +26,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - Iconos `header`, `footer` y `page-number` (Encabezado y pie, Número de diapositiva): redibujados con más aire, sin rayas discontinuas ni detalles diminutos pegados.
 
 ### Corregido
+- `nodalia-theme`: las miniaturas de los archivos recientes (`thumbs`) ya no guardan en disco que un archivo no se pudo dibujar. Una versión de la app que aprende a dibujar un formato (Pluma con los EPS) lo dibuja la próxima vez que se abre, y las marcas de fallo que ya hubiera se ignoran. Un archivo que no se puede leer en ese momento se vuelve a intentar mientras su tarjeta está a la vista.
 - `nodalia-theme`: la pantalla Archivo (`office::file_view`) ya no deja un hueco donde iría «Atrás» cuando no hay documento al que volver: la primera entrada ocupa su sitio.
 - `nodalia-theme`: los iconos de las herramientas no disponibles de las apps de oficina ya no salen borrosos: se dibujan con una tinta opaca en vez de un trazo translúcido.
 
