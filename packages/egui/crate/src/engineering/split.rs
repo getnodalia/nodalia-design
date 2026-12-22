@@ -127,16 +127,9 @@ pub fn ribbon_split_tool(
         (menu.hovered() || menu_open) && !tool.active,
         look,
     );
-    if let Some(glyph) = icons::get(tool.icon) {
-        let r = Rect::from_center_size(pos2(cell.center().x, cell.top() + 16.0), vec2(22.0, 22.0));
-        let style = icons::Style {
-            accent: Some(color(p.accent_default)),
-            ..icons::Style::regular(color(p.text_primary))
-        };
-        icons::paint(ui.painter(), r, glyph, style);
-    }
+    let label = super::paint_large_tool(ui.painter(), cell, look, tool.icon);
     let text_w = galley.size().x;
-    let y = cell.bottom() - 9.0;
+    let y = cell.bottom() - label;
     let start = cell.center().x - (text_w + ARROW - 2.0) / 2.0;
     ui.painter().text(
         pos2(start, y),
@@ -174,12 +167,10 @@ pub fn ribbon_small_split_tool(
     }
     fill(ui, run_rect, run.hovered() && !tool.active, look);
     fill(ui, menu_rect, menu.hovered() || menu_open, look);
-    if let Some(glyph) = icons::get(tool.icon) {
-        let style = icons::Style {
-            accent: Some(color(p.accent_default)),
-            ..icons::Style::regular(color(p.text_primary))
-        };
-        icons::paint(ui.painter(), run_rect.shrink(4.0), glyph, style);
+    let drafted =
+        look.drafting && super::paint_drafting(ui.painter(), run_rect.shrink(2.0), look, tool.icon);
+    if !drafted {
+        super::paint_flat_tool(ui.painter(), run_rect.shrink(4.0), look, tool.icon);
     }
     chevron(ui, look, menu_rect.center());
     open_variants(&menu, look, variants);
