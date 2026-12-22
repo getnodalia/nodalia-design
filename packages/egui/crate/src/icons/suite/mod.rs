@@ -23,7 +23,9 @@ mod data;
 #[cfg(feature = "egui")]
 mod draw;
 #[cfg(feature = "egui")]
-pub use draw::{paint, Colors};
+pub(crate) use draw::{on_fill, SMALLEST};
+#[cfg(feature = "egui")]
+pub use draw::{paint, paint_tool, Colors};
 
 /// The side of the square box every icon is drawn in.
 pub const BOX: f32 = 24.0;

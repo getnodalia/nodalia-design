@@ -12,9 +12,13 @@ use super::{data, Finish, Role, Shape, SuiteIcon, Tint, BOX};
 use crate::icons::paint::{
     flatten, pixels_per_point, regions, straight_edges, triangulate, unfaded, Hint, Outline, Pt,
 };
+use crate::icons::{Icon, Style};
 
 /// The shortest straight run, on the grid, that counts as an edge worth fitting to the pixels.
 const MIN_RUN: f32 = 1.5;
+
+/// The smallest side, in points, at which a tool is drawn in several pieces.
+pub(crate) const SMALLEST: f32 = 12.0;
 
 /// The colours of the pieces for one app and theme.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -233,6 +237,41 @@ pub fn paint(p: &Painter, rect: Rect, icon: &'static SuiteIcon, finish: Finish, 
     }
 }
 
+/// Paints the tool `icon` into the square `rect` the way Creator, Enterprise and the system draw
+/// theirs: its suite drawing in `ink`, with the node in the app's `accent`. It is all `ink` when
+/// `ink` is translucent (a disabled tool) or is the colour of a filled button (light in the light
+/// theme or dark in the dark one), where the accent would not show. An icon with no suite drawing,
+/// or under 12 points, is the bold glyph. The theme is read from the painter's context. False when
+/// the icon cannot be drawn.
+pub fn paint_tool(p: &Painter, rect: Rect, icon: &Icon, ink: Color32, accent: Color32) -> bool {
+    let large = rect.width().min(rect.height()) >= SMALLEST;
+    let Some(drawing) = super::get(icon.name).filter(|_| large) else {
+        return crate::icons::paint(p, rect, icon, Style::bold(ink));
+    };
+    let dark = p.ctx().global_style().visuals.dark_mode;
+    let colors = if ink.a() < 255 || on_fill(ink, dark) {
+        Colors::mono(ink)
+    } else {
+        Colors {
+            ink,
+            ..Colors::new(dark, accent)
+        }
+    };
+    paint(p, rect, drawing, Finish::Node, &colors);
+    true
+}
+
+/// Whether `ink` is for an icon on a filled button rather than on the interface's own surface.
+pub(crate) fn on_fill(ink: Color32, dark: bool) -> bool {
+    let [r, g, b, _] = ink.to_array().map(u32::from);
+    let light = (r * 299 + g * 587 + b * 114) / 1000;
+    if dark {
+        light < 64
+    } else {
+        light > 191
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -258,6 +297,38 @@ mod tests {
                 _ => None,
             })
             .collect()
+    }
+
+    #[test]
+    fn a_tool_has_its_node_in_the_accent_and_one_ink_when_disabled_or_on_a_fill() {
+        let ink = Color32::from_rgb(30, 34, 45);
+        let accent = Color32::from_rgb(110, 75, 216);
+        let used = |name: &str, side: f32, dark: bool, ink: Color32| {
+            let icon = crate::icons::get(name).expect("an NDL icon");
+            let mut used: Vec<Color32> = painted(1.0, |p| {
+                p.ctx().set_visuals(if dark {
+                    egui::Visuals::dark()
+                } else {
+                    egui::Visuals::light()
+                });
+                assert!(paint_tool(p, square(side), icon, ink, accent));
+            })
+            .iter()
+            .filter_map(|m| m.vertices.first().map(|v| v.color))
+            .collect();
+            used.sort_by_key(|c| c.to_array());
+            used.dedup();
+            used
+        };
+        assert_eq!(used("pen", 20.0, false, ink), [ink, accent]);
+        assert_eq!(
+            used("pen", 20.0, false, Color32::WHITE),
+            [Color32::WHITE],
+            "on a fill"
+        );
+        let faint = ink.gamma_multiply(0.4);
+        assert_eq!(used("pen", 20.0, false, faint), [faint], "disabled");
+        assert!(!used("pen", 10.0, false, ink).contains(&accent), "tiny");
     }
 
     fn twice_area(pts: &[Pos2]) -> f32 {
