@@ -602,7 +602,8 @@ pub fn ribbon_tool(ui: &mut Ui, look: &Look, icon: &str, text: &str, active: boo
 }
 
 /// Paints a large ribbon tool's icon at the top of its cell and returns how far above the cell's
-/// bottom its label is centred: the drafting icon is taller than the flat one.
+/// bottom its label is centred. The drafting icon is taller than the flat one, and every tool of
+/// a drafting look leaves it the same room, so labels stay on one line.
 fn paint_large_tool(painter: &egui::Painter, cell: Rect, look: &Look, icon: &str) -> f32 {
     let at = |side: f32| {
         Rect::from_center_size(
@@ -615,7 +616,11 @@ fn paint_large_tool(painter: &egui::Painter, cell: Rect, look: &Look, icon: &str
     }
     let flat = Rect::from_center_size(pos2(cell.center().x, cell.top() + 16.0), vec2(22.0, 22.0));
     paint_flat_tool(painter, flat, look, icon);
-    9.0
+    if look.drafting {
+        7.0
+    } else {
+        9.0
+    }
 }
 
 /// Paints a tool's flat icon, with the parts it creates in the accent.
