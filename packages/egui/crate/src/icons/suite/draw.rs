@@ -27,6 +27,8 @@ pub struct Colors {
     pub accent: Color32,
     /// Every [`Tint`], in the order of [`Tint::index`].
     pub tints: [Color32; Tint::ALL.len()],
+    /// The colour of [`Role::Body`] in [`Finish::Color`], in place of its tint.
+    pub body: Option<Color32>,
     /// The colour of [`Role::Node`] in [`Finish::Color`], in place of its tint.
     pub node: Option<Color32>,
 }
@@ -48,15 +50,9 @@ impl Colors {
             second: of(data::SECOND),
             accent,
             tints,
+            body: None,
             node: None,
         }
-    }
-
-    /// The same colours with the node in `color` in both finishes: a pen in the ink it draws with.
-    pub fn with_node(mut self, color: Color32) -> Self {
-        self.accent = color;
-        self.node = Some(color);
-        self
     }
 
     /// The whole icon in one colour: a disabled tool, or one on a filled button.
@@ -66,6 +62,7 @@ impl Colors {
             second: ink,
             accent: ink,
             tints: [ink; Tint::ALL.len()],
+            body: None,
             node: None,
         }
     }
@@ -73,6 +70,7 @@ impl Colors {
     /// The colour of a piece. `None` leaves it out.
     fn of(&self, shape: &Shape, finish: Finish) -> Option<Color32> {
         match (finish, shape.role) {
+            (Finish::Color, Role::Body) if self.body.is_some() => self.body,
             (Finish::Color, Role::Node) if self.node.is_some() => self.node,
             (Finish::Color, _) => self.tints.get(shape.tint.index()).copied(),
             (Finish::Node, Role::Body) => Some(self.ink),
@@ -85,6 +83,7 @@ impl Colors {
     fn map(self, f: impl Fn(Color32) -> Color32) -> Self {
         Colors {
             ink: f(self.ink),
+            body: self.body.map(&f),
             node: self.node.map(&f),
             second: f(self.second),
             accent: f(self.accent),
