@@ -358,8 +358,10 @@ pub fn show(
                     pending: RefCell::new(None),
                     drawn: Cell::new(0),
                 };
+                // Each page keeps its own place, so a page never opens half way down.
+                let place = if query.is_empty() { &state.page } else { "" };
                 egui::ScrollArea::both()
-                    .id_salt("ndl_eng_preferences")
+                    .id_salt(("ndl_eng_preferences", place))
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         if query.is_empty() {
