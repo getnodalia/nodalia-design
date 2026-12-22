@@ -58,6 +58,40 @@ Los SVG para GTK se generan desde `icons.mjs` con las clases de recoloreado de G
 
 Los iconos de aplicación y los cursores siguen siendo del sistema: Nodalix OS conserva su tema de iconos de aplicación y su tema de cursores.
 
+## Iconos de suite
+
+Además de los funcionales, Nodalia tiene un juego propio de iconos sólidos para las herramientas de cada suite (Creator, Office, Engineering y Enterprise) y para el sistema. Vive en `packages/icons/suite` y sale todo de una misma gramática, la de la marca de Nodalia:
+
+- **Cuerpo**: piezas sólidas sobre una retícula de 24, con 2 de margen. Nada de contornos finos.
+- **Junta**: donde dos piezas se cruzan queda siempre el mismo hueco, 1,5. Es lo que hace que dos iconos cualesquiera se reconozcan como de la misma familia.
+- **Nodo**: una sola pieza lleva el color. Dice qué hace la herramienta o dónde ocurre: la punta que pinta, el punto que se añade, la hoja que se pega.
+
+Cada icono se dibuja una vez y tiene dos acabados. El acabado lo decide la suite, no el icono:
+
+| Acabado | Cómo se colorea | Quién lo usa |
+| --- | --- | --- |
+| **Color** | Cada pieza en el color de lo que es | Office y Engineering, donde muchas herramientas juntas se encuentran antes por color |
+| **Nodo** | Todo en tinta y el nodo en el acento de la app | Creator, Enterprise y el sistema, donde el protagonista es el contenido |
+
+Normas para dibujar uno nuevo:
+
+- Se añade en `packages/icons/suite/icons.mjs`, en la suite para la que nace; cualquier otra app puede usarlo después. Los ayudantes y las opciones de cada pieza están en `kit.mjs`.
+- Si el juego funcional ya dibuja esa acción, el icono de suite lleva el mismo nombre. Así una app pasa de uno a otro sin tabla de equivalencias.
+- Tiene que haber un nodo y solo uno por idea. Si hacen falta dos colores para entenderlo en Nodo, el dibujo sobra de detalle.
+- Se mira a 20 px antes de darlo por bueno, en claro y en oscuro.
+- Los colores salen de `TINTS`; un dibujo nunca lleva un color escrito. `accent` es el de la app.
+- Son dibujos originales. No se calca ni se redibuja el icono de otro programa.
+
+La generación corta las juntas y los agujeros de cada pieza y deja solo polígonos rellenos, sin máscaras ni trazos, para que se vean igual en cualquier sistema de dibujo. `npm run build` escribe:
+
+| Salida | Para qué |
+| --- | --- |
+| `dist/suite/<nombre>.svg` y `dist/suite/dark/<nombre>.svg` | En el acabado de su suite, para interfaz clara y oscura |
+| `dist/suite/mono/<nombre>.svg` | En `currentColor`: un solo color, para GTK, botones rellenos o estados desactivados |
+| `dist/suite/index.json` | Nombres, suites y acabado de cada una |
+
+En egui, `nodalia_theme::icons::suite::paint` los dibuja ajustando los bordes rectos a los píxeles de la pantalla. Los iconos de aplicación (los retratos) no cambian: esto son herramientas y acciones.
+
 ## Iconos de CAD de dibujo 2D
 
 Los iconos planos del grupo `cad` (más `line`, `circle`, `rectangle`, `fillet` y `dimension` del grupo `sketch`) hablan el mismo lenguaje en Forja, Torno y Vortia, de modo que un concepto es el mismo dibujo en las tres:

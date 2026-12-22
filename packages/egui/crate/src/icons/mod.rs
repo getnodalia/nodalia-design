@@ -23,6 +23,7 @@ pub mod office;
 mod paint;
 #[cfg(feature = "egui")]
 mod shapes;
+pub mod suite;
 pub mod volumetric;
 #[cfg(feature = "egui")]
 pub use paint::{paint, set_faded_backdrop, set_flatten_faded, Style};
