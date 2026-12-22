@@ -18,7 +18,16 @@ on a worker thread. Apps offer a "Show the loading banner" switch in Preferences
   app uses; the rest of the text follows the app.
 - `Boot::start(ctx, splash, prepare, build)` (feature `boot`) is the whole thing as an `eframe::App`:
   banner on the first frame, `prepare` on a worker thread, `build` on the UI thread behind the banner,
-  then the app itself. Add the `glow` feature when the app's eframe has it.
+  then the app itself. Add the `glow` feature when the app's eframe has it. Before the hand-over
+  `Boot` draws the app's first frames under the banner, so shaders, glyphs and pictures are built
+  before the first click; input is not passed on while it does.
+- `Splash::with_home(settings_dir, settings_files, language)` adds what needs the settings folder.
+  The banner stays at least as long as Preferences says (`preference::set_stay`, choices in
+  `preference::STAYS`, wording in every app language from `texts(language)`). After two launches in a
+  row that never finished, it asks whether to open normally or with the default settings; the files
+  named are renamed to `*.before-reset`, never deleted, and the app starts again. `start_times(dir)`
+  returns how long the last 20 launches took. A launch counts as good once the app has run five
+  seconds or the window is closed.
 - `NODALIA_SPLASH_HOLD_MS=3000` keeps the banner up to take its picture; `NODALIA_SPLASH_TIMING=1`
   prints when the first frame and the app appeared.
 
