@@ -242,6 +242,57 @@ fn the_title_bar_starts_with_the_app_icon_when_there_is_one() {
 }
 
 #[test]
+fn the_title_bar_keeps_the_apps_own_button_between_the_search_and_the_menu() {
+    use eng::{TitleAction, TitleBar, TitleLabels};
+    let ctx = egui::Context::default();
+    eng::install_fonts(&ctx);
+    let look = Look::new(Mode::Light.palette_with(Accent::Forja));
+    let bar = TitleBar {
+        app: "Forja",
+        icon: None,
+        documents: &[],
+        active: None,
+        labels: TitleLabels {
+            home: "Home",
+            file: "File",
+            save: "Save",
+            undo: "Undo",
+            redo: "Redo",
+            new_document: "New",
+            close_document: "Close",
+            search: "Search commands",
+            menu: "Menu",
+        },
+        quick_access: &[],
+        controls_width: 0.0,
+        leading_width: 0.0,
+    };
+    let mut own = egui::Rect::NOTHING;
+    let mut out = ctx.run_ui(Default::default(), |ui| {
+        let background = |ui: &mut egui::Ui, rect| {
+            ui.interact(
+                rect,
+                ui.scope_id().with("drag"),
+                egui::Sense::click_and_drag(),
+            )
+        };
+        let t = eng::title_bar_trailing(ui, &look, &bar, background, |ui| {
+            own = ui.button("Assistant").rect;
+        });
+        let place = |wanted: TitleAction| {
+            t.targets
+                .iter()
+                .find(|(a, _)| *a == wanted)
+                .map(|(_, r)| *r)
+                .expect("the bar has it")
+        };
+        assert!(own.right() <= place(TitleAction::Menu).left());
+        assert!(own.left() >= place(TitleAction::Search).right());
+    });
+    out.textures_delta.clear();
+}
+
+#[test]
 fn home_draws_in_the_office_view_with_the_suite_type() {
     use eng::{RecentDocument, StartCard};
     use nodalia_theme::office::{self, Entry, Nav};

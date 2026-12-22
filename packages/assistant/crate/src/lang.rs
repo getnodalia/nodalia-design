@@ -176,6 +176,13 @@ fn spanish(key: &str) -> Option<&'static str> {
         "Your key stays on this computer, in the system keychain, and goes only to the provider you chose. You pay the provider for what you use; Nodalia charges nothing." => {
             "Tu clave se queda en este equipo, en el llavero del sistema, y solo va al proveedor que elijas. Pagas al proveedor lo que uses; Nodalia no cobra nada."
         }
+        "Let agents on this computer work in Nodalia apps" => {
+            "Dejar que los agentes de este equipo trabajen en las apps de Nodalia"
+        }
+        "Copy MCP setup" => "Copiar configuración MCP",
+        "Paste it into the MCP settings of Claude or another agent. It works with the same tools as this assistant, and you see each change here and can undo it." => {
+            "Pégala en los ajustes MCP de Claude o de otro agente. Trabaja con las mismas herramientas que este asistente, y ves aquí cada cambio y puedes deshacerlo."
+        }
         "No key needed for a model on this computer." => {
             "No hace falta clave para un modelo en este equipo."
         }

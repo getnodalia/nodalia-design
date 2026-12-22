@@ -8,7 +8,9 @@
 //! The crate knows nothing about documents. An app implements [`Host`]: it names itself, gives
 //! the model a snapshot of the document, lists its tools and runs them. [`Assistant`] does the
 //! rest: the request, the loop, approval and undo. With the `egui` feature, [`ui`] draws the
-//! button, the chat panel and the Preferences section the same way in every app.
+//! button, the chat panel and the Preferences section the same way in every app. [`commands`]
+//! has the tools every app with a command registry shares, and [`mcp`] and [`live`] offer the
+//! same host to agents outside the app.
 //!
 //! ```no_run
 //! # fn demo(host: &mut dyn nodalia_assistant::Host) {
@@ -32,8 +34,11 @@
 )]
 
 pub mod agent;
+pub mod commands;
 pub mod host;
 pub mod lang;
+pub mod live;
+pub mod mcp;
 pub mod message;
 pub mod prompt;
 pub mod provider;

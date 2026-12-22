@@ -957,6 +957,18 @@ pub fn title_bar_with(
     bar: &TitleBar,
     background: impl FnOnce(&mut Ui, Rect) -> Response,
 ) -> TitleOutput {
+    title_bar_trailing(ui, look, bar, background, |_| {})
+}
+
+/// [`title_bar_with`] with room for the app's own buttons between the command search and the
+/// menu, laid out from the right: where every engineering app keeps its assistant button.
+pub fn title_bar_trailing(
+    ui: &mut Ui,
+    look: &Look,
+    bar: &TitleBar,
+    background: impl FnOnce(&mut Ui, Rect) -> Response,
+    trailing: impl FnOnce(&mut Ui),
+) -> TitleOutput {
     let p = &look.palette;
     let full = ui.available_rect_before_wrap();
     let rect = Rect::from_min_size(full.min, vec2(full.width(), layout::TITLE_BAR));
@@ -1039,6 +1051,7 @@ pub fn title_bar_with(
         if menu.clicked() {
             action = Some(TitleAction::Menu);
         }
+        trailing(ui);
         ui.add_space(4.0);
         let (r, search) = ui.allocate_exact_size(vec2(200.0, 28.0), Sense::click());
         search.widget_info(|| WidgetInfo::labeled(Role::SearchInput, true, l.search));

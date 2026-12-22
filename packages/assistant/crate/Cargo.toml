@@ -4,7 +4,7 @@ version = "0.1.0-alpha.1"
 edition = "2021"
 rust-version = "1.85"
 license = "MIT"
-description = "The AI assistant of the Nodalia office apps: providers, the user's own keys in the OS keychain, a tool-using chat, and the egui panel they share."
+description = "The AI assistant of the Nodalia apps: providers, the user's own keys in the OS keychain, a tool-using chat, the same tools over MCP, and the egui panel they share."
 repository = "https://github.com/danielmigueltejedor/nodalia-design"
 publish = false
 
@@ -14,6 +14,8 @@ egui = ["dep:egui", "dep:nodalia-theme"]
 
 [dependencies]
 serde_json = "1"
+# The secret that lets the person's own agents into the running app (`live`).
+getrandom = "0.4"
 ureq = { version = "3.5", features = ["platform-verifier"] }
 egui = { version = "0.37", default-features = false, optional = true }
 nodalia-theme = { path = "../../egui/crate", features = ["egui"], optional = true }
