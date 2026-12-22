@@ -80,6 +80,29 @@ jobs:
       - name: Release-mode helper ignores the test hooks
         run: cargo test --release --lib -- helper --skip end_to_end
 
+  caption-crate:
+    # The Windows caption buttons every Nodalia app draws in its header. The Win32 side only runs
+    # on Windows.
+    name: Rust crate nodalia-caption (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/caption/crate
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Format
+        if: runner.os == 'Linux'
+        run: cargo fmt --check
+      - name: Lints
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test
+
   open-crate:
     # The files that reach an app from the file manager (command line, macOS Apple events,
     # hand-over to the running app). The hand-over runs for real on Linux and Windows. macOS is
