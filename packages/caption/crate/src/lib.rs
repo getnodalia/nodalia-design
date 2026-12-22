@@ -4,7 +4,9 @@
 //! Close, and Snap Layouts when the pointer rests on Maximize. The app owns the window: it asks
 //! for no decorations ([`WANTED`]), drags it by the header and resizes it from its edges.
 
-use egui::{pos2, vec2, Color32, Id, Rect, Role, Sense, Stroke, StrokeKind, Ui, ViewportCommand};
+use egui::{
+    pos2, vec2, Color32, Id, Rect, Role, Sense, Stroke, StrokeKind, Ui, UiBuilder, ViewportCommand,
+};
 
 #[cfg(windows)]
 mod win;
@@ -47,10 +49,31 @@ fn rects(bar: Rect) -> [Rect; 3] {
     })
 }
 
-/// Draws the buttons at the right end of `bar` and returns what to send to the window. Close
-/// asks the window to close, so an app's unsaved-work guard sees it as the system's close.
-pub fn show(ui: &Ui, bar: Rect, labels: Labels<'_>) -> Option<ViewportCommand> {
+/// The bar the buttons belong to for a header row that may be padded inside it: it reaches the
+/// window's top and right edges, with the row's padding above repeated below.
+fn bar(row: Rect, window: Rect) -> Rect {
+    let above = (row.top() - window.top()).max(0.0);
+    Rect::from_min_max(
+        pos2(row.left(), row.top() - above),
+        pos2(row.right().max(window.right()), row.bottom() + above),
+    )
+}
+
+/// Draws the buttons for the header `row` and returns what to send to the window. They sit in the
+/// window's top right corner, as Windows' own do, whatever padding the row has. Close asks the
+/// window to close, so an app's unsaved-work guard sees it as the system's close.
+pub fn show(ui: &Ui, row: Rect, labels: Labels<'_>) -> Option<ViewportCommand> {
     let ctx = ui.ctx();
+    let bar = bar(row, ctx.content_rect());
+    // The row's own clip may stop at its padding: the buttons reach past it.
+    let mut corner = Ui::new(
+        ctx.clone(),
+        Id::unique(("nodalia-caption-bar", ctx.viewport_id())),
+        UiBuilder::new().layer_id(ui.layer_id()).max_rect(bar),
+    );
+    corner.set_clip_rect(bar);
+    *corner.visuals_mut() = ui.visuals().clone();
+    let ui = &corner;
     let (maximized, focused) = ctx.input(|i| {
         let viewport = i.viewport();
         (
@@ -192,12 +215,12 @@ mod tests {
         close: "Close",
     };
 
-    fn bar() -> Rect {
+    fn header() -> Rect {
         Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0, 44.0))
     }
 
-    /// Clicks at `at` and returns what `show` asked for.
-    fn click(at: egui::Pos2) -> Option<ViewportCommand> {
+    /// Clicks at `at`, with the buttons drawn for `row`, and returns what `show` asked for.
+    fn click(row: Rect, at: egui::Pos2) -> Option<ViewportCommand> {
         let ctx = egui::Context::default();
         let button = |pressed| Event::PointerButton {
             pos: at,
@@ -218,7 +241,7 @@ mod tests {
                 ..Default::default()
             };
             let mut output = ctx.run_ui(input, |ui| {
-                command = show(ui, bar(), LABELS).or(command.take());
+                command = show(ui, row, LABELS).or(command.take());
             });
             output.textures_delta.clear();
         }
@@ -227,7 +250,7 @@ mod tests {
 
     #[test]
     fn the_buttons_end_at_the_right_edge_and_fill_the_bar() {
-        let [minimize, maximize, close] = rects(bar());
+        let [minimize, maximize, close] = rects(header());
         assert_eq!(close.right(), 800.0);
         assert_eq!(minimize.left(), 800.0 - WIDTH);
         assert_eq!(maximize.left(), minimize.right());
@@ -238,10 +261,28 @@ mod tests {
 
     #[test]
     fn each_button_asks_the_window_for_its_own_action() {
-        let [minimize, maximize, close] = rects(bar()).map(|r| r.center());
-        assert_eq!(click(minimize), Some(ViewportCommand::Minimized(true)));
-        assert_eq!(click(maximize), Some(ViewportCommand::Maximized(true)));
-        assert_eq!(click(close), Some(ViewportCommand::Close));
-        assert_eq!(click(pos2(100.0, 20.0)), None);
+        let [minimize, maximize, close] = rects(header()).map(|r| r.center());
+        assert_eq!(
+            click(header(), minimize),
+            Some(ViewportCommand::Minimized(true))
+        );
+        assert_eq!(
+            click(header(), maximize),
+            Some(ViewportCommand::Maximized(true))
+        );
+        assert_eq!(click(header(), close), Some(ViewportCommand::Close));
+        assert_eq!(click(header(), pos2(100.0, 20.0)), None);
+    }
+
+    #[test]
+    fn a_padded_row_still_gets_its_buttons_in_the_corner_of_the_window() {
+        let window = Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0, 600.0));
+        let row = Rect::from_min_max(pos2(8.0, 6.0), pos2(792.0, 42.0));
+        let full = bar(row, window);
+        assert_eq!(
+            (full.top(), full.right(), full.bottom()),
+            (0.0, 800.0, 48.0)
+        );
+        assert_eq!(click(row, pos2(799.0, 1.0)), Some(ViewportCommand::Close));
     }
 }

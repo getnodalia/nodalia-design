@@ -6,9 +6,10 @@ and Linux keeps NDL's round controls; this crate draws nothing to replace either
 
 ```rust
 let viewport = if nodalia_caption::WANTED { viewport.with_decorations(false) } else { viewport };
-// In the header, reserving `nodalia_caption::WIDTH` at its right end:
+// In the header, reserving `nodalia_caption::WIDTH` at its right end. The buttons take the
+// window's top right corner even when `row` is padded inside the header:
 if nodalia_caption::WANTED {
-    for command in nodalia_caption::show(ui, bar, labels) {
+    if let Some(command) = nodalia_caption::show(ui, row, labels) {
         ui.ctx().send_viewport_cmd(command);
     }
 }
