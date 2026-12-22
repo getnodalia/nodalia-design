@@ -178,6 +178,19 @@ pub fn scroll_style() -> egui::style::ScrollStyle {
     }
 }
 
+/// [`scroll_style`] with a handle that keeps its width: a round capsule that is always there to
+/// see and grab, for a page's own scroll bar at the edge of its island.
+pub fn capsule_scroll_style() -> egui::style::ScrollStyle {
+    egui::style::ScrollStyle {
+        bar_width: 10.0,
+        floating_width: 10.0,
+        bar_outer_margin: 4.0,
+        dormant_handle_opacity: 0.3,
+        active_handle_opacity: 0.42,
+        ..scroll_style()
+    }
+}
+
 /// A full egui style: visuals, spacing, text sizes and animation time.
 pub fn style(appearance: &Appearance) -> Style {
     let d = appearance.density;
