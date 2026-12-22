@@ -7,8 +7,11 @@
 //!   file.
 //! - **Cached on disk**, in the user's cache folder (`…/nodalia/<app>/thumbs`), keyed by the
 //!   file's path, size and modification time: a file that changed is drawn again, an unchanged
-//!   one costs a few kilobytes of reading, not a render. Files that could not be drawn are
-//!   remembered too, so a PDF the app cannot draw is not tried at every launch.
+//!   one costs a few kilobytes of reading, not a render. Only pictures are kept there: a file that
+//!   could not be drawn is tried again at the next launch, so a failure never outlives its cause.
+//! - **Patient.** A file the app may not read yet (macOS asks before an app reads Downloads or
+//!   Documents, a download or a sync still holds the file) is tried again while its card is on
+//!   screen, a little later each time.
 //! - **Bounded.** At most [`MAX_ENTRIES`] files and [`MAX_BYTES`] bytes on disk (least recently
 //!   used go first), at most [`MAX_TEXTURES`] textures in memory, each at most [`SIZE`] pixels on
 //!   its longer side. Older versions of a changed file are deleted when the new one is written.
@@ -30,7 +33,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::SystemTime;
+use std::time::{Duration, Instant, SystemTime};
 
 use egui::{ColorImage, Context, TextureHandle, TextureId, TextureOptions, Vec2};
 
@@ -181,9 +184,39 @@ impl Key {
     }
 }
 
+/// How asking for one file ended.
+enum Outcome {
+    Drawn(Thumbnail),
+    /// Read, and the app cannot draw it.
+    Nothing,
+    /// Not read: no permission yet, or something else holds the file.
+    Unreadable,
+}
+
 struct Done {
     key: Key,
-    thumb: Option<Thumbnail>,
+    outcome: Outcome,
+}
+
+/// What a card shows for a file.
+enum Shown {
+    /// Asked for and not back yet; `tries` is how often the file could not be read before.
+    Drawing {
+        tries: u32,
+    },
+    Picture(TextureHandle, Vec2),
+    Nothing,
+    /// Could not be read: asked for again at `again`.
+    Waiting {
+        tries: u32,
+        again: Instant,
+    },
+}
+
+/// How long to wait before the next try of a file that could not be read `tries` times: 1 s, 2 s,
+/// 4 s… up to a minute.
+fn retry_after(tries: u32) -> Duration {
+    Duration::from_secs(1u64 << tries.saturating_sub(1).min(6)).min(Duration::from_secs(60))
 }
 
 #[derive(Default)]
@@ -199,8 +232,7 @@ pub struct Thumbs {
     dir: Option<PathBuf>,
     enabled: bool,
     shared: Arc<Mutex<Shared>>,
-    /// `None`: asked for and not back yet, or there is no thumbnail of that file.
-    shown: HashMap<Key, Option<(TextureHandle, Vec2)>>,
+    shown: HashMap<Key, Shown>,
     /// Keys in the order they were last asked for, oldest first.
     used: VecDeque<Key>,
     pruned: bool,
@@ -248,12 +280,22 @@ impl Thumbs {
         self.receive(ctx);
         let key = key_of(path)?;
         self.touch(&key);
-        if let Some(tex) = self.shown.get(&key) {
-            return tex.as_ref().map(|(t, size)| (t.id(), *size));
-        }
+        let tries = match self.shown.get(&key) {
+            Some(Shown::Picture(tex, size)) => return Some((tex.id(), *size)),
+            Some(Shown::Drawing { .. } | Shown::Nothing) => return None,
+            Some(Shown::Waiting { tries, again }) => {
+                let left = again.saturating_duration_since(Instant::now());
+                if !left.is_zero() {
+                    ctx.request_repaint_after(left);
+                    return None;
+                }
+                *tries
+            }
+            None => 0,
+        };
         // An older version of the same file goes when the new one is asked for.
         self.shown.retain(|k, _| k.path != key.path);
-        self.shown.insert(key.clone(), None);
+        self.shown.insert(key.clone(), Shown::Drawing { tries });
         if key.len <= MAX_FILE_BYTES {
             self.ask(ctx, key);
         }
@@ -282,7 +324,10 @@ impl Thumbs {
 
     /// Textures in memory (for tests and diagnostics).
     pub fn textures(&self) -> usize {
-        self.shown.values().filter(|t| t.is_some()).count()
+        self.shown
+            .values()
+            .filter(|s| matches!(s, Shown::Picture(..)))
+            .count()
     }
 
     fn forget(&mut self) {
@@ -305,25 +350,31 @@ impl Thumbs {
 
     fn receive(&mut self, ctx: &Context) {
         let done = std::mem::take(&mut lock(&self.shared).done);
-        for Done { key, thumb } in done {
+        for Done { key, outcome } in done {
             // A file asked for again with a newer state, or forgotten, has no use for this one.
-            if !self.shown.contains_key(&key) {
+            let Some(Shown::Drawing { tries }) = self.shown.get(&key) else {
                 continue;
-            }
-            let tex = thumb.map(|t| {
-                let size = Vec2::new(t.width as f32, t.height as f32);
-                let image = ColorImage::from_rgba_unmultiplied(
-                    [t.width as usize, t.height as usize],
-                    &t.rgba,
-                );
-                let tex = ctx.load_texture(
-                    format!("nodalia-thumb {}", key.path),
-                    image,
-                    TextureOptions::LINEAR,
-                );
-                (tex, size)
-            });
-            self.shown.insert(key, tex);
+            };
+            let shown = match outcome {
+                Outcome::Drawn(t) => {
+                    let size = Vec2::new(t.width as f32, t.height as f32);
+                    let image = ColorImage::from_rgba_unmultiplied(
+                        [t.width as usize, t.height as usize],
+                        &t.rgba,
+                    );
+                    let name = format!("nodalia-thumb {}", key.path);
+                    Shown::Picture(ctx.load_texture(name, image, TextureOptions::LINEAR), size)
+                }
+                Outcome::Nothing => Shown::Nothing,
+                Outcome::Unreadable => {
+                    let tries = tries.saturating_add(1);
+                    Shown::Waiting {
+                        tries,
+                        again: Instant::now() + retry_after(tries),
+                    }
+                }
+            };
+            self.shown.insert(key, shown);
         }
     }
 
@@ -378,20 +429,40 @@ fn worker(
                 }
             }
         };
-        let thumb = cached(dir, &key).unwrap_or_else(|| {
-            let drawn = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                renderer(Path::new(&key.path))
-            }))
-            .ok()
-            .flatten()
-            // A renderer that ignores the size limit gets scaled down, not trusted.
-            .and_then(|t| Thumbnail::fit(t.width, t.height, &t.rgba));
-            store(dir, &key, drawn.as_ref());
-            drawn
-        });
-        lock(shared).done.push(Done { key, thumb });
+        let outcome = draw(renderer, dir, &key);
+        lock(shared).done.push(Done { key, outcome });
         ctx.request_repaint();
     }
+}
+
+/// The picture of `key` from the disk cache, or drawn now and kept there.
+fn draw(renderer: &Renderer, dir: Option<&Path>, key: &Key) -> Outcome {
+    if let Some(thumb) = cached(dir, key) {
+        return Outcome::Drawn(thumb);
+    }
+    let path = Path::new(&key.path);
+    if !readable(path) {
+        return Outcome::Unreadable;
+    }
+    let drawn = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| renderer(path)))
+        .ok()
+        .flatten()
+        // A renderer that ignores the size limit gets scaled down, not trusted.
+        .and_then(|t| Thumbnail::fit(t.width, t.height, &t.rgba));
+    match drawn {
+        Some(thumb) => {
+            store(dir, key, &thumb);
+            Outcome::Drawn(thumb)
+        }
+        None => Outcome::Nothing,
+    }
+}
+
+/// Can the file's contents be read right now? Its size and dates can be seen without permission
+/// to read it, so they do not tell.
+fn readable(path: &Path) -> bool {
+    use std::io::Read;
+    std::fs::File::open(path).is_ok_and(|mut f| f.read(&mut [0u8; 1]).is_ok())
 }
 
 // --- Drawing without a renderer ---------------------------------------------------------------
@@ -624,9 +695,8 @@ pub fn cache_dir(app: &str) -> Option<PathBuf> {
     Some(base.join("nodalia").join(app).join("thumbs"))
 }
 
-/// The cached answer for `key`: `Some(Some(t))` a thumbnail, `Some(None)` "this file has none",
-/// `None` nothing usable on disk.
-fn cached(dir: Option<&Path>, key: &Key) -> Option<Option<Thumbnail>> {
+/// The cached picture of `key`, if there is a usable one on disk.
+fn cached(dir: Option<&Path>, key: &Key) -> Option<Thumbnail> {
     let file = dir?.join(key.file_name());
     let parsed = decode(&std::fs::read(&file).ok()?)?;
     // Used: it moves to the back of the line for the next pruning.
@@ -636,7 +706,7 @@ fn cached(dir: Option<&Path>, key: &Key) -> Option<Option<Thumbnail>> {
     Some(parsed)
 }
 
-fn store(dir: Option<&Path>, key: &Key, thumb: Option<&Thumbnail>) {
+fn store(dir: Option<&Path>, key: &Key, thumb: &Thumbnail) {
     let Some(dir) = dir else { return };
     if std::fs::create_dir_all(dir).is_err() {
         return;
@@ -658,31 +728,25 @@ fn store(dir: Option<&Path>, key: &Key, thumb: Option<&Thumbnail>) {
     }
 }
 
-fn encode(thumb: Option<&Thumbnail>) -> Vec<u8> {
-    let (w, h, data): (u32, u32, &[u8]) = match thumb {
-        Some(t) => (t.width, t.height, &t.rgba),
-        None => (0, 0, &[]),
-    };
-    let mut out = Vec::with_capacity(HEADER + data.len());
+fn encode(thumb: &Thumbnail) -> Vec<u8> {
+    let mut out = Vec::with_capacity(HEADER + thumb.rgba.len());
     out.extend_from_slice(MAGIC);
-    out.extend_from_slice(&w.to_le_bytes());
-    out.extend_from_slice(&h.to_le_bytes());
-    out.extend_from_slice(data);
+    out.extend_from_slice(&thumb.width.to_le_bytes());
+    out.extend_from_slice(&thumb.height.to_le_bytes());
+    out.extend_from_slice(&thumb.rgba);
     out
 }
 
-/// `Some(None)` is the marker for "no thumbnail"; `None` is anything that is not a cache file.
-fn decode(bytes: &[u8]) -> Option<Option<Thumbnail>> {
+/// `None` is anything that is not a picture, the "no thumbnail" marks (0 x 0) of earlier versions
+/// among them: those files are tried again.
+fn decode(bytes: &[u8]) -> Option<Thumbnail> {
     if bytes.get(..4)? != MAGIC {
         return None;
     }
     let w = u32::from_le_bytes(bytes.get(4..8)?.try_into().ok()?);
     let h = u32::from_le_bytes(bytes.get(8..12)?.try_into().ok()?);
     let data = bytes.get(HEADER..)?;
-    if w == 0 && h == 0 {
-        return data.is_empty().then_some(None);
-    }
-    Thumbnail::new(w, h, data.to_vec()).map(Some)
+    Thumbnail::new(w, h, data.to_vec())
 }
 
 /// The cache files: path, size, last use.
@@ -800,8 +864,7 @@ mod tests {
     #[test]
     fn a_thumbnail_round_trips_through_the_cache_format() {
         let t = solid(3, 2, 200);
-        assert_eq!(decode(&encode(Some(&t))), Some(Some(t)));
-        assert_eq!(decode(&encode(None)), Some(None));
+        assert_eq!(decode(&encode(&t)), Some(t));
     }
 
     #[test]
@@ -809,15 +872,13 @@ mod tests {
         assert_eq!(decode(b""), None);
         assert_eq!(decode(b"NTH1"), None);
         assert_eq!(decode(b"XXXX\0\0\0\0\0\0\0\0"), None);
-        let mut big = encode(Some(&solid(2, 2, 1)));
+        let mut big = encode(&solid(2, 2, 1));
         big[4..8].copy_from_slice(&u32::MAX.to_le_bytes());
         assert_eq!(decode(&big), None);
-        let mut short = encode(Some(&solid(4, 4, 1)));
+        let mut short = encode(&solid(4, 4, 1));
         short.truncate(short.len() - 1);
         assert_eq!(decode(&short), None);
-        let mut junk = encode(None);
-        junk.push(1);
-        assert_eq!(decode(&junk), None);
+        assert_eq!(decode(b"NTH1\0\0\0\0\0\0\0\0"), None, "the old mark");
     }
 
     #[test]
@@ -940,7 +1001,7 @@ mod tests {
     }
 
     #[test]
-    fn a_file_that_cannot_be_drawn_is_remembered_and_a_panic_is_contained() {
+    fn a_file_that_cannot_be_drawn_is_tried_once_a_session_and_a_panic_is_contained() {
         let dir = scratch("fail");
         let files = scratch("fail-files");
         let (none, boom) = (files.join("none.x"), files.join("boom.x"));
@@ -958,17 +1019,82 @@ mod tests {
         assert!(pump(&mut thumbs, &ctx, none.to_str().unwrap()).is_none());
         assert!(pump(&mut thumbs, &ctx, boom.to_str().unwrap()).is_none());
         assert_eq!(calls.load(Ordering::SeqCst), 2);
-        // Both are remembered as "no thumbnail": a new session does not draw them again.
+        for path in [&none, &boom] {
+            assert!(pump(&mut thumbs, &ctx, path.to_str().unwrap()).is_none());
+        }
+        assert_eq!(calls.load(Ordering::SeqCst), 2, "not again in this session");
+        assert!(entries(&dir).is_empty(), "a failure is not kept on disk");
+        // The next launch tries again: the app may draw them by then.
         let mut again = Thumbs::in_dir(Some(dir.clone()), renderer);
         assert!(pump(&mut again, &ctx, none.to_str().unwrap()).is_none());
         assert!(pump(&mut again, &ctx, boom.to_str().unwrap()).is_none());
-        assert_eq!(calls.load(Ordering::SeqCst), 2);
+        assert_eq!(calls.load(Ordering::SeqCst), 4);
         // A file that does not exist is never asked for.
         assert!(again
             .get(&ctx, files.join("gone.x").to_str().unwrap())
             .is_none());
-        assert_eq!(calls.load(Ordering::SeqCst), 2);
+        assert_eq!(calls.load(Ordering::SeqCst), 4);
         let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&files);
+    }
+
+    /// Pluma 0.6.0 did not draw EPS and left that on disk; the version that does must try again.
+    #[test]
+    fn a_failure_kept_by_an_earlier_version_is_tried_again() {
+        let dir = scratch("mark");
+        let files = scratch("mark-files");
+        let file = files.join("a.x");
+        std::fs::write(&file, b"x").unwrap();
+        let path = file.to_str().unwrap();
+        let mark = dir.join(key_of(path).unwrap().file_name());
+        std::fs::write(&mark, b"NTH1\0\0\0\0\0\0\0\0").unwrap();
+        let mut thumbs = Thumbs::in_dir(Some(dir.clone()), Arc::new(|_| Some(solid(4, 4, 9))));
+        assert!(pump(&mut thumbs, &Context::default(), path).is_some());
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&files);
+    }
+
+    #[test]
+    fn a_file_that_could_not_be_read_is_asked_for_again_later() {
+        let files = scratch("later-files");
+        let file = files.join("a.x");
+        std::fs::write(&file, b"x").unwrap();
+        let path = file.to_str().unwrap();
+        let ctx = Context::default();
+        let mut thumbs = Thumbs::in_dir(None, Arc::new(|_| Some(solid(4, 4, 9))));
+        let key = key_of(path).unwrap();
+        // The system said no.
+        thumbs
+            .shown
+            .insert(key.clone(), Shown::Drawing { tries: 0 });
+        lock(&thumbs.shared).done.push(Done {
+            key: key.clone(),
+            outcome: Outcome::Unreadable,
+        });
+        assert!(thumbs.get(&ctx, path).is_none());
+        assert!(matches!(
+            thumbs.shown.get(&key),
+            Some(Shown::Waiting { tries: 1, .. })
+        ));
+        assert!(!lock(&thumbs.shared).running, "not before its time");
+        // Its time comes, and now it can be read.
+        let again = Instant::now();
+        thumbs.shown.insert(key, Shown::Waiting { tries: 1, again });
+        assert!(pump(&mut thumbs, &ctx, path).is_some());
+        let _ = std::fs::remove_dir_all(&files);
+    }
+
+    #[test]
+    fn a_folder_or_a_missing_file_is_not_readable_and_waits_stay_under_a_minute() {
+        let files = scratch("readable");
+        assert!(!readable(&files.join("gone")));
+        assert!(!readable(&files));
+        let empty = files.join("empty");
+        std::fs::write(&empty, b"").unwrap();
+        assert!(readable(&empty));
+        assert_eq!(retry_after(1), Duration::from_secs(1));
+        assert_eq!(retry_after(3), Duration::from_secs(4));
+        assert_eq!(retry_after(u32::MAX), Duration::from_secs(60));
         let _ = std::fs::remove_dir_all(&files);
     }
 
