@@ -8,7 +8,7 @@ use egui::{Color32, Painter, Rect};
 
 use super::{
     paint,
-    suite::{self, Colors, Finish},
+    suite::{self, on_fill, Colors, Finish, SMALLEST},
     Icon, Style,
 };
 
@@ -195,9 +195,6 @@ impl Kind {
     }
 }
 
-/// The smallest side, in points, at which a tool is drawn in several pieces.
-const SMALLEST: f32 = 12.0;
-
 /// Paints `icon` into the square `rect` in the NDL Office style: its suite drawing in colour when it
 /// has one, else the bold glyph in the tool's colour. `ink` is the theme's icon colour. It is the
 /// only colour when `enabled` is false, when `ink` is translucent, and when `ink` is the colour of a
@@ -229,17 +226,6 @@ pub fn paint_office(p: &Painter, rect: Rect, icon: &Icon, ink: Color32, enabled:
             let color = Kind::of(icon).color(dark).filter(|_| !plain && !small);
             paint(p, rect, icon, Style::bold(color.unwrap_or(ink)))
         }
-    }
-}
-
-/// Whether `ink` is for an icon on a filled button rather than on the interface's own surface.
-fn on_fill(ink: Color32, dark: bool) -> bool {
-    let [r, g, b, _] = ink.to_array().map(u32::from);
-    let light = (r * 299 + g * 587 + b * 114) / 1000;
-    if dark {
-        light < 64
-    } else {
-        light > 191
     }
 }
 
