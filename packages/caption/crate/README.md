@@ -17,5 +17,6 @@ if nodalia_caption::WANTED {
 
 On Windows, `show` also keeps the undecorated window free of the caption frame winit leaves on it
 (which drew the content about 30 px low on some systems) and answers the maximize button as the
-system's own, so hovering it opens Snap Layouts. The app still supplies the drag area and the
+system's own, so hovering it opens Snap Layouts. It also keeps a maximized window off the taskbar,
+which Windows would otherwise let it cover. The app still supplies the drag area and the
 resize zones, as it does for NDL's controls on Linux.

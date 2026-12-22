@@ -8,6 +8,8 @@ use egui::{
     pos2, vec2, Color32, Id, Rect, Role, Sense, Stroke, StrokeKind, Ui, UiBuilder, ViewportCommand,
 };
 
+#[cfg(any(windows, test))]
+mod taskbar;
 #[cfg(windows)]
 mod win;
 

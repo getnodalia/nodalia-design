@@ -5,10 +5,13 @@
 //! off. The styles are stripped from every undecorated winit window of this process, each frame
 //! since winit puts them back. Those windows are also subclassed so that the maximize button the
 //! app draws answers `HTMAXBUTTON`, which is what makes Windows offer Snap Layouts over it.
+//! Without a caption Windows maximizes a window over the taskbar, so [`clear_taskbar`] undoes that.
 
 #![allow(unsafe_code)]
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
+
+use crate::taskbar::{self, Edges};
 
 use windows_sys::Win32::{
     Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
@@ -99,6 +102,67 @@ unsafe fn adopt(hwnd: HWND) {
                 0,
                 SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
             );
+        }
+        clear_taskbar(hwnd);
+    }
+}
+
+/// Moves a maximized window off the taskbar when it covers its whole monitor.
+///
+/// # Safety
+/// `hwnd` must be a live window of the calling thread.
+unsafe fn clear_taskbar(hwnd: HWND) {
+    use windows_sys::Win32::{
+        Graphics::Gdi::{
+            GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+        },
+        UI::{
+            Shell::{SHAppBarMessage, ABM_GETAUTOHIDEBAREX, APPBARDATA},
+            WindowsAndMessaging::{GetWindowRect, SWP_NOCOPYBITS},
+        },
+    };
+    let edges = |r: RECT| -> Edges { [r.left, r.top, r.right, r.bottom] };
+    // SAFETY: the structures are plain data, sized as each call asks, and outlive the calls.
+    unsafe {
+        if IsZoomed(hwnd) == 0 {
+            return;
+        }
+        let mut window: RECT = std::mem::zeroed();
+        let mut info: MONITORINFO = std::mem::zeroed();
+        info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        if GetWindowRect(hwnd, &mut window) == 0 || GetMonitorInfoW(monitor, &mut info) == 0 {
+            return;
+        }
+        let (window, monitor, work) = (edges(window), edges(info.rcMonitor), edges(info.rcWork));
+        // `ABE_LEFT`, `ABE_TOP`, `ABE_RIGHT` and `ABE_BOTTOM` are 0 to 3, the order of `Edges`.
+        // The shell is only asked while the window covers the monitor, which a corrected one
+        // does not.
+        let covers = window[0] <= monitor[0]
+            && window[1] <= monitor[1]
+            && window[2] >= monitor[2]
+            && window[3] >= monitor[3];
+        if !covers {
+            return;
+        }
+        let hidden = [0, 1, 2, 3].map(|edge| {
+            let mut bar: APPBARDATA = std::mem::zeroed();
+            bar.cbSize = std::mem::size_of::<APPBARDATA>() as u32;
+            bar.uEdge = edge;
+            bar.rc = info.rcMonitor;
+            work == monitor && SHAppBarMessage(ABM_GETAUTOHIDEBAREX, &mut bar) != 0
+        });
+        if let Some([left, top, right, bottom]) = taskbar::clear(window, monitor, work, hidden) {
+            SetWindowPos(
+                hwnd,
+                std::ptr::null_mut(),
+                left,
+                top,
+                right.saturating_sub(left),
+                bottom.saturating_sub(top),
+                SWP_FRAMECHANGED | SWP_NOCOPYBITS | SWP_NOZORDER | SWP_NOACTIVATE,
+            );
+            InvalidateRect(hwnd, std::ptr::null(), 0);
         }
     }
 }
