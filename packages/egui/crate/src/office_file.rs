@@ -25,6 +25,7 @@ use crate::{
     for_egui::{color, control_fills},
     icons,
     office::{self, Look, Template, THUMB},
+    Palette, Rgba,
 };
 
 /// Height of a [`button`].
@@ -38,6 +39,8 @@ pub const STAGE_MIN_HEIGHT: f32 = 420.0;
 
 const RADIUS: f32 = 10.0;
 const TILE: f32 = 40.0;
+/// Least difference, in one channel, between an icon tile and what it sits on.
+const TILE_APART: u8 = 8;
 
 /// How much a [`button`] asks for attention.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -176,11 +179,45 @@ impl<'a> Action<'a> {
     }
 }
 
-fn tile(painter: &egui::Painter, look: &Look, center: egui::Pos2, icon: &str, enabled: bool) {
+/// The largest difference between two colours in one channel.
+fn apart(a: Rgba, b: Rgba) -> u8 {
+    let [r, g, b] = [(a.r, b.r), (a.g, b.g), (a.b, b.b)].map(|(a, b)| a.abs_diff(b));
+    r.max(g).max(b)
+}
+
+/// The fill of an icon tile that sits on `on`: the accent's tint or, where the accent is so
+/// neutral that its tint would vanish there, the panel's colour on a card and the control's on
+/// the panel.
+fn tile_fill(p: &Palette, on: Rgba) -> Rgba {
+    let [control, ..] = control_fills(p);
+    [p.accent_subtle, p.surface_panel]
+        .into_iter()
+        .find(|fill| apart(*fill, on) >= TILE_APART)
+        .unwrap_or(control)
+}
+
+/// The colour of a card at rest, quieter than a button: the raised surface, where it differs from
+/// the panel.
+fn card_fill(p: &Palette) -> Rgba {
+    if p.surface_raised != p.surface_panel {
+        p.surface_raised
+    } else {
+        control_fills(p)[0]
+    }
+}
+
+fn tile(
+    painter: &egui::Painter,
+    look: &Look,
+    center: egui::Pos2,
+    icon: &str,
+    enabled: bool,
+    on: Rgba,
+) {
     let p = &look.palette;
     let rect = Rect::from_center_size(center, vec2(TILE, TILE));
     let (fill, ink) = if enabled {
-        (color(p.accent_subtle), color(p.accent_text))
+        (color(tile_fill(p, on)), color(p.accent_text))
     } else {
         (color(p.control_bg_disabled), color(p.text_disabled))
     };
@@ -201,7 +238,7 @@ pub fn action(ui: &mut Ui, look: &Look, action: &Action) -> Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(width, ACTION_HEIGHT), sense);
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, action.enabled, action.title));
     let painter = ui.painter();
-    let [rest, hover, pressed] = control_fills(p);
+    let [_, hover, pressed] = control_fills(p);
     let fill = if !action.enabled {
         p.surface_raised
     } else if resp.is_pointer_button_down_on() {
@@ -209,12 +246,7 @@ pub fn action(ui: &mut Ui, look: &Look, action: &Action) -> Response {
     } else if resp.hovered() {
         hover
     } else {
-        // At rest a card is quieter than a button: the raised surface, where it differs.
-        if p.surface_raised != p.surface_panel {
-            p.surface_raised
-        } else {
-            rest
-        }
+        card_fill(p)
     };
     painter.rect_filled(rect, 12.0, color(fill));
     tile(
@@ -223,6 +255,7 @@ pub fn action(ui: &mut Ui, look: &Look, action: &Action) -> Response {
         pos2(rect.left() + 12.0 + TILE / 2.0, rect.center().y),
         action.icon,
         action.enabled,
+        card_fill(p),
     );
     let (title_ink, detail_ink) = if action.enabled {
         (color(p.text_primary), color(p.text_secondary))
@@ -286,6 +319,7 @@ pub fn summary(ui: &mut Ui, look: &Look, icon: &str, title: &str, subtitle: &str
         pos2(rect.left() + TILE / 2.0, rect.center().y),
         icon,
         true,
+        p.surface_panel,
     );
     let x = rect.left() + TILE + 14.0;
     let text = painter.with_clip_rect(rect.intersect(painter.clip_rect()));
@@ -550,6 +584,22 @@ mod tests {
         };
         let mut output = ctx.run_ui(input, |ui| f(ui));
         output.textures_delta.clear();
+    }
+
+    #[test]
+    fn an_icon_tile_stands_out_from_the_card_and_the_page_with_every_accent() {
+        for mode in [Mode::Light, Mode::Dark] {
+            for accent in Accent::ALL {
+                let p = mode.palette_with(accent);
+                for on in [card_fill(&p), p.surface_panel] {
+                    let fill = tile_fill(&p, on);
+                    assert!(
+                        apart(fill, on) >= TILE_APART,
+                        "{mode:?} {accent:?}: {fill:?} on {on:?}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
