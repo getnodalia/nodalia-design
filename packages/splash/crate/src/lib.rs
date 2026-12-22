@@ -13,7 +13,11 @@
 //! * [`Splash`]: draws the banner over the window until the loader is done, over a picture about
 //!   what the app is for when it is given one.
 //! * `Boot` (feature `boot`): the eframe app that puts them together, so an app only hands over its
-//!   slow work and how to build itself.
+//!   slow work and how to build itself. Behind the banner it also draws the app's first frames, so
+//!   the first click does not wait for shaders, glyphs and pictures.
+//! * [`Splash::with_home`]: with the app's settings folder, the banner stays as long as the person
+//!   chose, offers the default settings when the app keeps failing to open, and keeps
+//!   [`start_times`].
 //!
 //! ```no_run
 //! # fn demo(ctx: &egui::Context, ui: &mut egui::Ui) {
@@ -36,11 +40,17 @@
 
 #[cfg(feature = "boot")]
 mod boot;
+// Only `Boot` counts launches; without it the folder is just where the choices live.
+#[cfg_attr(not(feature = "boot"), allow(dead_code))]
+mod home;
 mod loader;
 pub mod preference;
 mod splash;
+mod texts;
 
 #[cfg(feature = "boot")]
 pub use boot::Boot;
+pub use home::{start_times, StartTime, RESET_SUFFIX};
 pub use loader::{Loader, Progress};
 pub use splash::{Colors, Splash, CARD_RADIUS, MIN_VISIBLE};
+pub use texts::{texts, Texts};

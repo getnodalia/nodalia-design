@@ -2,13 +2,18 @@
 use egui::epaint::text::{FontInsert, FontPriority, InsertFontFamily};
 use egui::epaint::RectShape;
 use egui::{
-    pos2, vec2, Align2, Color32, ColorImage, CornerRadius, FontData, FontFamily, FontId, Pos2,
-    Rect, Sense, TextureHandle, TextureOptions, Ui, ViewportCommand,
+    pos2, vec2, Align2, Color32, ColorImage, CornerRadius, CursorIcon, FontData, FontFamily,
+    FontId, Pos2, Rect, Role, Sense, TextureHandle, TextureOptions, Ui, ViewportCommand,
+    WidgetInfo,
 };
 
 use std::time::{Duration, Instant};
 
-use crate::Progress;
+use std::path::PathBuf;
+
+use crate::home::Home;
+use crate::texts::{texts, Texts};
+use crate::{preference, Progress};
 
 /// The picture's corners: the same 16 pt as an island in the suites.
 pub const CARD_RADIUS: u8 = 16;
@@ -98,6 +103,17 @@ pub struct Splash {
     fallback_status: String,
     min_visible: Duration,
     painted: Option<Instant>,
+    pub(crate) home: Option<Home>,
+    pub(crate) texts: Texts,
+    /// Undoes a zoom the app sets while it is built behind the banner.
+    pub(crate) scale: f32,
+}
+
+/// What the person answers when the app kept failing to open.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Answer {
+    Normally,
+    Defaults,
 }
 
 impl Splash {
@@ -114,7 +130,29 @@ impl Splash {
             fallback_status: String::new(),
             min_visible: MIN_VISIBLE,
             painted: None,
+            home: None,
+            texts: texts("en"),
+            scale: 1.0,
         }
+    }
+
+    /// Gives the banner the app's settings folder (`None`: nothing to keep) and the interface
+    /// language. It then stays as long as Preferences says ([`preference::stay`]), and `Boot` keeps
+    /// [`crate::start_times`] and, after two launches in a row that never finished, asks whether to
+    /// open with the default settings. That puts `settings` (file names inside the folder) aside as
+    /// a copy; pass an empty list for an app that has a safe start of its own.
+    pub fn with_home(mut self, dir: Option<PathBuf>, settings: &[&str], language: &str) -> Self {
+        self.texts = texts(language);
+        self.min_visible = self
+            .min_visible
+            .max(preference::min_visible(dir.as_deref()));
+        self.home = dir.map(|dir| Home::new(dir, settings));
+        self
+    }
+
+    #[cfg_attr(not(feature = "boot"), allow(dead_code))]
+    pub(crate) fn version(&self) -> &str {
+        &self.version
     }
 
     /// The portrait, as the RGBA bytes the app already decodes for its window icon. A size that
@@ -246,10 +284,10 @@ impl Splash {
     }
 
     /// Where the column and the picture go: side by side, or the picture above in a narrow window.
-    fn areas(rect: Rect) -> (Rect, Rect) {
-        let inner = rect.shrink(GAP);
-        if rect.width() >= 640.0 {
-            let split = rect.left() + (rect.width() * 0.34).clamp(280.0, 440.0);
+    fn areas(rect: Rect, k: f32) -> (Rect, Rect) {
+        let inner = rect.shrink(GAP * k);
+        if rect.width() >= 640.0 * k {
+            let split = rect.left() + (rect.width() * 0.34).clamp(280.0 * k, 440.0 * k);
             (
                 Rect::from_min_max(rect.min, pos2(split, rect.bottom())),
                 Rect::from_min_max(pos2(split, inner.top()), inner.max),
@@ -271,12 +309,23 @@ impl Splash {
 
     /// Paints the banner over `ui`'s whole area and keeps the animation running.
     pub fn ui(&mut self, ui: &mut Ui, progress: &Progress) {
+        self.draw(ui, progress, false);
+    }
+
+    /// The banner with a question instead of the progress: the last launches never finished.
+    #[cfg_attr(not(feature = "boot"), allow(dead_code))]
+    pub(crate) fn ask(&mut self, ui: &mut Ui) -> Option<Answer> {
+        self.draw(ui, &Progress::detached(), true)
+    }
+
+    fn draw(&mut self, ui: &mut Ui, progress: &Progress, asking: bool) -> Option<Answer> {
         self.painted.get_or_insert_with(Instant::now);
         let title_family = Self::title_family(ui);
         let rect = ui.max_rect();
         let c = self.colors;
+        let k = self.scale;
         let painter = ui.painter_at(rect);
-        let (column, picture) = Self::areas(rect);
+        let (column, picture) = Self::areas(rect, self.scale);
         painter.rect_filled(rect, CornerRadius::ZERO, c.window);
         Self::drag(ui, rect);
 
@@ -286,7 +335,7 @@ impl Splash {
         if self.icon.is_none() {
             self.icon = Self::texture(ui, "nodalia-splash-icon", &self.icon_data);
         }
-        let island = CornerRadius::same(CARD_RADIUS);
+        let island = CornerRadius::same((f32::from(CARD_RADIUS) * k) as u8);
         painter.rect_filled(picture, island, c.card);
         if let (Some(tex), Some((_, size))) = (&self.backdrop, &self.backdrop_data) {
             painter.add(
@@ -296,19 +345,19 @@ impl Splash {
         }
 
         let body = column.shrink2(vec2(
-            PAD.min(column.width() * 0.1),
-            PAD.min(column.height() * 0.1),
+            (PAD * k).min(column.width() * 0.1),
+            (PAD * k).min(column.height() * 0.1),
         ));
-        let small = |size: f32| FontId::new(size, FontFamily::Proportional);
+        let small = |size: f32| FontId::new(size * k, FontFamily::Proportional);
         let mut at: Pos2 = body.min;
         if let Some(icon) = &self.icon {
             // The portraits sit on the icon grid with a transparent margin: hang it outside the
             // column, so the portrait's edge and the name's line up.
-            let margin = self.icon_data.as_ref().map_or(0.0, Self::left_margin) * ICON;
-            let r = Rect::from_min_size(pos2(at.x - margin, at.y), vec2(ICON, ICON));
+            let margin = self.icon_data.as_ref().map_or(0.0, Self::left_margin) * ICON * k;
+            let r = Rect::from_min_size(pos2(at.x - margin, at.y), vec2(ICON, ICON) * k);
             let whole = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
             painter.image(icon.id(), r, whole, Color32::WHITE);
-            at.y += ICON + 24.0;
+            at.y += (ICON + 24.0) * k;
         }
         let set = |size: f32| {
             painter.layout_no_wrap(
@@ -317,13 +366,13 @@ impl Splash {
                 c.text,
             )
         };
-        let mut title = set(TITLE);
+        let mut title = set(TITLE * k);
         if title.size().x > body.width() {
-            title = set((TITLE * body.width() / title.size().x).max(12.0));
+            title = set((TITLE * k * body.width() / title.size().x).max(12.0 * k));
         }
         let title_height = title.size().y;
         painter.galley(at, title, c.text);
-        at.y += title_height + 6.0;
+        at.y += title_height + 6.0 * k;
         painter.text(at, Align2::LEFT_TOP, &self.version, small(13.0), c.muted);
 
         // From the bottom up: credit, progress line, what is being prepared.
@@ -336,7 +385,10 @@ impl Splash {
                 small(11.0),
                 c.muted,
             );
-            y -= 34.0;
+            y -= 34.0 * k;
+        }
+        if asking {
+            return self.question(ui, body, y);
         }
         let (fraction, status) = progress.get();
         let status = if status.is_empty() {
@@ -345,7 +397,8 @@ impl Splash {
             status.as_str()
         };
         let width = body.width();
-        let bar = Rect::from_min_size(pos2(body.left(), y - BAR_HEIGHT), vec2(width, BAR_HEIGHT));
+        let bar_height = BAR_HEIGHT * k;
+        let bar = Rect::from_min_size(pos2(body.left(), y - bar_height), vec2(width, bar_height));
         let pill = CornerRadius::same(2);
         painter.rect_filled(bar, pill, c.track);
         // Before the worker reports anything the bar slides (indeterminate); afterwards it fills.
@@ -354,21 +407,63 @@ impl Splash {
             let t = (ui.input(|i| i.time) * 0.9).fract() as f32;
             let t = if t < 0.5 { t * 2.0 } else { (1.0 - t) * 2.0 };
             let x = bar.left() + (width - seg) * (t * t * (3.0 - 2.0 * t));
-            Rect::from_min_size(pos2(x, bar.top()), vec2(seg, BAR_HEIGHT))
+            Rect::from_min_size(pos2(x, bar.top()), vec2(seg, bar_height))
         } else {
             let id = ui.scope_id().with("nodalia-splash-fill");
             let shown = ui.ctx().animate_value_with_time(id, fraction, 0.18);
-            Rect::from_min_size(bar.min, vec2((width * shown).max(BAR_HEIGHT), BAR_HEIGHT))
+            Rect::from_min_size(bar.min, vec2((width * shown).max(bar_height), bar_height))
         };
         painter.rect_filled(fill, pill, c.accent);
         painter.text(
-            pos2(body.left(), bar.top() - 10.0),
+            pos2(body.left(), bar.top() - 10.0 * k),
             Align2::LEFT_BOTTOM,
             status,
             small(12.0),
             c.muted,
         );
         ui.ctx().request_repaint_after(Duration::from_millis(16));
+        None
+    }
+
+    /// Two buttons at the foot of the column with the reason above them, laid out from the bottom.
+    fn question(&self, ui: &Ui, body: Rect, bottom: f32) -> Option<Answer> {
+        let (c, t) = (self.colors, self.texts);
+        let painter = ui.painter();
+        let mut y = bottom;
+        let mut answer = None;
+        let choices = [
+            (Answer::Defaults, t.open_defaults, c.track, c.text),
+            (Answer::Normally, t.open_normally, c.accent, c.window),
+        ];
+        for (choice, label, fill, ink) in choices {
+            let font = FontId::new(13.0, FontFamily::Proportional);
+            let galley = painter.layout(label.to_owned(), font, ink, body.width() - 24.0);
+            let size = vec2(body.width(), galley.size().y + 20.0);
+            let rect = Rect::from_min_size(pos2(body.left(), y - size.y), size);
+            let id = ui.scope_id().with(("nodalia-splash-answer", label));
+            let response = ui
+                .interact(rect, id, Sense::click())
+                .on_hover_cursor(CursorIcon::PointingHand);
+            response.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
+            let lit = response.hovered() || response.has_focus();
+            let fill = if lit { fill.gamma_multiply(0.85) } else { fill };
+            painter.rect_filled(rect, CornerRadius::same(12), fill);
+            painter.galley(rect.center() - galley.size() / 2.0, galley, ink);
+            if response.clicked() {
+                answer = Some(choice);
+            }
+            y = rect.top() - 8.0;
+        }
+        y -= 12.0;
+        let failed = t.failed(&self.name);
+        for (text, size, ink) in [(t.copy_kept, 12.0, c.muted), (&failed, 14.0, c.text)] {
+            let font = FontId::new(size, FontFamily::Proportional);
+            let galley = painter.layout(text.to_owned(), font, ink, body.width());
+            y -= galley.size().y;
+            painter.galley(pos2(body.left(), y), galley, ink);
+            y -= 8.0;
+        }
+        answer
     }
 }
 
@@ -480,7 +575,7 @@ mod tests {
             (200.0, 120.0),
         ] {
             let window = Rect::from_min_size(pos2(0.0, 0.0), vec2(w, h));
-            let (column, picture) = Splash::areas(window);
+            let (column, picture) = Splash::areas(window, 1.0);
             assert!(!column.shrink(0.5).intersects(picture), "{w}x{h}");
             assert!(window.contains_rect(column));
         }
@@ -511,5 +606,45 @@ mod tests {
         }
         assert_eq!(Splash::left_margin(&(icon, [8, 4])), 0.125);
         assert_eq!(Splash::left_margin(&(vec![0; 64], [4, 4])), 0.25);
+    }
+
+    #[test]
+    fn the_question_is_answered_with_a_click() {
+        let ctx = egui::Context::default();
+        let mut s = Splash::new("Forja", "1", Colors::dark([1, 2, 3])).with_home(None, &[], "es");
+        let size = egui::vec2(1000.0, 700.0);
+        let mut run = |events: Vec<egui::Event>| {
+            let mut answer = None;
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
+                events,
+                ..Default::default()
+            };
+            ctx.run_ui(input, |ui| answer = s.ask(ui).or(answer))
+                .textures_delta
+                .clear();
+            answer
+        };
+        let button = |pos, pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let (defaults, normally) = (pos2(150.0, 630.0), pos2(150.0, 585.0));
+        for (at, wanted) in [(defaults, Answer::Defaults), (normally, Answer::Normally)] {
+            assert_eq!(run(vec![egui::Event::PointerMoved(at)]), None);
+            assert_eq!(run(vec![button(at, true)]), None);
+            assert_eq!(run(vec![button(at, false)]), Some(wanted));
+        }
+    }
+
+    #[test]
+    fn with_home_never_shortens_the_banner() {
+        let s = Splash::new("A", "1", Colors::dark([1, 2, 3]))
+            .with_min_visible(Duration::from_secs(9))
+            .with_home(None, &[], "fr");
+        assert_eq!(s.min_visible, Duration::from_secs(9));
+        assert_eq!(s.texts, texts("fr"));
     }
 }
