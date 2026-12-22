@@ -206,3 +206,84 @@ fn the_group_caption_sits_under_the_tools_and_keeps_the_group_as_wide_as_ribbon_
         "the arrow costs at most its own width: {spans:?}"
     );
 }
+
+/// How many shapes in the frame are inked in `ink`, the stroke or the vertices of a fill.
+fn inked(out: &egui::FullOutput, ink: egui::Color32) -> usize {
+    out.shapes
+        .iter()
+        .filter(|s| match &s.shape {
+            egui::Shape::Path(p) => p.stroke.color == egui::epaint::ColorMode::Solid(ink),
+            egui::Shape::LineSegment { stroke, .. } => stroke.color == ink,
+            egui::Shape::Circle(c) => c.fill == ink,
+            egui::Shape::Mesh(m) => m.vertices.iter().any(|v| v.color == ink),
+            _ => false,
+        })
+        .count()
+}
+
+fn drawn(look: &Look, mut ui_fn: impl FnMut(&mut egui::Ui, &Look)) -> egui::FullOutput {
+    let ctx = egui::Context::default();
+    eng::install_fonts(&ctx);
+    let mut out = ctx.run_ui(RawInput::default(), |ui| ui_fn(ui, look));
+    out.textures_delta.clear();
+    out
+}
+
+#[test]
+fn a_drafting_look_colours_every_kind_of_tool_and_a_plain_one_does_not() {
+    let (_, look) = setup();
+    let cad = look.clone().with_drafting();
+    // What the person picks is blue, a colour no flat icon has.
+    let pick = eng::drafting_roles(&cad).get(nodalia_theme::icons::drafting::Role::Pick);
+    type Draw = fn(&mut egui::Ui, &Look);
+    let kinds: [(&str, Draw); 4] = [
+        ("tool", |ui, l| {
+            eng::ribbon_tool(ui, l, "rectangle", "Rectangle", false);
+        }),
+        ("split tool", |ui, l| {
+            eng::ribbon_split_tool(ui, l, &tool("Rectangle"), |_| {});
+        }),
+        ("small split tool", |ui, l| {
+            eng::ribbon_small_split_tool(ui, l, &tool("Rectangle"), |_| {});
+        }),
+        ("menu row", |ui, l| {
+            menu::item(ui, l, &menu::Item::new("Rectangle").icon("rectangle"));
+        }),
+    ];
+    for (kind, draw) in kinds {
+        assert!(inked(&drawn(&cad, draw), pick) > 0, "{kind}");
+        assert_eq!(inked(&drawn(&look, draw), pick), 0, "{kind}");
+    }
+}
+
+#[test]
+fn a_drafting_look_keeps_the_flat_icon_of_a_tool_the_set_does_not_have() {
+    let (_, look) = setup();
+    let cad = look.clone().with_drafting();
+    assert!(nodalia_theme::icons::drafting::get("folder").is_none());
+    let count = |look: &Look| {
+        drawn(look, |ui, l| {
+            eng::ribbon_tool(ui, l, "folder", "Open", false);
+        })
+        .shapes
+        .len()
+    };
+    assert_eq!(count(&cad), count(&look));
+    assert!(count(&cad) > 1);
+}
+
+#[test]
+fn the_layout_of_the_ribbon_does_not_depend_on_the_icons() {
+    let (_, look) = setup();
+    let cad = look.clone().with_drafting();
+    let size = |look: &Look| {
+        let mut size = egui::Vec2::ZERO;
+        drawn(look, |ui, l| {
+            size = eng::ribbon_tool(ui, l, "rectangle", "Rectangle", false)
+                .rect
+                .size();
+        });
+        size
+    };
+    assert_eq!(size(&look), size(&cad));
+}

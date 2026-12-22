@@ -47,23 +47,42 @@ impl Style {
     }
 }
 
+/// The device's pixels per point, always a usable number.
+pub(super) fn pixels_per_point(p: &Painter) -> f32 {
+    let ppp = p.ctx().pixels_per_point();
+    if ppp.is_finite() && ppp > 0.0 {
+        ppp
+    } else {
+        1.0
+    }
+}
+
+/// For a faded painter whose icons are drawn opaque: the same painter at full strength, the colour
+/// behind the icon and how faded it was. Blend every colour with [`flatten`].
+pub(super) fn unfaded(p: &Painter) -> Option<(Painter, Color32, f32)> {
+    let opacity = p.opacity();
+    if opacity >= 0.999 || !flattens_faded(p.ctx()) {
+        return None;
+    }
+    let panel = p.ctx().global_style().visuals.panel_fill;
+    // When the panel itself is faded too (a whole window disabled behind a dialog), what the
+    // eye sees behind the icon is the panel mixed with what lies under it.
+    let bg = match faded_backdrop(p.ctx()) {
+        Some(behind) => flatten(panel, behind, opacity),
+        None => panel,
+    };
+    let mut flat = p.clone();
+    flat.set_opacity(1.0);
+    Some((flat, bg, opacity))
+}
+
 /// Paint `icon` into the square `rect`. False (nothing painted) when one of its elements is
 /// outside the subset this reader understands.
 pub fn paint(p: &Painter, rect: Rect, icon: &Icon, style: Style) -> bool {
     // A faded painter (a disabled `Ui`) multiplies every shape's alpha, so where strokes, round
     // joins and caps overlap the overlap shows darker and the icon looks blurred. Draw it opaque,
     // in the ink already blended into the panel colour, instead.
-    let opacity = p.opacity();
-    if opacity < 0.999 && flattens_faded(p.ctx()) {
-        let panel = p.ctx().global_style().visuals.panel_fill;
-        // When the panel itself is faded too (a whole window disabled behind a dialog), what the
-        // eye sees behind the icon is the panel mixed with what lies under it.
-        let bg = match faded_backdrop(p.ctx()) {
-            Some(behind) => flatten(panel, behind, opacity),
-            None => panel,
-        };
-        let mut flat = p.clone();
-        flat.set_opacity(1.0);
+    if let Some((flat, bg, opacity)) = unfaded(p) {
         let style = Style {
             ink: flatten(style.ink, bg, opacity),
             accent: style.accent.map(|c| flatten(c, bg, opacity)),
@@ -84,12 +103,7 @@ pub fn paint(p: &Painter, rect: Rect, icon: &Icon, style: Style) -> bool {
         return false;
     };
     let s = rect.width() / 24.0;
-    let ppp = p.ctx().pixels_per_point();
-    let ppp = if ppp.is_finite() && ppp > 0.0 {
-        ppp
-    } else {
-        1.0
-    };
+    let ppp = pixels_per_point(p);
     let w = style
         .stroke
         .filter(|w| w.is_finite() && *w > 0.0)
@@ -147,11 +161,29 @@ pub fn paint(p: &Painter, rect: Rect, icon: &Icon, style: Style) -> bool {
     true
 }
 
+/// The grid coordinates of the horizontal (`vertical`: rows) or vertical straight runs of an
+/// outline that are at least `min_run` long.
+pub(super) fn straight_edges(o: &Outline, vertical: bool, min_run: f32) -> Vec<f32> {
+    let n = o.pts.len();
+    let last = if o.closed { n } else { n.saturating_sub(1) };
+    (0..last)
+        .filter_map(|i| {
+            let (a, b) = (*o.pts.get(i)?, *o.pts.get((i + 1) % n)?);
+            let (a, b) = if vertical {
+                ((a.1, a.0), (b.1, b.0))
+            } else {
+                (a, b)
+            };
+            ((a.0 - b.0).abs() < 1e-3 && (a.1 - b.1).abs() >= min_run).then_some(a.0)
+        })
+        .collect()
+}
+
 /// Fits an icon's straight horizontal and vertical edges to the device's pixels on one axis, so
 /// they are drawn sharp at any size and scale instead of smeared over two pixel rows. The
 /// coordinates between two fitted edges move with them (linearly), so curves stay smooth; nothing
 /// moves by more than half a pixel.
-struct Hint {
+pub(super) struct Hint {
     origin: f32,
     scale: f32,
     /// Grid coordinate of each fitted edge and how far it moves, in points; sorted by coordinate.
@@ -170,39 +202,32 @@ impl Hint {
         ppp: f32,
         odd: bool,
     ) -> Self {
-        // (grid coordinate, on a stroke's centre line rather than a bare fill's edge)
+        // (grid coordinate, on the centre line of an odd-width stroke)
         let mut found: Vec<(f32, bool)> = Vec::new();
         for el in elements {
             if !(el.fill || el.stroke) {
                 continue;
             }
             for o in &el.outlines {
-                let n = o.pts.len();
-                let last = if o.closed { n } else { n.saturating_sub(1) };
-                for i in 0..last {
-                    let (Some(&a), Some(&b)) = (o.pts.get(i), o.pts.get((i + 1) % n.max(1))) else {
-                        continue;
-                    };
-                    let (a, b) = if vertical {
-                        ((a.1, a.0), (b.1, b.0))
-                    } else {
-                        (a, b)
-                    };
-                    if (a.0 - b.0).abs() < 1e-3 && (a.1 - b.1).abs() >= Self::MIN_RUN {
-                        found.push((a.0, el.stroke));
-                    }
-                }
+                let edges = straight_edges(o, vertical, Self::MIN_RUN);
+                found.extend(edges.into_iter().map(|g| (g, el.stroke && odd)));
             }
         }
+        Self::fit(found, origin, scale, ppp)
+    }
+
+    /// Fits the edges at the grid coordinates in `found`, each with whether it is the centre line
+    /// of a stroke an odd number of device pixels wide.
+    pub(super) fn fit(mut found: Vec<(f32, bool)>, origin: f32, scale: f32, ppp: f32) -> Self {
         found.retain(|(g, _)| g.is_finite());
         found.sort_by(|a, b| a.0.total_cmp(&b.0));
         found.dedup_by(|b, a| (a.0 - b.0).abs() < 1e-3);
         let mut stems: Vec<(f32, f32)> = Vec::with_capacity(found.len());
         let mut previous: Option<(f32, f32)> = None; // (unfitted, fitted) device pixels
-        for (g, stroke) in found {
+        for (g, odd) in found {
             let px = (origin + g * scale) * ppp;
             // An odd-width stroke is sharp centred on a pixel; anything else on a pixel boundary.
-            let mut fitted = if stroke && odd {
+            let mut fitted = if odd {
                 (px - 0.5).round() + 0.5
             } else {
                 px.round()
@@ -224,7 +249,7 @@ impl Hint {
     }
 
     /// The screen coordinate, in points, of grid coordinate `g`.
-    fn at(&self, g: f32) -> f32 {
+    pub(super) fn at(&self, g: f32) -> f32 {
         let plain = self.origin + g * self.scale;
         let after = self.stems.partition_point(|(sg, _)| *sg < g);
         let shift = match (
@@ -1097,7 +1122,7 @@ fn faded_backdrop(ctx: &egui::Context) -> Option<Color32> {
 }
 
 /// `ink` at `opacity` laid over `bg`, as one opaque colour.
-fn flatten(ink: Color32, bg: Color32, opacity: f32) -> Color32 {
+pub(super) fn flatten(ink: Color32, bg: Color32, opacity: f32) -> Color32 {
     let a = (f32::from(ink.a()) / 255.0 * opacity).clamp(0.0, 1.0);
     let mix = |i: u8, b: u8| (f32::from(i) * a + f32::from(b) * (1.0 - a)).round() as u8;
     Color32::from_rgb(
