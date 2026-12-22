@@ -16,10 +16,13 @@ mod data;
 
 #[cfg(feature = "egui")]
 pub mod composed;
+pub mod drafting;
 #[cfg(feature = "egui")]
 pub mod office;
 #[cfg(feature = "egui")]
 mod paint;
+#[cfg(feature = "egui")]
+mod shapes;
 pub mod volumetric;
 #[cfg(feature = "egui")]
 pub use paint::{paint, set_faded_backdrop, set_flatten_faded, Style};

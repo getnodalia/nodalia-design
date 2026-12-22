@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MODES, SOURCE_DIR, loadTokens, rawValue, resolve, parseHex } from '@nodalia/tokens/lib';
-import { ICONS_OUTPUT, OUTPUT, VOLUMETRIC_OUTPUT, iconsSource, rustSource, volumetricSource } from '../scripts/build.mjs';
+import { DRAFTING_OUTPUT, ICONS_OUTPUT, OUTPUT, VOLUMETRIC_OUTPUT, draftingSource, iconsSource, rustSource, volumetricSource } from '../scripts/build.mjs';
 
 const tokens = loadTokens(SOURCE_DIR);
 const src = rustSource();
@@ -61,6 +61,12 @@ test('the committed icons/volumetric/data.rs matches the volumetric set (run `np
   const names = [...source.matchAll(/^ {8}name: "([a-z0-9-]+)",$/gm)].map((m) => m[1]);
   assert.deepEqual(names, [...names].sort());
   assert.ok(names.includes('trim') && names.includes('extrude'));
+  assert.ok(!/undefined|NaN/.test(source));
+});
+
+test('the committed icons/drafting/data.rs matches the drafting set (run `npm run build -w @nodalia/egui`)', () => {
+  const source = draftingSource();
+  assert.equal(readFileSync(DRAFTING_OUTPUT, 'utf8'), source);
   assert.ok(!/undefined|NaN/.test(source));
 });
 

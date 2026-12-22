@@ -58,6 +58,29 @@ Los SVG para GTK se generan desde `icons.mjs` con las clases de recoloreado de G
 
 Los iconos de aplicación y los cursores siguen siendo del sistema: Nodalix OS conserva su tema de iconos de aplicación y su tema de cursores.
 
+## Iconos de CAD de dibujo 2D
+
+Los iconos planos del grupo `cad` (más `line`, `circle`, `rectangle`, `fillet` y `dimension` del grupo `sketch`) hablan el mismo lenguaje en Forja, Torno y Vortia, de modo que un concepto es el mismo dibujo en las tres:
+
+- **Acento** = lo que la herramienta crea o cambia (la línea, el arco, el contorno nuevo, las flechas de una cota). **Tinta** = lo que ya existe y los puntos que la persona elige.
+- **Agarres**: los puntos que se pulsan al dibujar (extremos de una línea, centro de un círculo, esquinas de un rectángulo, puntos de ajuste de una spline) son círculos llenos de tinta, entre 1,6 y 1,9 de radio.
+- **Trazos discontinuos** solo para geometría que no es real: el radio de un círculo, el eje de una elipse, la esquina original antes de empalmar o achaflanar.
+- **Relleno suave** (`fill-opacity` 0,18) para una cara: región, contorno cerrado, borrado, anillo.
+- Un icono por acción, no por objeto: `trim` es una línea que acaba en el filo, no unas tijeras; `array-polar` es el círculo discontinuo con los elementos repetidos.
+- Planos a cualquier tamaño: sin volumen, sin degradados, sin brillos. Los volumétricos son solo para los sólidos en 3D.
+
+Los nombres que otras apps ya usan con otro dibujo (`text`, `gradient`, `polygon`, `pattern`, `chamfer`) tienen su variante de CAD con prefijo `cad-` para no cambiarlos allí.
+
+## Iconos de dibujo en color
+
+Los editores CAD de Forja y Vortia usan para sus herramientas 2D un juego propio, más detallado, en el que el color dice qué hace cada parte. Vive en `packages/icons/drafting` y es de las dos apps: si una herramienta nueva necesita icono, se dibuja aquí. Los iconos planos de la sección anterior siguen valiendo para la interfaz, la barra de estado y las apps que no son un editor CAD.
+
+- **Acento de la app** (`made`) = lo que la herramienta crea o cambia. **Gris** (`old`) = lo que ya estaba en el dibujo. **Azul** (`pick`) = los puntos que elige la persona y los movimientos. **Verde** (`snap`) = un punto que encuentra el dibujo, como un centro o una tangencia. **Rojo discontinuo** (`gone`) = lo que desaparece. Un dibujo se escribe con esos nombres, nunca con un color.
+- Cada app los ve en sus colores: `drafting::Roles::new` recibe el acento y la superficie. Si el acento ya es azul, como el de Vortia, lo que elige la persona pasa a naranja para que las dos cosas no se confundan.
+- Cada icono tiene dos dibujos sobre una caja de 32: el completo y uno más simple, con trazo más grueso, por debajo de 26 pt.
+- Planos: relleno de un solo tono, sin degradados ni brillos. El volumen sigue siendo solo para los sólidos en 3D.
+- Para egui, `nodalia_theme::icons::drafting` los dibuja desde datos generados (`packages/egui/scripts/build.mjs`) y ajusta trazos y bordes rectos a los píxeles de la pantalla. `engineering::Look::with_drafting` los activa en la cinta y sus menús, a 30 pt en las herramientas grandes y 20 pt en las pequeñas; `engineering::paint_drafting` pinta uno suelto. `npm run build` escribe los SVG en `dist/drafting/` y `dist/drafting/dark/`.
+
 ## Iconos volumétricos de CAD
 
 Las apps de ingeniería (Torno, Vortia, Forja) comparten además un juego de iconos en volumen para las operaciones de modelado: extruir, revolucionar, chapa, ensamblajes, superficies, croquis, render... Viven en `packages/icons/volumetric` y son de todas: si una app necesita uno nuevo, se dibuja aquí y lo reciben las demás. Para egui, `nodalia_theme::icons::volumetric` los dibuja desde datos generados (`packages/egui/scripts/build.mjs`; la prueba de `@nodalia/egui` falla si no están al día), y `engineering::ribbon_tool_3d` / `engineering::paint_volumetric` los pintan con los colores del `Look` (la rampa de acento sale del acento de la app, y el modo claro u oscuro de la superficie). Los grupos `drafting` (dibujo 2D: polilínea, sombreado, acotación, directrices, bloques, capas) y `simulation` (CFD: caso, malla, condiciones, fluido, turbulencia, viscosidad, esquemas, sondas, resultados, residuos) completan el juego para Forja y Vortia.
