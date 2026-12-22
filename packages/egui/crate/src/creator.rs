@@ -29,7 +29,7 @@ use egui::{
     Rect, Response, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo,
 };
 
-use crate::{for_egui::color, icons, Palette};
+use crate::{for_egui::color, icons, Palette, Rgba};
 
 pub mod color_pair;
 pub mod home;
@@ -354,6 +354,35 @@ pub fn home_row(ui: &mut Ui, look: &Look, icon: &str, text: &str, selected: bool
     resp
 }
 
+/// The fill of the selected [`tab`]. Tabs sit on the top bar and in dialogs, so it must stand out
+/// from the window's colour, which the light palette's hover fill equals, and from a panel's.
+fn tab_fill(p: &Palette) -> Rgba {
+    if p.control_bg_hover == p.surface_window {
+        p.control_bg_pressed
+    } else {
+        p.control_bg_hover
+    }
+}
+
+/// The fills of a control on the top bar, at rest and under the pointer. The bar is the window's own
+/// colour, which the light palette's hover fill equals and the dark palette's field fill nearly
+/// does, so these take whichever of the palette's fills stands out from it. No outline.
+fn bar_fills(p: &Palette) -> [Rgba; 2] {
+    let light = |c: Rgba| i32::from(c.r) + i32::from(c.g) + i32::from(c.b);
+    let apart = |c: Rgba| (light(c) - light(p.surface_window)).abs();
+    let rest = if apart(p.surface_panel) > apart(p.control_bg) {
+        p.surface_panel
+    } else {
+        p.control_bg
+    };
+    let active = if apart(p.control_bg_hover) > 0 {
+        p.control_bg_hover
+    } else {
+        p.control_bg
+    };
+    [rest, active]
+}
+
 /// One tab of a small tab row inside a dialog or panel (Tools / Menu Commands): a grey pill with
 /// the strong text when selected.
 pub fn tab(ui: &mut Ui, look: &Look, text: &str, selected: bool) -> Response {
@@ -369,10 +398,11 @@ pub fn tab(ui: &mut Ui, look: &Look, text: &str, selected: bool) -> Response {
     let size = vec2(galley.size().x + 20.0, layout::CONTROL_HEIGHT - 2.0);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     resp.widget_info(|| WidgetInfo::selected(Role::Tab, true, selected, text));
+    let held = tab_fill(p);
     let fill = if selected {
-        color(p.control_bg_hover)
+        color(held)
     } else if resp.hovered() {
-        color(p.control_bg_hover).gamma_multiply(0.5)
+        color(held).gamma_multiply(0.5)
     } else {
         Color32::TRANSPARENT
     };
@@ -431,25 +461,22 @@ pub fn search_field(
 
 /// The field-shaped pill a selector shows when closed: `text` truncated, a chevron at the right,
 /// the hover tint while it is hovered or its popup `popup_id` is open. Returns its response.
-fn selector_pill(ui: &mut Ui, look: &Look, popup_id: Id, text: &str, width: f32) -> Response {
+fn selector_pill(
+    ui: &mut Ui,
+    look: &Look,
+    popup_id: Id,
+    text: &str,
+    width: f32,
+    [rest, active]: [Rgba; 2],
+) -> Response {
     let p = &look.palette;
     let (rect, resp) = ui.allocate_exact_size(vec2(width, layout::CONTROL_HEIGHT), Sense::click());
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     resp.widget_info(|| WidgetInfo::labeled(Role::ComboBox, true, text));
     let open = egui::Popup::is_id_open(ui.ctx(), popup_id);
-    let fill = if open || resp.hovered() {
-        color(p.control_bg_hover)
-    } else {
-        color(p.control_field_bg)
-    };
+    let fill = color(if open || resp.hovered() { active } else { rest });
     let painter = ui.painter();
-    painter.rect(
-        rect,
-        radius(layout::FIELD_RADIUS),
-        fill,
-        Stroke::new(1.0, color(p.border_subtle)),
-        StrokeKind::Inside,
-    );
+    painter.rect_filled(rect, radius(layout::FIELD_RADIUS), fill);
     let chevron =
         Rect::from_center_size(pos2(rect.right() - 16.0, rect.center().y), vec2(12.0, 12.0));
     if let Some(icon) = icons::get("chevron-down") {
@@ -500,7 +527,7 @@ pub fn workspace_selector(
 ) -> Option<WorkspacePick> {
     let p = &look.palette;
     let popup_id = Id::NULL.with(("ndl_creator_workspace", id));
-    let resp = selector_pill(ui, look, popup_id, current, width);
+    let resp = selector_pill(ui, look, popup_id, current, width, bar_fills(p));
     let mut picked = None;
     egui::Popup::menu(&resp).id(popup_id).show(|ui| {
         ui.set_min_width(width.max(200.0));
@@ -559,7 +586,8 @@ pub fn picker(
 ) -> Option<usize> {
     let p = &look.palette;
     let popup_id = Id::NULL.with(("ndl_creator_picker", id));
-    let resp = selector_pill(ui, look, popup_id, current, width);
+    let fills = [crate::for_egui::field_fill(p), p.control_bg_hover];
+    let resp = selector_pill(ui, look, popup_id, current, width, fills);
     let query_id = popup_id.with("query");
     let mut picked = None;
     egui::Popup::menu(&resp).id(popup_id).show(|ui| {
@@ -618,3 +646,38 @@ pub fn picker(
 
 /// A [`picker`] list with more items than this starts with a search field.
 pub const PICKER_SEARCH_FROM: usize = 8;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Mode;
+
+    /// They have no outline, so a fill of the bar's own colour would leave only the text.
+    #[test]
+    fn controls_on_the_bar_stand_out_from_it() {
+        for mode in Mode::ALL {
+            let p = mode.palette();
+            let [rest, active] = bar_fills(p);
+            assert_ne!(rest, p.surface_window, "{mode:?}: the selector at rest");
+            assert_ne!(
+                active, p.surface_window,
+                "{mode:?}: the selector pointed at"
+            );
+            assert_ne!(rest, active, "{mode:?}: pointing at the selector shows");
+        }
+    }
+
+    #[test]
+    fn the_selected_tab_stands_out_on_the_bar_and_in_a_dialog() {
+        for mode in Mode::ALL {
+            let p = mode.palette();
+            for (name, surface) in [
+                ("bar", p.surface_window),
+                ("panel", p.surface_panel),
+                ("dialog", p.surface_overlay),
+            ] {
+                assert_ne!(tab_fill(p), surface, "{mode:?}: on the {name}");
+            }
+        }
+    }
+}
