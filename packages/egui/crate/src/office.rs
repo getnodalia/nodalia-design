@@ -498,6 +498,23 @@ pub fn recents(
     empty: &str,
     modified: Option<&str>,
 ) -> Option<usize> {
+    let thumbnails = list.iter().any(|r| r.thumb.is_some());
+    recents_with(ui, look, list, empty, modified, thumbnails)
+}
+
+/// Where a recent row's thumbnail fits: a slide, a sheet or an upright page.
+pub const RECENT_THUMB: egui::Vec2 = vec2(72.0, 44.0);
+
+/// [`recents`] for an app with thumbnails: while `thumbnails` is on every row has the room for
+/// one, so nothing moves when they arrive and the names stay in one column.
+pub fn recents_with(
+    ui: &mut Ui,
+    look: &Look,
+    list: &[Recent],
+    empty: &str,
+    modified: Option<&str>,
+    thumbnails: bool,
+) -> Option<usize> {
     let p = &look.palette;
     if list.is_empty() {
         hint(ui, look, empty);
@@ -519,20 +536,24 @@ pub fn recents(
             color(p.text_secondary),
         );
     }
+    let (row, text_x) = if thumbnails {
+        (RECENT_THUMB.y + 12.0, RECENT_THUMB.x + 18.0)
+    } else {
+        (44.0, 42.0)
+    };
     let mut picked = None;
     for (i, recent) in list.iter().enumerate() {
-        let (rect, resp) = ui.allocate_exact_size(vec2(width, 44.0), Sense::click());
+        let (rect, resp) = ui.allocate_exact_size(vec2(width, row), Sense::click());
         resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, recent.name));
         let painter = ui.painter();
         if resp.hovered() {
             painter.rect_filled(rect, component::CONTROL_RADIUS, color(p.control_bg_hover));
         }
-        match recent.thumb {
+        let mark = pos2(rect.left() + text_x / 2.0 - 1.0, rect.center().y);
+        match recent.thumb.filter(|_| thumbnails) {
             Some((id, size)) if size.x > 0.0 && size.y > 0.0 => {
-                let bounds = vec2(28.0, 36.0);
-                let fit = (bounds.x / size.x).min(bounds.y / size.y);
-                let at =
-                    Rect::from_center_size(pos2(rect.left() + 20.0, rect.center().y), size * fit);
+                let fit = (RECENT_THUMB.x / size.x).min(RECENT_THUMB.y / size.y);
+                let at = Rect::from_center_size(mark, size * fit);
                 painter.image(
                     id,
                     at,
@@ -548,13 +569,9 @@ pub fn recents(
             }
             _ => {
                 if let Some(icon) = icons::get("file-text") {
-                    let glyph = Rect::from_center_size(
-                        pos2(rect.left() + 20.0, rect.center().y),
-                        vec2(20.0, 20.0),
-                    );
                     icons::paint(
                         painter,
-                        glyph,
+                        Rect::from_center_size(mark, vec2(20.0, 20.0)),
                         icon,
                         icons::Style::bold(color(p.accent_text)),
                     );
@@ -570,20 +587,20 @@ pub fn recents(
             Rect::from_min_max(rect.min, pos2(room, rect.bottom())).intersect(painter.clip_rect()),
         );
         text.text(
-            pos2(rect.left() + 42.0, rect.center().y - 8.0),
+            pos2(rect.left() + text_x, rect.center().y - 8.0),
             Align2::LEFT_CENTER,
             recent.name,
             look.font(13.5),
             color(p.text_primary),
         );
         text.text(
-            pos2(rect.left() + 42.0, rect.center().y + 9.0),
+            pos2(rect.left() + text_x, rect.center().y + 9.0),
             Align2::LEFT_CENTER,
             tail_that_fits(
                 painter,
                 recent.folder,
                 &look.font(11.5),
-                room - rect.left() - 42.0,
+                room - rect.left() - text_x,
             ),
             look.font(11.5),
             color(p.text_secondary),
