@@ -346,7 +346,12 @@ pub fn tree_row(ui: &mut Ui, look: &Look, row: &TreeRow) -> (Response, TreeHit) 
     x += 18.0;
     if let Some(icon) = icons::get(row.icon) {
         let glyph = Rect::from_min_size(pos2(x, rect.center().y - 8.0), vec2(16.0, 16.0));
-        icons::paint(painter, glyph, icon, icons::Style::regular(ink));
+        let accent = if row.muted {
+            ink
+        } else {
+            color(p.accent_default)
+        };
+        icons::suite::paint_color_tool(painter, glyph, icon, ink, accent);
         x += 22.0;
     }
     let font = if row.selected { label() } else { body() };
@@ -458,11 +463,8 @@ fn paint_large_tool(painter: &egui::Painter, cell: Rect, look: &Look, icon: &str
 fn paint_flat_tool(painter: &egui::Painter, rect: Rect, look: &Look, icon: &str) {
     let p = &look.palette;
     if let Some(glyph) = icons::get(icon) {
-        let style = icons::Style {
-            accent: Some(color(p.accent_default)),
-            ..icons::Style::regular(color(p.text_primary))
-        };
-        icons::paint(painter, rect, glyph, style);
+        let (ink, accent) = (color(p.text_primary), color(p.accent_default));
+        icons::suite::paint_color_tool(painter, rect, glyph, ink, accent);
     }
 }
 
@@ -1106,14 +1108,12 @@ pub fn start_cards_with(
             let badge = Rect::from_min_size(rect.min + vec2(14.0, 14.0), vec2(40.0, 40.0));
             painter.rect_filled(badge, 10.0, color(p.accent_subtle));
             if let Some(glyph) = icons::get(card.icon) {
-                icons::paint(
+                icons::suite::paint_color_tool(
                     painter,
                     badge.shrink(8.0),
                     glyph,
-                    icons::Style {
-                        accent: Some(color(p.accent_default)),
-                        ..icons::Style::regular(color(p.text_primary))
-                    },
+                    color(p.text_primary),
+                    color(p.accent_default),
                 );
             }
             // The name wraps to a second line and the detail ends in "…", so a long translation
@@ -1236,14 +1236,12 @@ pub fn recent_documents_with(
             );
         } else if let Some(glyph) = icons::get(doc.icon) {
             let g = Rect::from_center_size(thumb.center(), vec2(22.0, 22.0));
-            icons::paint(
+            icons::suite::paint_color_tool(
                 painter,
                 g,
                 glyph,
-                icons::Style {
-                    accent: Some(color(p.accent_default)),
-                    ..icons::Style::regular(color(p.text_secondary))
-                },
+                color(p.text_secondary),
+                color(p.accent_default),
             );
         }
         let room = rect.right() - date - 12.0;

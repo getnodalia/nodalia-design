@@ -241,16 +241,15 @@ pub fn paint(p: &Painter, rect: Rect, icon: &'static SuiteIcon, finish: Finish, 
 /// theirs: its suite drawing in `ink`, with the node in the app's `accent`. It is all `ink` when
 /// `ink` is translucent (a disabled tool), has a colour of its own (a warning, a chosen tool) or is
 /// that of a filled button (light in the light theme or dark in the dark one), where the accent
-/// would not show. An icon with no suite drawing,
-/// or under 12 points, is the bold glyph. The theme is read from the painter's context. False when
-/// the icon cannot be drawn.
+/// would not show. A disabled tool in an opaque colour passes it as `accent` too. An icon with no
+/// suite drawing, or under 12 points, is the bold glyph. The theme is read from the painter's context.
+/// False when the icon cannot be drawn.
 pub fn paint_tool(p: &Painter, rect: Rect, icon: &Icon, ink: Color32, accent: Color32) -> bool {
-    let large = rect.width().min(rect.height()) >= SMALLEST;
-    let Some(drawing) = super::get(icon.name).filter(|_| large) else {
+    let Some(drawing) = drawing_at(rect, icon) else {
         return crate::icons::paint(p, rect, icon, Style::bold(ink));
     };
     let dark = p.ctx().global_style().visuals.dark_mode;
-    let colors = if ink.a() < 255 || is_colored(ink) || on_fill(ink, dark) {
+    let colors = if one_ink(ink, accent, dark) {
         Colors::mono(ink)
     } else {
         Colors {
@@ -260,6 +259,44 @@ pub fn paint_tool(p: &Painter, rect: Rect, icon: &Icon, ink: Color32, accent: Co
     };
     paint(p, rect, drawing, Finish::Node, &colors);
     true
+}
+
+/// Paints the tool `icon` the way Engineering draws its own: like [`paint_tool`], but with every
+/// piece in the colour of what it is. An icon with no suite drawing keeps its glyph, with the parts
+/// it creates in `accent`.
+pub fn paint_color_tool(
+    p: &Painter,
+    rect: Rect,
+    icon: &Icon,
+    ink: Color32,
+    accent: Color32,
+) -> bool {
+    let dark = p.ctx().global_style().visuals.dark_mode;
+    let one_ink = one_ink(ink, accent, dark);
+    let Some(drawing) = drawing_at(rect, icon) else {
+        let style = Style {
+            accent: (!one_ink).then_some(accent),
+            ..Style::bold(ink)
+        };
+        return crate::icons::paint(p, rect, icon, style);
+    };
+    let colors = if one_ink {
+        Colors::mono(ink)
+    } else {
+        Colors::new(dark, accent)
+    };
+    paint(p, rect, drawing, Finish::Color, &colors);
+    true
+}
+
+/// The suite drawing of `icon` when `rect` is large enough for its pieces.
+fn drawing_at(rect: Rect, icon: &Icon) -> Option<&'static SuiteIcon> {
+    super::get(icon.name).filter(|_| rect.width().min(rect.height()) >= SMALLEST)
+}
+
+/// Whether an icon in `ink` is drawn in that colour alone.
+fn one_ink(ink: Color32, accent: Color32, dark: bool) -> bool {
+    ink == accent || ink.a() < 255 || is_colored(ink) || on_fill(ink, dark)
 }
 
 /// Whether `ink` is a colour rather than one of the theme's greys, which lean a little to blue.
@@ -337,6 +374,17 @@ mod tests {
         assert_eq!(used("pen", 20.0, false, faint), [faint], "disabled");
         let red = Color32::from_rgb(200, 40, 40);
         assert_eq!(used("pen", 20.0, false, red), [red], "a warning");
+        let gray = Color32::from_gray(150);
+        let disabled = painted(1.0, |p| {
+            let icon = crate::icons::get("pen").expect("an NDL icon");
+            assert!(paint_color_tool(p, square(20.0), icon, gray, gray));
+        });
+        let grays = |m: &Arc<Mesh>| {
+            m.vertices
+                .iter()
+                .all(|v| v.color == gray || v.color.a() < 255)
+        };
+        assert!(disabled.iter().all(grays), "an opaque disabled ink");
         assert!(!used("pen", 10.0, false, ink).contains(&accent), "tiny");
     }
 
