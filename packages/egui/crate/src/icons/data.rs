@@ -4044,9 +4044,9 @@ pub(super) static ICONS: [Icon; 756] = [
     Icon {
         name: "save-as",
         group: "files",
-        body: &[r#"<path d="M5.5 5.5L16.06 5.5L18.5 7.94L18.5 18.5L5.5 18.5ZM8.75 5.5L15.25 5.5L15.25 9.56L8.75 9.56ZM7.94 12.81L16.06 12.81L16.06 18.5L7.94 18.5Z"/>"#, r#"<path d="M12.49 18.01L18.99 11.51L21.43 13.95L14.93 20.45ZM17.69 12.81L20.12 15.25"/>"#, r#"<path d="M12.49 18.01L14.93 20.45L11.03 21.75Z" fill="currentColor" stroke="none"/>"#],
+        body: &[r#"<path d="M10 20H5.5A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4H16l4 4v1.5"/>"#, r#"<path d="M8 4v4.5h6.5V4"/>"#, r#"<path d="M13.5 21l.7-3.2 5.1-5.1a1.77 1.77 0 0 1 2.5 2.5l-5.1 5.1z"/>"#],
         bold: &[],
-        accent: &[1, 2],
+        accent: &[2],
     },
     Icon {
         name: "scale",
