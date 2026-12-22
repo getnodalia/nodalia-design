@@ -23,6 +23,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - Iconos `header`, `footer` y `page-number` (Encabezado y pie, Número de diapositiva): redibujados con más aire, sin rayas discontinuas ni detalles diminutos pegados.
 
 ### Corregido
+- Icono `save-as`: redibujado, un disquete abierto por la esquina con el lápiz al lado. Antes el lápiz iba encima de un disquete con todos sus detalles y a 18 px era una mancha.
+- `nodalia-theme`: en la pantalla Archivo, el recuadro del icono de las tarjetas (`office_file::action`) ya se distingue de la tarjeta en las apps de acento neutro, como Papel en claro.
 - `nodalia-theme`: la pantalla Archivo (`office::file_view`) ya no deja un hueco donde iría «Atrás» cuando no hay documento al que volver: la primera entrada ocupa su sitio.
 - `nodalia-theme`: los iconos de las herramientas no disponibles de las apps de oficina ya no salen borrosos: se dibujan con una tinta opaca en vez de un trazo translúcido.
 
