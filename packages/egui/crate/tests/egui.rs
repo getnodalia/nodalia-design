@@ -340,3 +340,100 @@ fn a_press_on_the_slider_sets_a_value_on_its_step() {
     assert!(changed);
     assert_eq!(v, 5.0);
 }
+
+#[test]
+fn the_slider_fills_with_the_accent_an_app_names() {
+    use nodalia_theme::slider::{set_accent, Slider};
+    let ctx = egui::Context::default();
+    for_egui::apply(&ctx, &Appearance::default());
+    let accent = egui::Color32::from_rgb(1, 200, 3);
+    let mut v = 50;
+    let mut has_accent = || {
+        let mut out = ctx.run_ui(Default::default(), |ui| {
+            // An app whose selected text is white on a filled selection.
+            ui.visuals_mut().selection.stroke.color = egui::Color32::WHITE;
+            ui.add(Slider::new(&mut v, 0..=100).show_value(false));
+        });
+        out.textures_delta.clear();
+        let mut shapes = Vec::new();
+        out.shapes.iter().for_each(|s| flat(&s.shape, &mut shapes));
+        shapes
+            .iter()
+            .any(|s| matches!(s, egui::Shape::Rect(r) if r.fill == accent))
+    };
+    assert!(!has_accent());
+    set_accent(&ctx, accent);
+    assert!(has_accent());
+}
+
+#[test]
+fn a_capsule_an_app_drags_keeps_the_thumb_on_its_own_track() {
+    use nodalia_theme::slider::Capsule;
+    let track = egui::Rect::from_min_size(egui::pos2(50.0, 40.0), egui::vec2(100.0, 2.0));
+    let ramp = [
+        egui::Color32::RED,
+        egui::Color32::GREEN,
+        egui::Color32::BLUE,
+    ];
+    let shapes = |capsule: Capsule<'_>| {
+        let ctx = egui::Context::default();
+        for_egui::apply(&ctx, &Appearance::default());
+        let mut capsule = Some(capsule);
+        let mut out = ctx.run_ui(Default::default(), |ui| {
+            let r = ui.interact(track, egui::Id::unique("s"), egui::Sense::drag());
+            if let Some(c) = capsule.take() {
+                c.paint(ui, &r);
+            }
+        });
+        out.textures_delta.clear();
+        let mut shapes = Vec::new();
+        out.shapes.iter().for_each(|s| flat(&s.shape, &mut shapes));
+        shapes
+    };
+    let circle = |s: &egui::Shape| matches!(s, egui::Shape::Circle(_));
+    let thumb_x = |shapes: &[egui::Shape]| {
+        shapes.iter().rev().find_map(|s| match s {
+            egui::Shape::Circle(c) => Some(c.center.x),
+            _ => None,
+        })
+    };
+    let height = 16.0;
+    let ends = 8.0;
+    assert_eq!(Capsule::overhang(height), ends);
+
+    // From the middle: the bar covers only what lies between zero and the thumb.
+    let s = shapes(Capsule::new(track, 0.75).height(height).from(0.5));
+    assert_eq!(thumb_x(&s), Some(125.0));
+    let rects: Vec<_> = s
+        .iter()
+        .filter_map(|s| match s {
+            egui::Shape::Rect(r) => Some(r.rect),
+            _ => None,
+        })
+        .collect();
+    assert!(rects
+        .iter()
+        .any(|r| (r.left() - 42.0).abs() < 0.1 && (r.right() - 158.0).abs() < 0.1));
+    assert!(rects
+        .iter()
+        .any(|r| (r.left() - 100.0).abs() < 0.1 && r.right() < 133.0));
+
+    // A ramp is one mesh the size of the capsule; bad fractions stay on the track.
+    let s = shapes(Capsule::new(track, f32::NAN).height(height).gradient(&ramp));
+    assert_eq!(thumb_x(&s), Some(50.0));
+    let mesh = s
+        .iter()
+        .find_map(|s| match s {
+            egui::Shape::Mesh(m) => Some(m.calc_bounds()),
+            _ => None,
+        })
+        .expect("the ramp");
+    assert!(
+        (mesh.width() - 117.0).abs() < 0.2 && (mesh.height() - 17.0).abs() < 0.2,
+        "{mesh:?}"
+    );
+    assert_eq!(thumb_x(&shapes(Capsule::new(track, 9.0))), Some(150.0));
+
+    // Values that differ show neither bar nor thumb.
+    assert!(!shapes(Capsule::mixed(track)).iter().any(circle));
+}
