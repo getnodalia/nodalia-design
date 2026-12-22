@@ -75,7 +75,7 @@ Cada icono se dibuja una vez y tiene dos acabados. El acabado lo decide la suite
 
 Normas para dibujar uno nuevo:
 
-- Se añade en `packages/icons/suite/icons.mjs`, en la suite para la que nace; cualquier otra app puede usarlo después. Los ayudantes y las opciones de cada pieza están en `kit.mjs`.
+- Se añade en el archivo de la suite para la que nace, dentro de `packages/icons/suite` (`office.mjs`, `creator.mjs`…); cualquier otra app puede usarlo después. Los ayudantes y las opciones de cada pieza están en `kit.mjs`.
 - Si el juego funcional ya dibuja esa acción, el icono de suite lleva el mismo nombre. Así una app pasa de uno a otro sin tabla de equivalencias.
 - Tiene que haber un nodo y solo uno por idea. Si hacen falta dos colores para entenderlo en Nodo, el dibujo sobra de detalle.
 - Se mira a 20 px antes de darlo por bueno, en claro y en oscuro.
@@ -90,7 +90,7 @@ La generación corta las juntas y los agujeros de cada pieza y deja solo polígo
 | `dist/suite/mono/<nombre>.svg` | En `currentColor`: un solo color, para GTK, botones rellenos o estados desactivados |
 | `dist/suite/index.json` | Nombres, suites y acabado de cada una |
 
-En egui, `nodalia_theme::icons::suite::paint` los dibuja ajustando los bordes rectos a los píxeles de la pantalla. Los iconos de aplicación (los retratos) no cambian: esto son herramientas y acciones.
+En egui, `nodalia_theme::icons::suite::paint` los dibuja ajustando los bordes rectos a los píxeles de la pantalla. En las apps de Office basta con `icons::office::paint_office`: usa el dibujo de suite en color cuando existe, y en una sola tinta si la herramienta está desactivada o va sobre un botón relleno. Los glifos de formato (negrita, alineación, listas, flechas) se quedan en tinta. Los iconos de aplicación (los retratos) no cambian: esto son herramientas y acciones.
 
 ## Iconos de CAD de dibujo 2D
 
