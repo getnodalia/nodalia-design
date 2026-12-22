@@ -223,7 +223,7 @@ fn rail_link(ui: &mut Ui, look: &Look, link: &Link) -> Response {
     if let Some(icon) = icons::get(link.icon) {
         let glyph =
             Rect::from_center_size(pos2(rect.left() + 20.0, rect.center().y), vec2(14.0, 14.0));
-        icons::paint(ui.painter(), glyph, icon, icons::Style::regular(ink));
+        icons::suite::paint_tool(ui.painter(), glyph, icon, ink, color(p.accent_default));
     }
     ui.painter().text(
         pos2(rect.left() + 34.0, rect.center().y),
@@ -433,11 +433,12 @@ fn view_switch(ui: &mut Ui, look: &Look, labels: &RecentLabels, grid: &mut bool)
             color(p.text_secondary)
         };
         if let Some(icon) = icons::get(icon) {
-            icons::paint(
+            icons::suite::paint_tool(
                 ui.painter(),
                 Rect::from_center_size(r.center(), vec2(15.0, 15.0)),
                 icon,
-                icons::Style::regular(ink),
+                ink,
+                color(p.accent_default),
             );
         }
         if resp
@@ -470,11 +471,12 @@ fn preview(ui: &Ui, look: &Look, file: &Recent, bounds: Rect, glyph: f32) {
         }
         _ => {
             if let Some(icon) = icons::get("file") {
-                icons::paint(
+                icons::suite::paint_tool(
                     ui.painter(),
                     Rect::from_center_size(bounds.center(), vec2(glyph, glyph)),
                     icon,
-                    icons::Style::regular(color(look.palette.text_tertiary)),
+                    color(look.palette.text_tertiary),
+                    color(look.palette.accent_default),
                 );
             }
         }
@@ -694,11 +696,12 @@ fn drop_target(ui: &mut Ui, look: &Look, labels: &RecentLabels, rect: Rect, resp
         color(p.text_secondary)
     };
     if let Some(icon) = icons::get(labels.drop_icon) {
-        icons::paint(
+        icons::suite::paint_tool(
             ui.painter(),
             Rect::from_center_size(rect.center() - vec2(0.0, 18.0), vec2(30.0, 30.0)),
             icon,
-            icons::Style::regular(ink),
+            ink,
+            color(p.accent_default),
         );
     }
     let job = egui::text::LayoutJob::simple(

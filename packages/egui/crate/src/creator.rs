@@ -342,7 +342,7 @@ pub fn home_row(ui: &mut Ui, look: &Look, icon: &str, text: &str, selected: bool
     if let Some(icon) = icons::get(icon) {
         let glyph =
             Rect::from_center_size(pos2(rect.left() + 20.0, rect.center().y), vec2(16.0, 16.0));
-        icons::paint(ui.painter(), glyph, icon, icons::Style::regular(ink));
+        icons::suite::paint_tool(ui.painter(), glyph, icon, ink, color(p.accent_default));
     }
     ui.painter().text(
         pos2(rect.left() + 34.0, rect.center().y),
