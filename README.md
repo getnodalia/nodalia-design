@@ -46,6 +46,7 @@ Para los tests de navegador hace falta Chromium (`npx playwright-core install ch
 
 - **Web:** `@import '@nodalia/web/nodalia.css'` y `class="ndl-button"`. Ver [docs/integration/web.md](docs/integration/web.md).
 - **GTK4 / libadwaita:** cargar `nodalia-light.css` o `nodalia-dark.css` según `AdwStyleManager`. Ver [docs/integration/gtk.md](docs/integration/gtk.md).
+- **GNOME Shell:** parciales Sass de color y radios para la hoja de la shell. Ver [docs/integration/gnome-shell.md](docs/integration/gnome-shell.md).
 - **Qt Quick:** importar el módulo `Nodalia` y enlazar `NodaliaTheme.mode`. Ver [docs/integration/qml.md](docs/integration/qml.md).
 - **Rust / egui:** crate `nodalia-theme` y `for_egui::apply_system(&ctx, …)`. Ver [docs/integration/egui.md](docs/integration/egui.md).
 - **Qt Widgets:** estilo Fusion + `nodalia-<modo>-<densidad>.qss`. Ver [docs/integration/qt-widgets.md](docs/integration/qt-widgets.md).
