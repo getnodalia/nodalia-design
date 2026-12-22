@@ -1228,8 +1228,33 @@ export const ICONS = {
     '<rect x="4" y="14" width="6" height="5" rx="0.75"/>',
     '<path d="M13 15.5h7M13 18h4"/>',
   ] },
+  "header-footer": { group: "text", body: [
+    '<rect x="4.5" y="3.5" width="15" height="17" rx="1"/>',
+    '<path d="M4.5 8h15M4.5 16h15"/>',
+    '<path d="M8.5 12h7"/>',
+  ] },
+  "switch-windows": { group: "view", body: [
+    '<path d="M7.5 7.5V5A1.5 1.5 0 0 1 9 3.5h10A1.5 1.5 0 0 1 20.5 5v7.5A1.5 1.5 0 0 1 19 14h-2.5"/>',
+    '<rect x="3.5" y="9" width="13" height="11.5" rx="1.5"/>',
+    '<path d="M3.5 13h13"/>',
+  ] },
+  "arrange-windows": { group: "view", body: [
+    '<rect x="3.5" y="3.5" width="17" height="7.5" rx="1.5"/>',
+    '<path d="M3.5 6.5h17"/>',
+    '<rect x="3.5" y="13" width="17" height="7.5" rx="1.5"/>',
+    '<path d="M3.5 16h17"/>',
+  ] },
+  "zoom-actual": { group: "view", body: [
+    '<rect x="3.5" y="5" width="17" height="14" rx="1.5"/>',
+    '<path d="M7 9.75l1.5-1v6.5M15.5 9.75l1.5-1v6.5"/>',
+    '<path d="M12.25 10.5v.01M12.25 13.75v.01"/>',
+  ] },
+  "effect-options": { group: "slides", body: [
+    '<path d="M10.5 3.5l1.7 4.8L17 10l-4.8 1.7-1.7 4.8-1.7-4.8L4 10l4.8-1.7z"/>',
+    '<path d="M14 18.5l2.5 2.5 2.5-2.5"/>',
+  ] },
   "index": { group: "text", body: [
-    '<path d="M5 18.5V5a1.5 1.5 0 0 1 1.5-1.5H17v16H6.5A1.5 1.5 0 0 1 5 18z"/>',
+    '<path d="M5 18V5a1.5 1.5 0 0 1 1.5-1.5H17v16H6.5A1.5 1.5 0 0 1 5 18z"/>',
     '<path d="M17 6h2.5v3H17M17 11h2.5v3H17"/>',
   ] },
   "table-of-authorities": { group: "text", body: [
