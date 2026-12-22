@@ -18,6 +18,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - Iconos `header`, `footer` y `page-number` (Encabezado y pie, Número de diapositiva): redibujados con más aire, sin rayas discontinuas ni detalles diminutos pegados.
 
 ### Corregido
+- `nodalia-theme`: la ventana de Preferencias de ingeniería (`engineering::preferences::show`) ya no cambia de tamaño al pasar de una página a otra: la columna de contenido ocupa siempre el mismo sitio y una página demasiado ancha se desplaza dentro en vez de ensanchar la ventana.
 - `nodalia-theme`: en las Preferencias de ingeniería el texto de un ajuste ya no pasa por debajo de su control: se parte en líneas en el sitio que queda y la fila crece. La búsqueda lleva el mismo marco que los demás campos (nuevo `engineering::field`), y `engineering::apply` deja a la barra de desplazamiento un canal propio para que no tape el borde de los campos.
 - `nodalia-theme`: la pantalla Archivo (`office::file_view`) ya no deja un hueco donde iría «Atrás» cuando no hay documento al que volver: la primera entrada ocupa su sitio.
 - `nodalia-theme`: los iconos de las herramientas no disponibles de las apps de oficina ya no salen borrosos: se dibujan con una tinta opaca en vez de un trazo translúcido.

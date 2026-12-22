@@ -290,9 +290,13 @@ pub fn show(
             },
         );
         ui.add_space(12.0);
-        ui.allocate_ui_with_layout(
-            vec2(ui.available_width(), height),
-            egui::Layout::top_down(egui::Align::Min),
+        // The column takes the room it is given and no more, so the window keeps its size from
+        // page to page. A page that is too wide scrolls instead of widening the window.
+        let column = egui::Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), height));
+        ui.scope_builder(
+            egui::UiBuilder::new()
+                .max_rect(column)
+                .layout(egui::Layout::top_down(egui::Align::Min)),
             |ui| {
                 let query = state.query.trim().to_lowercase();
                 let cx = Cx {
@@ -301,7 +305,7 @@ pub fn show(
                     pending: RefCell::new(None),
                     drawn: Cell::new(0),
                 };
-                egui::ScrollArea::vertical()
+                egui::ScrollArea::both()
                     .id_salt("ndl_eng_preferences")
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
@@ -387,6 +391,50 @@ mod tests {
         assert_eq!(run(&mut state), 1);
         state.query = "zzz".into();
         assert_eq!(run(&mut state), 0);
+    }
+
+    /// A page with a control wider than the column, or taller than the window, takes the same room
+    /// as an empty one: the window must not change size when another page is picked.
+    #[test]
+    fn every_page_takes_the_same_room() {
+        let look = Look::new(crate::Mode::Light.palette_with(crate::Accent::Forja));
+        let pages = [
+            Page::new("small", "Small", "Pages"),
+            Page::new("wide", "Wide", "Pages"),
+            Page::new("tall", "Tall", "Pages"),
+        ];
+        let size = |id: &str| {
+            let ctx = egui::Context::default();
+            let mut state = State {
+                page: id.to_owned(),
+                query: String::new(),
+            };
+            let mut size = egui::Vec2::ZERO;
+            for _ in 0..3 {
+                let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+                    size = ui
+                        .allocate_ui(vec2(820.0, 400.0), |ui| {
+                            let labels = Labels::default();
+                            show(ui, &look, &pages, &mut state, &labels, |ui, _, id| {
+                                let content = match id {
+                                    "wide" => vec2(900.0, 20.0),
+                                    "tall" => vec2(20.0, 900.0),
+                                    _ => vec2(20.0, 20.0),
+                                };
+                                ui.allocate_exact_size(content, Sense::hover());
+                            });
+                        })
+                        .response
+                        .rect
+                        .size();
+                });
+                out.textures_delta.clear();
+            }
+            size
+        };
+        let small = size("small");
+        assert_eq!(size("wide"), small);
+        assert_eq!(size("tall"), small);
     }
 
     /// A wide control beside a long hint: the hint wraps in the room that is left, the row grows
