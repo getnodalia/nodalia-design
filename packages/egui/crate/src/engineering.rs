@@ -1367,7 +1367,8 @@ fn fitted(
 }
 
 /// A recent document on Home: its name, its folder, when it was last changed (already in words)
-/// and, when the app has one, a thumbnail of it. `icon` (a CAD icon) stands in for the thumbnail.
+/// and, when the app has one, a thumbnail of it (see [`crate::thumbs`]), drawn
+/// whole whatever its proportions. `icon` (a CAD icon) stands in for the thumbnail.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RecentDocument<'a> {
     pub name: &'a str,
@@ -1375,6 +1376,20 @@ pub struct RecentDocument<'a> {
     pub when: &'a str,
     pub icon: &'a str,
     pub thumbnail: Option<egui::TextureId>,
+}
+
+/// Where a texture goes to be seen whole and undistorted, centred in `frame`. One egui does not
+/// know the size of (an app's own GPU texture) fills it.
+fn whole_in(ui: &Ui, texture: egui::TextureId, frame: Rect) -> Rect {
+    let size = ui.ctx().tex_manager().read().meta(texture).map(|m| m.size);
+    match size {
+        Some([w, h]) if w > 0 && h > 0 => {
+            let size = vec2(w as f32, h as f32);
+            let fit = (frame.width() / size.x).min(frame.height() / size.y);
+            Rect::from_center_size(frame.center(), size * fit)
+        }
+        _ => frame,
+    }
 }
 
 /// A recent document's row height.
@@ -1430,7 +1445,7 @@ pub fn recent_documents_with(
         if let Some(texture) = doc.thumbnail {
             painter.image(
                 texture,
-                thumb.shrink(1.0),
+                whole_in(ui, texture, thumb.shrink(1.0)),
                 Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
                 egui::Color32::WHITE,
             );
@@ -1484,6 +1499,26 @@ pub fn recent_documents_with(
 #[cfg(test)]
 mod shell_tests {
     use super::*;
+
+    #[test]
+    fn a_recent_thumbnail_is_seen_whole_and_undistorted() {
+        let ctx = egui::Context::default();
+        let page = ctx.load_texture(
+            "page",
+            egui::ColorImage::filled([100, 200], egui::Color32::WHITE),
+            Default::default(),
+        );
+        let frame = Rect::from_min_size(pos2(10.0, 10.0), vec2(62.0, 40.0));
+        let (mut upright, mut unknown) = (Rect::NOTHING, Rect::NOTHING);
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            upright = whole_in(ui, page.id(), frame);
+            unknown = whole_in(ui, egui::TextureId::User(7), frame);
+        });
+        out.textures_delta.clear();
+        assert_eq!(upright.size(), vec2(20.0, 40.0));
+        assert_eq!(upright.center(), frame.center());
+        assert_eq!(unknown, frame);
+    }
 
     #[test]
     fn the_tab_row_draws_and_reports_no_click_without_input() {

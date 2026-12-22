@@ -142,6 +142,25 @@ pub fn theme_choice(
     segmented(ui, look, current, &items)
 }
 
+/// The fill of the selected segment of a [`segmented`] track: the accent's soft tint where it
+/// stands out from the track, and the panel's own colour where it does not (the light palettes'
+/// tint is nearly the track's grey), so the choice made is always plain to see.
+pub fn selected_fill(p: &crate::Palette) -> crate::Rgba {
+    let track = control_fills(p)[0];
+    let apart = |a: crate::Rgba, b: crate::Rgba| {
+        let d = |x: u8, y: u8| (i32::from(x) - i32::from(y)).abs();
+        d(a.r, b.r) + d(a.g, b.g) + d(a.b, b.b)
+    };
+    if apart(p.accent_subtle, track) >= SELECTED_APART {
+        p.accent_subtle
+    } else {
+        p.surface_panel
+    }
+}
+
+/// How far apart, summed over red, green and blue, the selected segment and the track must be.
+const SELECTED_APART: i32 = 36;
+
 /// What a segment needs besides its label: the icon on the left and the padding on both sides.
 const SEGMENT_CHROME: f32 = 52.0;
 /// The narrowest a segment is drawn, so every one stays a comfortable target.
@@ -238,7 +257,7 @@ pub fn segmented<'a>(
         resp.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, selected, *label));
         let painter = ui.painter();
         let ink = if selected {
-            painter.rect_filled(rect, 9.0, color(p.accent_subtle));
+            painter.rect_filled(rect, 9.0, color(selected_fill(p)));
             color(p.accent_text)
         } else {
             if resp.hovered() {
@@ -504,5 +523,26 @@ mod tests {
             used <= 480.5,
             "the row is {used} pt wide in a 480 pt column"
         );
+    }
+
+    #[test]
+    fn the_selected_segment_stands_out_from_the_track_in_every_palette() {
+        for mode in [Mode::Light, Mode::Dark] {
+            for accent in [
+                Accent::Letra,
+                Accent::Celdas,
+                Accent::Lamina,
+                Accent::Nodalia,
+            ] {
+                let p = mode.palette_with(accent);
+                let (fill, track) = (selected_fill(&p), control_fills(&p)[0]);
+                let d = |x: u8, y: u8| (i32::from(x) - i32::from(y)).abs();
+                let apart = d(fill.r, track.r) + d(fill.g, track.g) + d(fill.b, track.b);
+                assert!(
+                    apart >= SELECTED_APART,
+                    "{mode:?} {accent:?}: {fill:?} on {track:?}"
+                );
+            }
+        }
     }
 }
