@@ -239,8 +239,9 @@ pub fn paint(p: &Painter, rect: Rect, icon: &'static SuiteIcon, finish: Finish, 
 
 /// Paints the tool `icon` into the square `rect` the way Creator, Enterprise and the system draw
 /// theirs: its suite drawing in `ink`, with the node in the app's `accent`. It is all `ink` when
-/// `ink` is translucent (a disabled tool) or is the colour of a filled button (light in the light
-/// theme or dark in the dark one), where the accent would not show. An icon with no suite drawing,
+/// `ink` is translucent (a disabled tool), has a colour of its own (a warning, a chosen tool) or is
+/// that of a filled button (light in the light theme or dark in the dark one), where the accent
+/// would not show. An icon with no suite drawing,
 /// or under 12 points, is the bold glyph. The theme is read from the painter's context. False when
 /// the icon cannot be drawn.
 pub fn paint_tool(p: &Painter, rect: Rect, icon: &Icon, ink: Color32, accent: Color32) -> bool {
@@ -249,7 +250,7 @@ pub fn paint_tool(p: &Painter, rect: Rect, icon: &Icon, ink: Color32, accent: Co
         return crate::icons::paint(p, rect, icon, Style::bold(ink));
     };
     let dark = p.ctx().global_style().visuals.dark_mode;
-    let colors = if ink.a() < 255 || on_fill(ink, dark) {
+    let colors = if ink.a() < 255 || is_colored(ink) || on_fill(ink, dark) {
         Colors::mono(ink)
     } else {
         Colors {
@@ -259,6 +260,12 @@ pub fn paint_tool(p: &Painter, rect: Rect, icon: &Icon, ink: Color32, accent: Co
     };
     paint(p, rect, drawing, Finish::Node, &colors);
     true
+}
+
+/// Whether `ink` is a colour rather than one of the theme's greys, which lean a little to blue.
+fn is_colored(ink: Color32) -> bool {
+    let [r, g, b, _] = ink.to_array();
+    r.max(g).max(b) - r.min(g).min(b) > 64
 }
 
 /// Whether `ink` is for an icon on a filled button rather than on the interface's own surface.
@@ -328,6 +335,8 @@ mod tests {
         );
         let faint = ink.gamma_multiply(0.4);
         assert_eq!(used("pen", 20.0, false, faint), [faint], "disabled");
+        let red = Color32::from_rgb(200, 40, 40);
+        assert_eq!(used("pen", 20.0, false, red), [red], "a warning");
         assert!(!used("pen", 10.0, false, ink).contains(&accent), "tiny");
     }
 
