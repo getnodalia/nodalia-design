@@ -34,7 +34,10 @@ use egui::{
 use std::sync::Arc;
 
 use super::{home_row, layout, primary_button_min, radius, secondary_button_min, Look};
-use crate::{for_egui::color, icons};
+use crate::{
+    for_egui::{capsule_scroll_style, color},
+    icons,
+};
 
 /// The Home screen's measures, in points.
 pub mod measures {
@@ -117,11 +120,15 @@ pub fn view(
     let inner = rect.shrink2(vec2(pad_x, 0.0));
     let top_down = egui::Layout::top_down(egui::Align::Min);
     if narrow {
-        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner).layout(top_down));
+        let area = Rect::from_min_max(pos2(inner.left(), rect.top()), rect.max);
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area).layout(top_down));
+        child.spacing_mut().scroll = capsule_scroll_style();
         egui::ScrollArea::vertical()
             .id_salt("ndl_creator_home")
             .auto_shrink([false, false])
+            .scroll_bar_rect(bar_rect(area))
             .show(&mut child, |ui| {
+                ui.set_max_width(inner.width());
                 ui.add_space(pad_y);
                 ui.horizontal(|ui| actions(ui, look, rail, &mut picked));
                 ui.add_space(20.0);
@@ -139,16 +146,27 @@ pub fn view(
     );
     let mut rail_ui = ui.new_child(egui::UiBuilder::new().max_rect(rail_rect).layout(top_down));
     side_rail(&mut rail_ui, look, rail, &mut picked);
-    let mut page_ui = ui.new_child(egui::UiBuilder::new().max_rect(page_rect).layout(top_down));
+    // The scroll area reaches the island's edge, so its bar runs beside the page instead of across
+    // it; the page itself keeps its padding.
+    let area = Rect::from_min_max(page_rect.min, pos2(rect.right(), page_rect.bottom()));
+    let mut page_ui = ui.new_child(egui::UiBuilder::new().max_rect(area).layout(top_down));
+    page_ui.spacing_mut().scroll = capsule_scroll_style();
     egui::ScrollArea::vertical()
         .id_salt("ndl_creator_home")
         .auto_shrink([false, false])
+        .scroll_bar_rect(bar_rect(area))
         .show(&mut page_ui, |ui| {
+            ui.set_max_width(page_rect.width());
             ui.add_space(pad_y);
             page(ui, look, app, mark, body);
             ui.add_space(24.0);
         });
     picked
+}
+
+/// Where the Home screen's scroll bar travels: short of the island's rounded corners.
+fn bar_rect(area: Rect) -> Rect {
+    area.shrink2(vec2(0.0, f32::from(layout::ISLAND_RADIUS)))
 }
 
 fn actions(ui: &mut Ui, look: &Look, rail: &Rail, picked: &mut Option<Pick>) {
@@ -751,4 +769,54 @@ fn drop_zone(ui: &mut Ui, look: &Look, labels: &RecentLabels, width: f32) -> boo
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, labels.drop));
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
         .clicked()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The page's scroll bar runs at the island's edge, beside the page, and clears its corners.
+    #[test]
+    fn the_scroll_bar_runs_beside_the_page_inside_the_island() {
+        let screen = Rect::from_min_size(pos2(0.0, 0.0), vec2(1200.0, 700.0));
+        let look = Look::new(crate::Mode::Dark.palette_with(crate::Accent::Pluma));
+        let ctx = egui::Context::default();
+        let mut page_right = 0.0_f32;
+        let mut shapes = Vec::new();
+        for i in 0..3 {
+            let input = egui::RawInput {
+                screen_rect: Some(screen),
+                time: Some(f64::from(i)),
+                ..Default::default()
+            };
+            let mut out = ctx.run_ui(input, |ui| {
+                let links = [];
+                let rail = Rail {
+                    new_file: "New",
+                    open: "Open",
+                    home: "Home",
+                    learn: None,
+                    links: &links,
+                };
+                view(ui, &look, screen, "App", &|_, _| {}, &rail, |ui| {
+                    page_right = ui.max_rect().right();
+                    ui.allocate_exact_size(vec2(ui.available_width(), 3000.0), Sense::hover());
+                });
+            });
+            shapes = std::mem::take(&mut out.shapes);
+            out.drop_without_applying_deltas();
+        }
+        let handle = shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Rect(r) if r.rect.width() == 10.0 => Some(r.rect),
+                _ => None,
+            })
+            .next()
+            .expect("the scroll bar handle");
+        assert!(handle.left() > page_right, "{handle:?} crosses the page");
+        assert!(handle.right() <= screen.right() - 2.0);
+        assert!(handle.top() >= screen.top() + f32::from(layout::ISLAND_RADIUS));
+        assert!(handle.bottom() <= screen.bottom() - f32::from(layout::ISLAND_RADIUS));
+    }
 }
