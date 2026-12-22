@@ -59,6 +59,9 @@ pub fn preferences_for(ui: &mut Ui, look: &Look, a: &mut Assistant, app: &str) {
                 a.set_own_settings(own);
             }
         }
+        if a.can_be_reached() {
+            agents_rows(ui, look, a);
+        }
         ui.add_space(6.0);
         let note = if a.settings.provider.needs_key() {
             lang.t("Your key stays on this computer, in the system keychain, and goes only to the provider you chose. You pay the provider for what you use; Nodalia charges nothing.")
@@ -67,6 +70,28 @@ pub fn preferences_for(ui: &mut Ui, look: &Look, a: &mut Assistant, app: &str) {
         };
         office::hint(ui, look, note);
     });
+}
+
+/// Letting agents outside the app in, and how to tell them where it is.
+fn agents_rows(ui: &mut Ui, look: &Look, a: &mut Assistant) {
+    let lang = a.lang;
+    let name = lang.t("Let agents on this computer work in Nodalia apps");
+    if ui.checkbox(&mut a.settings.agents, name).changed() {
+        a.save();
+    }
+    if !a.settings.agents {
+        return;
+    }
+    let Some(setup) = a.agent_setup() else {
+        return;
+    };
+    ui.add_space(4.0);
+    ui.horizontal_wrapped(|ui| {
+        if text_button(ui, look, lang.t("Copy MCP setup"), Weight::Secondary).clicked() {
+            ui.ctx().copy_text(setup);
+        }
+    });
+    office::hint(ui, look, lang.t("Paste it into the MCP settings of Claude or another agent. It works with the same tools as this assistant, and you see each change here and can undo it."));
 }
 
 /// A Preferences row in the [`office::settings`] grid: the label on the left, the control in a

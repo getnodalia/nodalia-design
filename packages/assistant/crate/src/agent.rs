@@ -19,6 +19,7 @@ use serde_json::Value;
 
 use crate::host::Host;
 use crate::lang::Lang;
+use crate::live::Live;
 use crate::message::{for_request, Image, Message, ToolCall, ToolResult, ToolSpec};
 use crate::prompt;
 use crate::provider::Provider;
@@ -201,6 +202,11 @@ pub struct Assistant {
     models: HashMap<Provider, ModelList>,
     models_tx: Sender<(Provider, Result<Vec<String>, Failure>)>,
     models_rx: Receiver<(Provider, Result<Vec<String>, Failure>)>,
+    /// The app's machine name and version, once it can be reached by agents outside it.
+    reachable: Option<(String, String)>,
+    live: Option<Live>,
+    /// Listening failed; not tried again until the setting changes.
+    live_failed: bool,
     wake: Waker,
 }
 
@@ -245,10 +251,60 @@ impl Assistant {
             models: HashMap::new(),
             models_tx,
             models_rx,
+            reachable: None,
+            live: None,
+            live_failed: false,
             wake,
         };
         a.keys.ensure(a.settings.provider);
         a
+    }
+
+    /// Lets agents outside the app work in it while the person allows it in Preferences. `app` is
+    /// the machine name its program passes to [`crate::live::stdio`].
+    pub fn reachable_as(mut self, app: &str, version: &str) -> Self {
+        self.reachable = Some((app.into(), version.into()));
+        self
+    }
+
+    /// Whether this app can be offered to agents outside it.
+    pub fn can_be_reached(&self) -> bool {
+        self.reachable.is_some()
+    }
+
+    /// What the person pastes into an agent's MCP settings to add this app.
+    pub fn agent_setup(&self) -> Option<String> {
+        let (app, _) = self.reachable.as_ref()?;
+        let program = program()?;
+        let setup = serde_json::json!({"mcpServers": {
+            app.as_str(): {"command": program, "args": [crate::live::ARGUMENT]},
+        }});
+        serde_json::to_string_pretty(&setup).ok()
+    }
+
+    /// Whether agents outside the app can reach it now.
+    pub fn reached(&self) -> bool {
+        self.live.is_some()
+    }
+
+    fn poll_live(&mut self, host: &mut dyn Host) -> bool {
+        if !self.settings.agents {
+            self.live = None;
+            self.live_failed = false;
+            return false;
+        }
+        if let (None, false, Some((app, version))) = (&self.live, self.live_failed, &self.reachable)
+        {
+            match Live::start(app, version, self.wake.clone()) {
+                Ok(l) => self.live = Some(l),
+                Err(_) => self.live_failed = true,
+            }
+        }
+        // One hand on the document at a time: while a turn of the chat runs, agents wait.
+        match &mut self.live {
+            Some(live) if self.run.is_none() => live.poll(host),
+            _ => false,
+        }
     }
 
     /// True while a turn is running.
@@ -510,6 +566,7 @@ impl Assistant {
     /// drawn again.
     pub fn poll(&mut self, host: &mut dyn Host) -> bool {
         let mut changed = self.keys.poll();
+        changed |= self.poll_live(host);
         while let Ok((p, result)) = self.models_rx.try_recv() {
             changed = true;
             self.models.insert(
@@ -698,6 +755,15 @@ Ask what they would like instead."
             }));
         }
     }
+}
+
+/// The program an agent starts: this one, or the AppImage it runs from, whose inside has another
+/// address each time.
+fn program() -> Option<String> {
+    let path = std::env::var_os("APPIMAGE")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::current_exe().ok())?;
+    path.to_str().map(str::to_string)
 }
 
 /// The tool's output as the model reads it.

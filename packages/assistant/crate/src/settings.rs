@@ -37,6 +37,9 @@ pub struct Settings {
     pub approval: Approval,
     /// Whether the person turned the assistant on. Off hides the button.
     pub enabled: bool,
+    /// Whether agents outside the app may work in it ([`crate::live`]). Off until the person
+    /// turns it on.
+    pub agents: bool,
     /// Whether the model is shown pictures of the document, where the person said so; without
     /// an entry the provider's usual answer holds ([`Provider::sees_pictures`]).
     pub pictures: HashMap<Provider, bool>,
@@ -50,6 +53,7 @@ impl Default for Settings {
             addresses: HashMap::new(),
             approval: Approval::Auto,
             enabled: true,
+            agents: false,
             pictures: HashMap::new(),
         }
     }
@@ -109,6 +113,7 @@ impl Settings {
             "autonomy": match self.approval { Approval::Ask => "ask", Approval::Auto => "auto" },
             "pictures": pictures.into_iter().map(|(p, on)| (p.id().to_string(), json!(on))).collect::<serde_json::Map<_, _>>(),
             "enabled": self.enabled,
+            "agents": self.agents,
         })
     }
 
@@ -147,6 +152,9 @@ impl Settings {
             .collect();
         if let Some(e) = v.get("enabled").and_then(Value::as_bool) {
             s.enabled = e;
+        }
+        if let Some(on) = v.get("agents").and_then(Value::as_bool) {
+            s.agents = on;
         }
         s
     }
