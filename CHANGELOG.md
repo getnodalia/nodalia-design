@@ -5,6 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- `nodalia-region` (crate nuevo, `packages/region`): el formato regional del sistema (coma o punto decimal, miles, fechas, hora y moneda) en Linux, macOS, Windows y el navegador, independiente del idioma de la app, con más de cien regiones. Escribe y lee números y fechas. Especificación en `docs/integration/region.md`.
 - `nodalia-theme`: los archivos recientes de ingeniería (`engineering::recent_documents`) dibujan la miniatura entera, sin deformarla, sean cuales sean sus proporciones.
 - `nodalia-theme`: `office::recents_with` da a cada archivo reciente sitio para una miniatura de 72 × 44, sin que la lista salte cuando llegan.
 - `nodalia-theme`: `thumbs::paint` dibuja una miniatura con un `Painter` de egui sin ventana ni GPU, en el hilo de fondo, para las apps que no tienen un renderizador propio (hojas de cálculo, esquemas, documentos matemáticos).
