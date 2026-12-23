@@ -6,6 +6,7 @@
 //! An app can be pointed at another cloud, or at none, without touching the others:
 //! `…/nodalia/apps/<app>.json` holds that app's own choice.
 
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -62,7 +63,7 @@ pub struct Account {
 
 static COUNTER: AtomicU64 = AtomicU64::new(0);
 
-fn new_id() -> String {
+pub(crate) fn new_id() -> String {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
@@ -317,9 +318,20 @@ pub(crate) fn write_json(path: &Path, value: &Value) -> Result<()> {
     }
     let text =
         serde_json::to_vec_pretty(value).map_err(|e| Error::Io(crate::short(&e.to_string())))?;
-    let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, text)?;
-    Ok(std::fs::rename(&tmp, path)?)
+    // Several apps write these files: each through a temporary of its own, whole on the disk before
+    // it takes the name, so neither another app nor a power cut leaves half a file.
+    let n = COUNTER.fetch_add(1, Ordering::Relaxed);
+    let tmp = path.with_extension(format!("json.{}-{n}.tmp", std::process::id()));
+    let written = std::fs::File::create(&tmp)
+        .and_then(|mut file| {
+            file.write_all(&text)?;
+            file.sync_all()
+        })
+        .and_then(|()| std::fs::rename(&tmp, path));
+    if written.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    Ok(written?)
 }
 
 /// Letters, digits, `-` and `_` only, so an id or an app name is always one plain file name.

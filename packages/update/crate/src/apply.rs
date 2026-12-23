@@ -93,6 +93,11 @@ fn apply_appimage_within(
         let _ = fs::rename(&backup, current);
         return Err(io("Could not install the new AppImage", e));
     }
+    // What was installed, not what was downloaded: the package waited in the cache since then.
+    if let Err(e) = crate::download::check_installed(package, current) {
+        let _ = fs::rename(&backup, current);
+        return Err(e);
+    }
     #[cfg(unix)]
     {
         // Owner-only: the file is the user's own copy of the app, and nobody else needs to run or write it.
@@ -338,6 +343,7 @@ mod tests {
         )
         .unwrap();
         fs::set_permissions(&package, fs::Permissions::from_mode(0o755)).unwrap();
+        note_digest(&package);
 
         apply_appimage(&APP, &current, &package).unwrap();
 
@@ -359,6 +365,39 @@ mod tests {
             std::process::id().to_string(),
             "the new copy knows which process it replaces, so it does not hand itself over to it"
         );
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// Leaves the note a finished download leaves.
+    #[cfg(unix)]
+    fn note_digest(package: &Path) {
+        let digest = crate::download::sha256_of(package).unwrap();
+        fs::write(crate::verified_digest_path(package), digest).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_package_that_changed_since_it_was_verified_is_not_installed() {
+        let dir = std::env::temp_dir().join(format!("nodalia-update-hash-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let current = dir.join("Probe.AppImage");
+        let package = dir.join("new.AppImage");
+        fs::write(&current, "old").unwrap();
+        fs::write(&package, "#!/bin/sh\nexit 0\n").unwrap();
+        // No note of a verified download: nothing vouches for the file.
+        assert_eq!(
+            apply_appimage(&APP, &current, &package),
+            Err(Error::NoDigest)
+        );
+        note_digest(&package);
+        fs::write(&package, "#!/bin/sh\nexit 0 # cut").unwrap();
+        assert_eq!(
+            apply_appimage(&APP, &current, &package),
+            Err(Error::Checksum)
+        );
+        assert_eq!(fs::read_to_string(&current).unwrap(), "old");
+        assert!(!current.with_extension("probe-backup").exists());
         let _ = fs::remove_dir_all(dir);
     }
 
