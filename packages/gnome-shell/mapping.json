@@ -42,6 +42,11 @@
 
     "accent_borders_color": "color.border.focus",
 
+    "window_control_bg_color": { "token": "color.control.bg", "mode": "dark" },
+    "window_control_fg_color": { "token": "color.text.secondary", "mode": "dark" },
+    "window_close_color": { "token": "component.window.close", "mode": "dark" },
+    "window_close_fg_color": { "token": "palette.neutral.0", "mode": "dark" },
+
     "destructive_bg_color": "color.status.danger.fg",
     "destructive_fg_color": "color.text.on-accent",
     "destructive_color": "color.status.danger.fg",
@@ -69,6 +74,8 @@
     "ndl_radius_dialog": "radius.xxl",
     "ndl_border_width": "border-width.thin",
     "ndl_focus_width": "border-width.thick",
+    "ndl_window_control_size": "component.window.control-size",
+    "ndl_window_control_icon": "component.window.control-icon",
     "ndl_font_weight_medium": "font.weight.medium"
   },
   "shadows": {
