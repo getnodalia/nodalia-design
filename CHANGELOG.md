@@ -5,6 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- Iconos de suite: dibujos propios para las herramientas que solo tiene una app (parche, selección de sector, pluma inteligente, corte en espejo, contorno y otras de Lienzo y Pluma), más correo, medios, sistema, sólidos y simulación. `icons::suite::paint_drawing` pinta los que no tienen glifo en el conjunto funcional, y las piezas compartidas de Creator, Engineering y Enterprise ya usan los dibujos de suite.
 - `nodalia-theme`: `office::recents_with` da a cada archivo reciente sitio para una miniatura de 72 × 44, sin que la lista salte cuando llegan.
 - `nodalia-theme`: `thumbs::paint` dibuja una miniatura con un `Painter` de egui sin ventana ni GPU, en el hilo de fondo, para las apps que no tienen un renderizador propio (hojas de cálculo, esquemas, documentos matemáticos).
 - Iconos de oficina en color (`icons::composed`): comentarios (añadir, eliminar, anterior, siguiente), accesibilidad, ventanas (organizar, cambiar, zoom al 100 %), encabezado y pie, número de página, repetir encabezado, validación de datos, comparar, historial, macro, solver, calculadora, índice, bombilla y otros que hasta ahora se dibujaban en una sola tinta. Glifos nuevos: `header-footer`, `switch-windows`, `arrange-windows`, `zoom-actual` y `effect-options`; `index` pierde un pico suelto y `borders` pasa a líneas continuas.
