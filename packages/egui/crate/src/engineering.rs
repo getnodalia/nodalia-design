@@ -212,11 +212,24 @@ pub mod layout {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Look {
     pub palette: Palette,
+    /// Whether ribbon tools and menu rows draw the coloured drafting icon of the name they are
+    /// given, larger than a flat one, when there is one. Off by default.
+    pub drafting: bool,
 }
 
 impl Look {
     pub fn new(palette: Palette) -> Self {
-        Look { palette }
+        Look {
+            palette,
+            drafting: false,
+        }
+    }
+
+    /// The same look for a CAD editor, whose tools wear the drafting icons
+    /// ([`icons::drafting`]).
+    pub fn with_drafting(mut self) -> Self {
+        self.drafting = true;
+        self
     }
 }
 
@@ -344,7 +357,12 @@ pub fn tree_row(ui: &mut Ui, look: &Look, row: &TreeRow) -> (Response, TreeHit) 
     x += 18.0;
     if let Some(icon) = icons::get(row.icon) {
         let glyph = Rect::from_min_size(pos2(x, rect.center().y - 8.0), vec2(16.0, 16.0));
-        icons::paint(painter, glyph, icon, icons::Style::regular(ink));
+        let accent = if row.muted {
+            ink
+        } else {
+            color(p.accent_default)
+        };
+        icons::suite::paint_color_tool(painter, glyph, icon, ink, accent);
         x += 22.0;
     }
     let font = if row.selected { label() } else { body() };
@@ -419,16 +437,9 @@ pub fn ribbon_tool(ui: &mut Ui, look: &Look, icon: &str, text: &str, active: boo
     } else if resp.hovered() {
         painter.rect_filled(rect, layout::ROW_RADIUS, color(p.control_bg_hover));
     }
-    if let Some(glyph) = icons::get(icon) {
-        let r = Rect::from_center_size(pos2(rect.center().x, rect.top() + 16.0), vec2(22.0, 22.0));
-        let style = icons::Style {
-            accent: Some(color(p.accent_default)),
-            ..icons::Style::regular(color(p.text_primary))
-        };
-        icons::paint(painter, r, glyph, style);
-    }
+    let label = paint_large_tool(painter, rect, look, icon);
     painter.text(
-        pos2(rect.center().x, rect.bottom() - 9.0),
+        pos2(rect.center().x, rect.bottom() - label),
         Align2::CENTER_CENTER,
         text,
         FontId::new(size::CAPTION + 0.5, FontFamily::Proportional),
@@ -437,13 +448,68 @@ pub fn ribbon_tool(ui: &mut Ui, look: &Look, icon: &str, text: &str, active: boo
     resp
 }
 
+/// Paints a large ribbon tool's icon at the top of its cell and returns how far above the cell's
+/// bottom its label is centred. The drafting icon is taller than the flat one, and every tool of
+/// a drafting look leaves it the same room, so labels stay on one line.
+fn paint_large_tool(painter: &egui::Painter, cell: Rect, look: &Look, icon: &str) -> f32 {
+    let at = |side: f32| {
+        Rect::from_center_size(
+            pos2(cell.center().x, cell.top() + 1.0 + side / 2.0),
+            vec2(side, side),
+        )
+    };
+    if look.drafting && paint_drafting(painter, at(30.0), look, icon) {
+        return 7.0;
+    }
+    let flat = Rect::from_center_size(pos2(cell.center().x, cell.top() + 16.0), vec2(22.0, 22.0));
+    paint_flat_tool(painter, flat, look, icon);
+    if look.drafting {
+        7.0
+    } else {
+        9.0
+    }
+}
+
+/// Paints a tool's flat icon, with the parts it creates in the accent.
+fn paint_flat_tool(painter: &egui::Painter, rect: Rect, look: &Look, icon: &str) {
+    let p = &look.palette;
+    if let Some(glyph) = icons::get(icon) {
+        let (ink, accent) = (color(p.text_primary), color(p.accent_default));
+        icons::suite::paint_color_tool(painter, rect, glyph, ink, accent);
+    }
+}
+
+/// Whether this look is a dark interface.
+fn is_dark(look: &Look) -> bool {
+    let w = look.palette.surface_window;
+    (u32::from(w.r) * 299 + u32::from(w.g) * 587 + u32::from(w.b) * 114) / 1000 < 128
+}
+
+/// The drafting icon colours for this look: the app's accent marks what a tool makes.
+pub fn drafting_roles(look: &Look) -> icons::drafting::Roles {
+    let p = &look.palette;
+    icons::drafting::Roles::new(
+        is_dark(look),
+        color(p.accent_default),
+        color(p.accent_subtle),
+        color(p.surface_panel),
+    )
+}
+
+/// Paints the drafting icon `name` into `rect` with this look's colours. False when there is no
+/// such icon.
+pub fn paint_drafting(painter: &egui::Painter, rect: Rect, look: &Look, name: &str) -> bool {
+    match icons::drafting::get(name) {
+        Some(icon) => icons::drafting::paint(painter, rect, icon, &drafting_roles(look)),
+        None => false,
+    }
+}
+
 /// The volumetric icon colours for this look: NDL's display colours for a light or dark
 /// interface with the accent ramp taken from the app's accent (light fill, mid, dark line).
 pub fn volumetric_roles(look: &Look) -> icons::volumetric::Roles {
     let p = &look.palette;
-    let w = p.surface_window;
-    let dark = (w.r as u32 * 299 + w.g as u32 * 587 + w.b as u32 * 114) / 1000 < 128;
-    let base = if dark {
+    let base = if is_dark(look) {
         icons::volumetric::Roles::dark()
     } else {
         icons::volumetric::Roles::light()
@@ -483,13 +549,7 @@ pub fn ribbon_tool_3d(ui: &mut Ui, look: &Look, icon: &str, text: &str, active: 
     }
     let r = Rect::from_center_size(pos2(rect.center().x, rect.top() + 17.0), vec2(30.0, 30.0));
     if !paint_volumetric(painter, r, look, icon) {
-        if let Some(glyph) = icons::get(icon) {
-            let style = icons::Style {
-                accent: Some(color(p.accent_default)),
-                ..icons::Style::regular(color(p.text_primary))
-            };
-            icons::paint(painter, r.shrink(4.0), glyph, style);
-        }
+        paint_flat_tool(painter, r.shrink(4.0), look, icon);
     }
     painter.text(
         pos2(rect.center().x, rect.bottom() - 7.0),
@@ -1089,14 +1149,12 @@ pub fn start_cards_with(
             let badge = Rect::from_min_size(rect.min + vec2(14.0, 14.0), vec2(40.0, 40.0));
             painter.rect_filled(badge, 10.0, color(p.accent_subtle));
             if let Some(glyph) = icons::get(card.icon) {
-                icons::paint(
+                icons::suite::paint_color_tool(
                     painter,
                     badge.shrink(8.0),
                     glyph,
-                    icons::Style {
-                        accent: Some(color(p.accent_default)),
-                        ..icons::Style::regular(color(p.text_primary))
-                    },
+                    color(p.text_primary),
+                    color(p.accent_default),
                 );
             }
             // The name wraps to a second line and the detail ends in "…", so a long translation
@@ -1239,14 +1297,12 @@ pub fn recent_documents_with(
             );
         } else if let Some(glyph) = icons::get(doc.icon) {
             let g = Rect::from_center_size(thumb.center(), vec2(22.0, 22.0));
-            icons::paint(
+            icons::suite::paint_color_tool(
                 painter,
                 g,
                 glyph,
-                icons::Style {
-                    accent: Some(color(p.accent_default)),
-                    ..icons::Style::regular(color(p.text_secondary))
-                },
+                color(p.text_secondary),
+                color(p.accent_default),
             );
         }
         let room = rect.right() - date - 12.0;
