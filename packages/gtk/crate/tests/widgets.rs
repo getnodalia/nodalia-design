@@ -11,6 +11,8 @@ use nodalia_gtk as ndl;
 /// One test, not several: GTK must stay on the thread that initialised it.
 #[test]
 fn widgets() {
+    // Draw without GL: one check maps a window, and the CI container has no GL libraries.
+    std::env::set_var("GSK_RENDERER", "cairo");
     if gtk::init().is_err() {
         eprintln!("no display: widget checks skipped");
         return;
