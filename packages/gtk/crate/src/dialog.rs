@@ -17,7 +17,12 @@ pub(crate) fn enclosing_dialog(widget: &gtk::Widget) -> Option<Dialog> {
 
 pub(crate) enum Host {
     /// On a window's dialog layer: the scrim box that holds the dialog, and the content it covers.
-    Layer { layer: gtk::Overlay, host: gtk::Box },
+    Layer {
+        layer: gtk::Overlay,
+        host: gtk::Box,
+        /// What had the keyboard before the dialog took it.
+        focus: Option<glib::WeakRef<gtk::Widget>>,
+    },
     /// In a window of its own.
     Window(gtk::Window),
 }
@@ -214,12 +219,19 @@ impl Dialog {
                 }
             });
             host.add_controller(click);
+            // Asked before the content gives up the keyboard.
+            let focus = layer
+                .root()
+                .and_then(|root| root.focus())
+                .map(|widget| widget.downgrade());
             if let Some(content) = layer.child() {
                 content.set_can_target(false);
                 content.set_can_focus(false);
             }
             layer.add_overlay(&host);
-            self.imp().host.replace(Some(Host::Layer { layer, host }));
+            self.imp()
+                .host
+                .replace(Some(Host::Layer { layer, host, focus }));
             self.child_focus(gtk::DirectionType::TabForward);
         } else {
             let window = gtk::Window::new();
@@ -262,12 +274,20 @@ impl Dialog {
             return;
         };
         match host {
-            Host::Layer { layer, host } => {
+            Host::Layer { layer, host, focus } => {
+                // Unless something else took the keyboard while the dialog was up.
+                let had_it = layer
+                    .root()
+                    .and_then(|root| root.focus())
+                    .is_none_or(|widget| widget.is_ancestor(self) || &widget == self);
                 host.remove(self);
                 layer.remove_overlay(&host);
                 if let Some(content) = layer.child() {
                     content.set_can_target(true);
                     content.set_can_focus(true);
+                }
+                if let Some(widget) = focus.and_then(|f| f.upgrade()).filter(|_| had_it) {
+                    widget.grab_focus();
                 }
             }
             Host::Window(window) => {

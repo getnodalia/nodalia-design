@@ -11,6 +11,8 @@ use nodalia_gtk as ndl;
 /// One test, not several: GTK must stay on the thread that initialised it.
 #[test]
 fn widgets() {
+    // Draw without GL: one check maps a window, and the CI container has no GL libraries.
+    std::env::set_var("GSK_RENDERER", "cairo");
     if gtk::init().is_err() {
         eprintln!("no display: widget checks skipped");
         return;
@@ -26,6 +28,7 @@ fn widgets() {
     alert_answers_after_its_handle_is_dropped();
     alert_is_centred_over_the_window();
     long_alert_keeps_its_buttons_in_view();
+    a_closed_dialog_gives_the_focus_back();
     entry_row_is_an_editable_with_an_apply_button();
     preferences_rows_are_found_by_title();
     expander_row_holds_rows_that_show_when_expanded();
@@ -128,6 +131,35 @@ fn long_alert_keeps_its_buttons_in_view() {
         );
     }
     alert.dialog().force_close();
+}
+
+/// Closing a dialog puts the focus back where it was. It was left nowhere, so what was typed next
+/// went to whichever button got it, and a space pressed it.
+fn a_closed_dialog_gives_the_focus_back() {
+    let window = ndl::Window::new();
+    let other = gtk::Button::with_label("first");
+    let entry = gtk::Entry::new();
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    content.append(&other);
+    content.append(&entry);
+    window.set_content(Some(&content));
+    window.present();
+    let context = glib::MainContext::default();
+    while context.iteration(false) {}
+    assert!(entry.grab_focus());
+    let inside_entry = || {
+        gtk::prelude::GtkWindowExt::focus(&window)
+            .is_some_and(|w| w == *entry.upcast_ref::<gtk::Widget>() || w.is_ancestor(&entry))
+    };
+    assert!(inside_entry());
+
+    let dialog = ndl::Dialog::new();
+    dialog.set_child(Some(&gtk::Button::with_label("OK")));
+    dialog.present(Some(&window));
+    assert!(!inside_entry(), "the dialog has the focus while it is up");
+    dialog.close();
+    assert!(inside_entry(), "and gives it back");
+    window.destroy();
 }
 
 /// A header taller than the window controls centres them: stretched, the circles became pills.
