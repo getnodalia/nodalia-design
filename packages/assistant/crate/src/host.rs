@@ -46,6 +46,15 @@ pub trait Host {
     /// say what was wrong and what is allowed.
     fn call(&mut self, tool: &str, input: &Value) -> Result<Value, String>;
 
+    /// Whether the tool can answer now. An app whose work goes on in the background (a
+    /// simulation, an export) says `false` for the tool that reads its result while it runs: the
+    /// window keeps drawing, the person can stop the turn, and the tool is called once this says
+    /// `true`. It is asked again each frame, so it must be quick, and the work must wake the
+    /// window when it ends. An agent over MCP is told to ask again after two minutes.
+    fn ready(&mut self, _tool: &str, _input: &Value) -> bool {
+        true
+    }
+
     /// Runs one tool that may answer with pictures (a rendered slide, page or sheet). The
     /// default is [`Host::call`] with none.
     fn call_rich(&mut self, tool: &str, input: &Value) -> Result<ToolOutput, String> {

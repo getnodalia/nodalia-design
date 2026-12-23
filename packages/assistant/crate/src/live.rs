@@ -56,6 +56,8 @@ struct Request {
 pub struct Live {
     server: Server,
     requests: Receiver<Request>,
+    /// Asked, and waiting for work the app has in the background.
+    held: Vec<Request>,
     port: u16,
     stop: Arc<AtomicBool>,
     file: PathBuf,
@@ -115,6 +117,7 @@ impl Live {
         Ok(Live {
             server: Server::new(app, version),
             requests,
+            held: Vec::new(),
             port,
             stop,
             file,
@@ -128,7 +131,18 @@ impl Live {
     pub fn poll(&mut self, host: &mut dyn Host) -> bool {
         let start = Instant::now();
         let mut answered = false;
-        while let Ok(r) = self.requests.try_recv() {
+        let mut asked = std::mem::take(&mut self.held);
+        asked.extend(self.requests.try_iter());
+        let mut asked = asked.into_iter();
+        for r in asked.by_ref() {
+            // Whoever asked gave up: there is nothing to answer.
+            if r.state.load(Ordering::Acquire) == DROPPED {
+                continue;
+            }
+            if !self.server.ready(host, &r.line) {
+                self.held.push(r);
+                continue;
+            }
             let mine = r
                 .state
                 .compare_exchange(QUEUED, STARTED, Ordering::AcqRel, Ordering::Acquire)
@@ -143,6 +157,7 @@ impl Live {
                 break;
             }
         }
+        self.held.extend(asked);
         answered
     }
 }
@@ -482,6 +497,44 @@ mod tests {
         assert_eq!(replies.len(), 2);
         assert_eq!(replies[1]["id"], 2);
         assert_eq!(page.text, "hola");
+    }
+
+    #[test]
+    fn a_tool_that_waits_does_not_hold_the_window_or_the_other_agents() {
+        let dir = Dir::new("waits");
+        let mut live = start(&dir);
+        let mut page = Page {
+            busy: usize::MAX,
+            ..Page::default()
+        };
+        let agent = |line: &'static str| {
+            let mut p = pipe(&dir);
+            std::thread::spawn(move || {
+                let mut out = Vec::new();
+                p.run(line.as_bytes(), &mut out).unwrap();
+                String::from_utf8(out).unwrap()
+            })
+        };
+        let waiting = agent(
+            r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"view","arguments":{}}}"#,
+        );
+        while live.held.is_empty() {
+            live.poll(&mut page);
+        }
+        let other = agent(
+            r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"write","arguments":{"text":"hola"}}}"#,
+        );
+        while !other.is_finished() {
+            live.poll(&mut page);
+        }
+        assert_eq!(page.text, "hola");
+        assert!(!waiting.is_finished());
+        page.busy = 0;
+        while !waiting.is_finished() {
+            live.poll(&mut page);
+        }
+        assert!(waiting.join().unwrap().contains("the page"));
+        assert!(live.held.is_empty());
     }
 
     #[test]

@@ -94,6 +94,12 @@ unas pocas herramientas de alto nivel para lo que hace la gente con ella (dibuja
 una pieza, montar un caso). Un error de herramienta se devuelve al modelo
 tal cual, así que debe decir qué falló y qué está permitido.
 
+Si la app trabaja en segundo plano (una simulación, una exportación, un render), `ready(tool, input)` dice si la
+herramienta que lee el resultado puede responder ya. Mientras diga `false`, la llamada queda aparcada: la ventana
+sigue dibujándose, la persona puede detener el turno y otros agentes siguen trabajando. Se pregunta en cada
+fotograma, así que tiene que ser rápida, y el trabajo despierta la ventana al terminar. Un agente por MCP recibe a
+los dos minutos el aviso de que vuelva a preguntar.
+
 ## MCP: la segunda puerta
 
 `mcp::Server` publica un `Host` por MCP (JSON-RPC, una línea por mensaje): sus herramientas, más

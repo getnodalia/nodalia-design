@@ -27,7 +27,7 @@ use crate::agent::Assistant;
 use crate::provider::Provider;
 
 pub use chat::{panel, Outcome};
-pub use prefs::{preferences, preferences_for};
+pub use prefs::{preferences, preferences_for, preferences_page};
 
 /// The width of the chat panel's content.
 pub const PANEL_WIDTH: f32 = 400.0;
@@ -326,6 +326,13 @@ mod tests {
                         changes: false,
                         state: ToolState::Failed("bad range".into()),
                     }),
+                    Item::Tool(ToolItem {
+                        name: "results".into(),
+                        summary: "results()".into(),
+                        detail: "{}".into(),
+                        changes: false,
+                        state: ToolState::Working,
+                    }),
                     Item::Error(Failure::NoKey),
                     Item::Error(Failure::Network("down".into())),
                     Item::Note(Note::Stopped),
@@ -386,6 +393,39 @@ mod tests {
             used.left() >= column.left() - 0.5 && used.right() <= column.right() + 0.5,
             "the panel used {used:?}, outside its column {column:?}"
         );
+    }
+
+    /// The box for the message used to be given a fixed height: with the roomier spacing of some
+    /// apps, or a message of several lines, the panel ran off the bottom of the window.
+    #[test]
+    fn the_message_box_never_pushes_the_panel_off_the_window() {
+        let look = Look::new(Mode::Dark.palette_with(Accent::Vortia));
+        let column = Rect::from_min_size(pos2(0.0, 40.0), vec2(400.0, 700.0));
+        for (spacing, lines) in [(3.0, 1), (14.0, 1), (8.0, 6), (8.0, 60)] {
+            let mut a = assistant(Provider::Ollama, Lang::Spanish);
+            a.settings.set_model("llama3");
+            a.items = vec![Item::Assistant("hola\n\n".repeat(80))];
+            a.draft = vec!["una línea"; lines].join("\n");
+            let ctx = egui::Context::default();
+            ctx.all_styles_mut(|s| s.spacing.item_spacing.y = spacing);
+            let mut used = Rect::NOTHING;
+            for _ in 0..4 {
+                let input = egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 800.0))),
+                    ..Default::default()
+                };
+                let mut out = ctx.run_ui(input, |ui| {
+                    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(column));
+                    panel(&mut child, &look, &mut a, &mut Nothing);
+                    used = child.min_rect();
+                });
+                out.textures_delta.clear();
+            }
+            assert!(
+                (used.bottom() - column.bottom()).abs() < 1.5,
+                "spacing {spacing}, {lines} lines: {used:?} in {column:?}"
+            );
+        }
     }
 
     #[test]

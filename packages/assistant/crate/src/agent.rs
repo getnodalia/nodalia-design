@@ -48,6 +48,8 @@ pub type Waker = Arc<dyn Fn() + Send + Sync>;
 pub enum ToolState {
     /// It changes the document and waits for the person.
     Waiting,
+    /// The app is still working on what the tool reads.
+    Working,
     Done,
     Failed(String),
     Skipped,
@@ -144,6 +146,12 @@ struct Run {
     cancel: Arc<AtomicBool>,
 }
 
+struct Parked {
+    call: ToolCall,
+    item: usize,
+    changes: bool,
+}
+
 struct Awaiting {
     call: ToolCall,
     item: usize,
@@ -194,6 +202,8 @@ pub struct Assistant {
     run: Option<Run>,
     tools: Vec<ToolSpec>,
     awaiting: Option<Awaiting>,
+    /// A call whose result the app is still working on.
+    parked: Option<Parked>,
     /// The turn's changes need no more questions (the person chose Apply all).
     turn_auto: bool,
     undo_base: usize,
@@ -245,6 +255,7 @@ impl Assistant {
             run: None,
             tools: Vec::new(),
             awaiting: None,
+            parked: None,
             turn_auto: false,
             undo_base: 0,
             deferred: None,
@@ -502,6 +513,13 @@ impl Assistant {
         if let Some(a) = self.awaiting.as_mut() {
             a.decision = Some(Decision::Skip);
         }
+        if let Some(p) = self.parked.take() {
+            self.set_state(p.item, ToolState::Skipped);
+            self.answer(Answer::error(
+                p.call.id,
+                "The person stopped the turn.".into(),
+            ));
+        }
         (self.wake)();
     }
 
@@ -532,6 +550,7 @@ impl Assistant {
         self.items.clear();
         self.messages.clear();
         self.awaiting = None;
+        self.parked = None;
     }
 
     /// Takes back the changes of the last turn.
@@ -583,8 +602,18 @@ impl Assistant {
                 changed = true;
             }
         }
+        if self
+            .parked
+            .as_ref()
+            .is_some_and(|p| host.ready(&p.call.name, &p.call.input))
+        {
+            if let Some(p) = self.parked.take() {
+                changed = true;
+                self.perform(host, p.call, p.item, p.changes);
+            }
+        }
         // The worker's events, one call at a time: it waits for each answer.
-        while self.awaiting.is_none() {
+        while self.awaiting.is_none() && self.parked.is_none() {
             let Some(run) = &self.run else { break };
             let Ok(event) = run.events.try_recv() else {
                 break;
@@ -698,7 +727,21 @@ Ask what they would like instead."
         }
     }
 
+    /// Runs the call, or leaves it for [`Assistant::poll`] while the app cannot answer it yet.
     fn execute(&mut self, host: &mut dyn Host, call: ToolCall, item: usize, changes: bool) {
+        if host.ready(&call.name, &call.input) {
+            self.perform(host, call, item, changes);
+        } else {
+            self.set_state(item, ToolState::Working);
+            self.parked = Some(Parked {
+                call,
+                item,
+                changes,
+            });
+        }
+    }
+
+    fn perform(&mut self, host: &mut dyn Host, call: ToolCall, item: usize, changes: bool) {
         let answer = match host.call_rich(&call.name, &call.input) {
             Ok(out) => {
                 self.set_state(item, ToolState::Done);
@@ -742,6 +785,7 @@ Ask what they would like instead."
     fn finish(&mut self, host: &mut dyn Host, failure: Option<Failure>) {
         self.run = None;
         self.awaiting = None;
+        self.parked = None;
         match failure {
             Some(Failure::Cancelled) => self.items.push(Item::Note(Note::Stopped)),
             Some(f) => self.items.push(Item::Error(f)),

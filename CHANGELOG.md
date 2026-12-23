@@ -5,6 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- `nodalia-assistant`: el asistente espera al trabajo en segundo plano de la app (una simulación, una exportación) sin congelar la ventana. La app dice con `Host::ready` si una herramienta puede responder ya; mientras no, el chat muestra «En ello», se puede detener, y los demás agentes por MCP siguen trabajando. `ui::preferences_page` dibuja los ajustes sin su título, para las Preferencias cuya página ya se llama Asistente.
 - Iconos de suite: dibujos propios para las herramientas que solo tiene una app (parche, selección de sector, pluma inteligente, corte en espejo, contorno y otras de Lienzo y Pluma), más correo, medios, sistema, sólidos y simulación. `icons::suite::paint_drawing` pinta los que no tienen glifo en el conjunto funcional, y las piezas compartidas de Creator, Engineering y Enterprise ya usan los dibujos de suite.
 - `nodalia-assistant`: el asistente sirve ya para cualquier app, no solo las de oficina, y las mismas herramientas llegan a otros agentes por MCP. `commands` ofrece los comandos de una app (`list_commands`, `run_command` y `run_commands`, que ejecuta muchos de una vez, puede usar el resultado de uno en otro con `{"$ref": "1.handles.0"}` y no deja nada a medias si uno falla). `mcp` publica un `Host` como servidor MCP. `live` deja que un agente de este equipo trabaje dentro de la app abierta: apagado de fábrica (Preferencias, «Dejar que los agentes de este equipo trabajen en las apps de Nodalia»), solo en este equipo y con un secreto nuevo en cada arranque.
 - `nodalia-theme`: `engineering::title_bar_trailing`, la barra de título de ingeniería con un hueco para los botones propios de la app entre la búsqueda y el menú (el del asistente).
@@ -29,6 +30,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - Iconos `header`, `footer` y `page-number` (Encabezado y pie, Número de diapositiva): redibujados con más aire, sin rayas discontinuas ni detalles diminutos pegados.
 
 ### Corregido
+- `nodalia-assistant`: el panel del asistente ya no se sale por debajo de la ventana. El sitio del cuadro para escribir era fijo y no bastaba en las apps con más separación entre líneas ni con un mensaje de varias; ahora se mide, y un mensaje muy largo se desplaza dentro del cuadro.
 - `nodalia-theme`: el acento de Circuito en la línea de egui 0.37 vuelve a ser el cobre rosado de los tokens (`#C06A4F`), como en la rama principal.
 - `nodalia-theme`: la ventana de Preferencias de ingeniería (`engineering::preferences::show`) ya no cambia de tamaño al pasar de una página a otra: la columna de contenido ocupa siempre el mismo sitio y una página demasiado ancha se desplaza dentro en vez de ensanchar la ventana.
 - `nodalia-theme`: en las Preferencias de ingeniería el texto de un ajuste ya no pasa por debajo de su control: se parte en líneas en el sitio que queda y la fila crece. La búsqueda lleva el mismo marco que los demás campos (nuevo `engineering::field`), y `engineering::apply` deja a la barra de desplazamiento un canal propio para que no tape el borde de los campos.

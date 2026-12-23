@@ -145,6 +145,7 @@ fn spanish(key: &str) -> Option<&'static str> {
         }
         "Open Preferences" => "Abrir Preferencias",
         "Waiting for your approval" => "Esperando tu aprobación",
+        "Working on it" => "En ello",
         "Skipped" => "Omitido",
         "Failed" => "Falló",
         // Preferences
