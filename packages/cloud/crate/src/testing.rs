@@ -324,7 +324,7 @@ fn super_base64(bytes: &[u8]) -> String {
         out.push(alphabet[usize::from_str_radix(&six, 2).unwrap()]);
         i += 6;
     }
-    while out.len() % 4 != 0 {
+    while !out.len().is_multiple_of(4) {
         out.push('=');
     }
     out

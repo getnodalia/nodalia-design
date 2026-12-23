@@ -88,13 +88,23 @@ struct Record {
     /// The file has been in the cloud at least once, as far as this computer knows.
     known: bool,
     pending: bool,
+    /// The mirror whose save this is; empty when the file came from the cloud.
+    saver: String,
 }
+
+type Index = (BTreeMap<CloudPath, Record>, BTreeMap<CloudPath, Vec<Entry>>);
 
 pub struct Mirror {
     backend: Arc<dyn Backend>,
     dir: PathBuf,
     files: BTreeMap<CloudPath, Record>,
+    /// `files` as the index on disk last had them: what differs is this mirror's own change.
+    seen: BTreeMap<CloudPath, Record>,
+    /// The version each file had when this mirror opened it: what its next save is based on,
+    /// whatever another app does with the same file meanwhile.
+    opened: BTreeMap<CloudPath, Record>,
     dirs: BTreeMap<CloudPath, Vec<Entry>>,
+    id: String,
     who: String,
     conflict_word: String,
 }
@@ -107,11 +117,18 @@ impl Mirror {
             backend,
             dir: dir.to_path_buf(),
             files: BTreeMap::new(),
+            seen: BTreeMap::new(),
+            opened: BTreeMap::new(),
             dirs: BTreeMap::new(),
+            id: crate::account::new_id(),
             who: String::new(),
             conflict_word: "conflict".into(),
         };
-        mirror.load_index();
+        let (files, dirs) = mirror.read_index().unwrap_or_default();
+        mirror.seen = files.clone();
+        mirror.opened = files.clone();
+        mirror.files = files;
+        mirror.dirs = dirs;
         Ok(mirror)
     }
 
@@ -161,6 +178,7 @@ impl Mirror {
 
     /// What `dir` holds. Offline, it is what the folder held when last asked.
     pub fn list(&mut self, dir: &CloudPath) -> Result<Listing> {
+        self.refresh();
         let (mut entries, offline) = match self.backend.list(dir) {
             Ok(entries) => {
                 if self.dirs.len() >= MAX_REMEMBERED_DIRS && !self.dirs.contains_key(dir) {
@@ -209,11 +227,13 @@ impl Mirror {
 
     /// Makes the file ready to work on and says where it is.
     pub fn open(&mut self, path: &CloudPath) -> Result<Opened> {
+        self.refresh();
         let local = self.local(path);
         let record = self.files.get(path).cloned();
         let cached = local.is_file();
         // Changes that have not gone up are never replaced by a download.
         if cached && record.as_ref().is_some_and(|r| r.pending) {
+            self.note_opened(path);
             return Ok(Opened {
                 local,
                 offline: false,
@@ -223,11 +243,12 @@ impl Mirror {
         let remote = match self.backend.stat(path) {
             Ok(remote) => remote,
             Err(Error::Offline(_)) if cached && record.is_some() => {
+                self.note_opened(path);
                 return Ok(Opened {
                     local,
                     offline: true,
                     pending: false,
-                })
+                });
             }
             Err(e) => return Err(e),
         };
@@ -250,10 +271,12 @@ impl Mirror {
                     etag: got.etag.or(remote.etag),
                     known: true,
                     pending: false,
+                    saver: String::new(),
                 },
             );
             self.save_index()?;
         }
+        self.note_opened(path);
         Ok(Opened {
             local,
             offline: false,
@@ -270,14 +293,35 @@ impl Mirror {
         if !self.local(path).is_file() {
             return Err(Error::Io("there is no working copy to save".into()));
         }
-        self.files.entry(path.clone()).or_default().pending = true;
+        self.refresh();
+        // Another app may have saved the file since it was opened here. Then this save is still
+        // based on the older version, and the cloud's answer keeps both.
+        let base = match self.files.get(path) {
+            Some(record) if record.saver == self.id => record.clone(),
+            _ => self.opened.get(path).cloned().unwrap_or_default(),
+        };
+        self.files.insert(
+            path.clone(),
+            Record {
+                pending: true,
+                saver: self.id.clone(),
+                ..base
+            },
+        );
         // The queue is on disk before the network is tried: a crash now loses nothing.
         self.save_index()?;
         self.push(path)
     }
 
+    fn note_opened(&mut self, path: &CloudPath) {
+        if let Some(record) = self.files.get(path) {
+            self.opened.insert(path.clone(), record.clone());
+        }
+    }
+
     /// Sends what is waiting. It stops at the first file the cloud cannot be reached for.
     pub fn flush(&mut self) -> Vec<(CloudPath, Result<Saved>)> {
+        self.refresh();
         let mut out = Vec::new();
         for path in self.pending() {
             let result = self.push(&path);
@@ -297,6 +341,7 @@ impl Mirror {
 
     /// Removes a file or a folder from the cloud and from the cache.
     pub fn remove(&mut self, path: &CloudPath) -> Result<()> {
+        self.refresh();
         self.backend.delete(path)?;
         let local = self.local(path);
         if local.is_dir() {
@@ -305,12 +350,14 @@ impl Mirror {
             let _ = fs::remove_file(&local);
         }
         self.files.retain(|p, _| !p.starts_with(path));
+        self.opened.retain(|p, _| !p.starts_with(path));
         self.dirs.retain(|p, _| !p.starts_with(path));
         self.save_index()
     }
 
     /// Moves or renames in the cloud and in the cache. A file waiting to go up must go first.
     pub fn rename(&mut self, from: &CloudPath, to: &CloudPath) -> Result<()> {
+        self.refresh();
         if self
             .files
             .iter()
@@ -351,6 +398,9 @@ impl Mirror {
                 }
             }
             if ok {
+                if let Some(opened) = self.opened.remove(&path) {
+                    self.opened.insert(target.clone(), opened);
+                }
                 self.files.insert(target, record);
             }
         }
@@ -413,6 +463,7 @@ impl Mirror {
                         etag: entry.etag.clone(),
                         known: true,
                         pending: false,
+                        saver: record.saver.clone(),
                     },
                 );
                 if let Some(parent) = path.parent() {
@@ -461,6 +512,7 @@ impl Mirror {
                 etag: entry.etag,
                 known: true,
                 pending: false,
+                saver: String::new(),
             },
         );
         // The original path now shows what the other person saved. If that cannot be fetched
@@ -473,6 +525,7 @@ impl Mirror {
                         etag: theirs.etag,
                         known: true,
                         pending: false,
+                        saver: String::new(),
                     },
                 );
             }
@@ -481,6 +534,8 @@ impl Mirror {
                 self.files.remove(path);
             }
         }
+        self.note_opened(path);
+        self.note_opened(&copy);
         self.dirs.remove(&parent);
         self.save_index()?;
         Ok(Saved::Conflict {
@@ -493,12 +548,47 @@ impl Mirror {
         self.dir.join("index.json")
     }
 
-    fn save_index(&self) -> Result<()> {
+    /// Held while the index is read and written back. Every app on the account shares the file.
+    /// Where the disk has no locks the index is still written, unlocked.
+    fn lock_index(&self) -> Option<fs::File> {
+        let file = fs::File::create(self.dir.join("index.lock")).ok()?;
+        file.lock().ok()?;
+        Some(file)
+    }
+
+    /// Takes in what the other apps on this account wrote since, keeping this mirror's changes.
+    fn refresh(&mut self) {
+        let Some((disk, _)) = self.read_index() else {
+            return;
+        };
+        self.merge(disk);
+    }
+
+    fn merge(&mut self, disk: BTreeMap<CloudPath, Record>) {
+        let mut merged = disk.clone();
+        for path in self.files.keys().chain(self.seen.keys()) {
+            let mine = self.files.get(path);
+            if mine == self.seen.get(path) {
+                continue;
+            }
+            match mine {
+                Some(record) => merged.insert(path.clone(), record.clone()),
+                None => merged.remove(path),
+            };
+        }
+        self.files = merged;
+        self.seen = disk;
+    }
+
+    fn save_index(&mut self) -> Result<()> {
+        let _lock = self.lock_index();
+        self.refresh();
         let files: serde_json::Map<String, Value> = self
             .files
             .iter()
             .map(|(p, r)| {
-                let v = json!({"etag": r.etag, "known": r.known, "pending": r.pending});
+                let v = json!({"etag": r.etag, "known": r.known, "pending": r.pending,
+                               "saver": r.saver});
                 (p.to_string(), v)
             })
             .collect();
@@ -519,17 +609,16 @@ impl Mirror {
         write_json(
             &self.index_path(),
             &json!({"version": 1, "files": files, "dirs": dirs}),
-        )
+        )?;
+        self.seen = self.files.clone();
+        Ok(())
     }
 
-    /// Reads the index, skipping what is not understood. A lost index only costs downloads.
-    fn load_index(&mut self) {
-        let Some(v) = fs::read_to_string(self.index_path())
-            .ok()
-            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
-        else {
-            return;
-        };
+    /// The index on disk, skipping what is not understood; `None` when it cannot be read.
+    /// Losing it costs downloads, and forgets which files were waiting to go up.
+    fn read_index(&self) -> Option<Index> {
+        let v: Value = serde_json::from_str(&fs::read_to_string(self.index_path()).ok()?).ok()?;
+        let (mut files, mut dirs) = Index::default();
         let text = |v: &Value, key: &str| v.get(key).and_then(Value::as_str).map(str::to_string);
         let flag = |v: &Value, key: &str| v.get(key).and_then(Value::as_bool).unwrap_or(false);
         for (path, r) in v
@@ -543,8 +632,9 @@ impl Mirror {
                     etag: text(r, "etag"),
                     known: flag(r, "known"),
                     pending: flag(r, "pending"),
+                    saver: text(r, "saver").unwrap_or_default(),
                 };
-                self.files.insert(path, record);
+                files.insert(path, record);
             }
         }
         for (dir, rows) in v
@@ -556,7 +646,7 @@ impl Mirror {
             let Ok(dir) = CloudPath::parse(dir) else {
                 continue;
             };
-            if self.dirs.len() >= MAX_REMEMBERED_DIRS {
+            if dirs.len() >= MAX_REMEMBERED_DIRS {
                 break;
             }
             let entries = rows
@@ -573,8 +663,9 @@ impl Mirror {
                     })
                 })
                 .collect();
-            self.dirs.insert(dir, entries);
+            dirs.insert(dir, entries);
         }
+        Some((files, dirs))
     }
 }
 

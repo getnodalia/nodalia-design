@@ -26,6 +26,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - Iconos `header`, `footer` y `page-number` (Encabezado y pie, Número de diapositiva): redibujados con más aire, sin rayas discontinuas ni detalles diminutos pegados.
 
 ### Corregido
+- `nodalia-cloud`: dos apps abiertas con la misma cuenta ya no se pisan la cola de subidas. Cada una escribía el índice entero con lo que leyó al arrancar, así que un archivo guardado sin conexión en una podía quedar sin subir y perderse al volver a abrirlo. Ahora el índice se mezcla bajo un cerrojo, y si las dos guardan el mismo archivo se conservan las dos versiones. `cloud.json` y el índice se escriben enteros en el disco antes de sustituir al anterior. Pide Rust 1.89.
+- `nodalia-assistant`: no sigue redirecciones. Con una dirección propia que redirigía a otro servidor, la clave de `x-api-key` viajaba también a ese servidor.
+- `nodalia-update`: en Linux la AppImage se comprueba de nuevo con su huella SHA-256 al instalarla, como ya hacían macOS y Windows.
 - Icono `save-as`: redibujado, un disquete abierto por la esquina con el lápiz al lado. Antes el lápiz iba encima de un disquete con todos sus detalles y a 18 px era una mancha.
 - `nodalia-theme`: en la pantalla Archivo, el recuadro del icono de las tarjetas (`office_file::action`) ya se distingue de la tarjeta en las apps de acento neutro, como Papel en claro.
 - `nodalia-theme`: las miniaturas de los archivos recientes (`thumbs`) ya no guardan en disco que un archivo no se pudo dibujar. Una versión de la app que aprende a dibujar un formato (Pluma con los EPS) lo dibuja la próxima vez que se abre, y las marcas de fallo que ya hubiera se ignoran. Un archivo que no se puede leer en ese momento se vuelve a intentar mientras su tarjeta está a la vista.
