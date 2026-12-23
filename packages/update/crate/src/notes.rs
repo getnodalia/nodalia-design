@@ -13,30 +13,41 @@
 pub enum Language {
     English,
     Spanish,
+    /// Another of the languages with a table of words, by its code (`fr`, `zh-hant`).
+    Other(&'static str),
 }
 
 impl Language {
-    /// `es`, `es-ES`, `es_MX.UTF-8` → Spanish; anything else → English.
+    /// `es`, `es-ES`, `es_MX.UTF-8` → Spanish, `fr-FR` → French, and so on; a language without a
+    /// table → English.
     pub fn from_code(code: &str) -> Self {
-        let code = code.trim().to_ascii_lowercase();
-        if code == "es" || code.starts_with("es-") || code.starts_with("es_") {
-            Language::Spanish
-        } else {
-            Language::English
+        match crate::texts::code(code) {
+            Some("es") => Language::Spanish,
+            Some("en") | None => Language::English,
+            Some(other) => Language::Other(other),
         }
     }
 
+    pub(crate) fn code(self) -> &'static str {
+        match self {
+            Language::English => "en",
+            Language::Spanish => "es",
+            Language::Other(code) => code,
+        }
+    }
+
+    // Release notes are written in Spanish and English: every other language reads the English.
     fn names(self) -> &'static [&'static str] {
         match self {
             Language::Spanish => &["español", "espanol"],
-            Language::English => &["english", "inglés", "ingles"],
+            _ => &["english", "inglés", "ingles"],
         }
     }
 
     fn other(self) -> Self {
         match self {
             Language::Spanish => Language::English,
-            Language::English => Language::Spanish,
+            _ => Language::Spanish,
         }
     }
 }
@@ -431,8 +442,15 @@ mod tests {
         for code in ["es", "ES", "es-ES", "es_MX.UTF-8"] {
             assert_eq!(Language::from_code(code), Language::Spanish, "{code}");
         }
-        for code in ["en", "", "est", "fr_FR"] {
+        for code in ["en", "", "est", "xx_XX"] {
             assert_eq!(Language::from_code(code), Language::English, "{code}");
         }
+        assert_eq!(Language::from_code("fr_FR"), Language::Other("fr"));
+        // The notes themselves are written in Spanish and English only.
+        let notes = "## Español\n\nNuevo.\n\n## English\n\nNew.\n";
+        assert_eq!(
+            notes_in(notes, Language::from_code("fr_FR")),
+            notes_in(notes, Language::English)
+        );
     }
 }

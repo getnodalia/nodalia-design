@@ -1,0 +1,46 @@
+checking	Frissítések keresése
+checking_body	A legfrissebb verzió lekérése…
+up_to_date_title	Nincsenek frissítések
+check_failed_title	A frissítések nem ellenőrizhetők
+install_failed_title	A frissítés nem telepíthető
+no_notes	Új verzió érhető el.
+managed	Ezt a telepítést a rendszer csomagkezelője frissíti. Töltse le az új verziót a kiadási oldalról, vagy frissítse a csomagkezelővel.
+portable	Ez egy hordozható másolat. Töltse le az új verziót a kiadási oldalról, és cserélje ki a mappát.
+not_writable	Az alkalmazás nem tudja lecserélni magát a helyén (nem írható mappa, lemezkép, vagy olyan másolat, amelyet a macOS máshonnan nyitott meg). Töltse le az új verziót a kiadási oldalról; macOS alatt húzza az alkalmazást az Alkalmazások mappába.
+ready_body	Az új verzió letöltődött és ellenőrződött. Az alkalmazás bezáródik, majd újra megnyílik.
+wait_body	Az új verzió letöltődött és ellenőrződött. Mentse el a munkáját, zárja be a párbeszédablakokat, és várja meg a futó feladatok végét az újraindításhoz.
+installing_body	Telepítés és újraindítás…
+install	Telepítés és újraindítás
+open_page	Kiadási oldal megnyitása
+later	Később
+restart	Újraindítás most
+close	Bezárás
+try_again	Újrapróbálkozás
+page_only	A GitHub egy ideig korlátozza a hálózatáról érkező kéréseket, ezért az automatikus telepítés nem készíthető elő. Töltse le az új verziót az oldaláról, vagy később ellenőrizze újra, hogy innen telepíthesse.
+update_available	Frissítés érhető el
+available	{app} {version} elérhető
+available_line	{app} {version} elérhető
+you_have	Ön a(z) {version} verziót használja.
+up_to_date	A(z) {app} {version} a legfrissebb verzió.
+downloading	{version} letöltése
+ready	A(z) {version} telepítésre kész
+installing	{version} telepítése
+still_running	Az alkalmazás nem zárult be időben; semmi sem változott.
+mount	A frissítés lemezképe nem nyitható meg.
+contents	A lemezkép nem tartalmazza ezt az alkalmazást.
+copy	Az új verzió nem másolható a telepített mellé.
+replace	A macOS nem engedélyezte az alkalmazás lecserélését. Engedélyezze a Rendszerbeállítások → Adatvédelem és biztonság → Alkalmazáskezelés menüpontban.
+install_error	A telepítő nem tudta telepíteni az új verziót; a korábbi marad.
+cancelled	A telepítés megszakadt; semmi sem változott.
+not_installed	A legutóbbi frissítés nem lett telepítve.
+network	Nem sikerült kapcsolódni a GitHubhoz. Ellenőrizze az internetkapcsolatot, és próbálja újra.
+interrupted	A letöltés megszakadt, mert a kapcsolat nem válaszolt tovább. Ellenőrizze az internetkapcsolatot, és próbálja újra.
+rate_one	A GitHub korlátozza, hányszor lehet frissítéseket keresni a hálózatából, és a korlát most elfogyott. Próbálja újra egy perc múlva.
+rate_many	A GitHub korlátozza, hányszor lehet frissítéseket keresni a hálózatából, és a korlát most elfogyott. Próbálja újra {minutes} perc múlva.
+rate_later	A GitHub korlátozza, hányszor lehet frissítéseket keresni a hálózatából, és a korlát most elfogyott. Próbálja újra egy kis idő múlva.
+bad_response	A GitHub váratlan választ küldött. Próbálja újra később.
+no_version	A legutóbbi kiadásnak nincs verziószáma.
+no_package	Megjelent egy új verzió ({version}), de ehhez a rendszerhez még nincs csomagja. Nézze meg újra később.
+no_digest	A kiadás nem teszi közzé a csomag SHA-256 értékét, ezért ellenőrzés nélkül nem települ.
+checksum	A letöltés nem egyezik a SHA-256 értékével, ezért eldobtuk. Próbálja újra.
+not_updatable	Ez a telepítés nem frissíthető az alkalmazásból. Töltse le az új verziót az oldaláról.

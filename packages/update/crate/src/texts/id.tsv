@@ -1,0 +1,46 @@
+checking	Memeriksa Pembaruan
+checking_body	Mencari versi terbaru…
+up_to_date_title	Tidak Ada Pembaruan
+check_failed_title	Tidak Dapat Memeriksa Pembaruan
+install_failed_title	Tidak Dapat Memasang Pembaruan
+no_notes	Versi baru tersedia.
+managed	Pengelola paket sistem memperbarui instalasi ini. Unduh versi baru dari halaman rilisnya, atau perbarui melalui pengelola paket Anda.
+portable	Ini adalah salinan portabel. Unduh versi baru dari halaman rilisnya dan ganti foldernya.
+not_writable	Aplikasi tidak dapat menggantikan dirinya di lokasinya saat ini (folder yang tidak dapat ditulisi, disk image, atau salinan yang dibuka macOS dari tempat lain). Unduh versi baru dari halaman rilisnya; di macOS, seret aplikasi ke folder Aplikasi.
+ready_body	Versi baru sudah diunduh dan diverifikasi. Aplikasi akan ditutup lalu dibuka kembali.
+wait_body	Versi baru sudah diunduh dan diverifikasi. Simpan pekerjaan Anda, tutup dialog, dan tunggu tugas yang sedang berjalan selesai sebelum memulai ulang.
+installing_body	Memasang dan memulai ulang…
+install	Pasang dan Mulai Ulang
+open_page	Buka Halaman Rilis
+later	Nanti
+restart	Mulai Ulang Sekarang
+close	Tutup
+try_again	Coba Lagi
+page_only	GitHub membatasi permintaan dari jaringan Anda untuk sementara, sehingga pemasangan otomatis tidak dapat disiapkan. Unduh versi baru dari halamannya, atau periksa lagi nanti untuk memasangnya dari sini.
+update_available	Pembaruan tersedia
+available	{app} {version} tersedia
+available_line	{app} {version} tersedia
+you_have	Anda memiliki {version}.
+up_to_date	{app} {version} adalah versi terbaru.
+downloading	Mengunduh {version}
+ready	{version} siap dipasang
+installing	Memasang {version}
+still_running	Aplikasi tidak tertutup tepat waktu; tidak ada yang diubah.
+mount	Disk image pembaruan tidak dapat dibuka.
+contents	Disk image tidak berisi aplikasi ini.
+copy	Versi baru tidak dapat disalin di samping versi yang terpasang.
+replace	macOS tidak mengizinkan penggantian aplikasi. Izinkan di Pengaturan Sistem → Privasi & Keamanan → Manajemen Aplikasi.
+install_error	Penginstal tidak dapat memasang versi baru; versi sebelumnya tetap digunakan.
+cancelled	Pemasangan dibatalkan; tidak ada yang diubah.
+not_installed	Pembaruan terakhir tidak terpasang.
+network	Tidak dapat terhubung ke GitHub. Periksa koneksi internet Anda lalu coba lagi.
+interrupted	Unduhan berhenti karena koneksi tidak merespons. Periksa koneksi internet Anda lalu coba lagi.
+rate_one	GitHub membatasi seberapa sering pembaruan dapat diperiksa dari jaringan Anda, dan batasnya sedang habis. Coba lagi dalam satu menit.
+rate_many	GitHub membatasi seberapa sering pembaruan dapat diperiksa dari jaringan Anda, dan batasnya sedang habis. Coba lagi dalam {minutes} menit.
+rate_later	GitHub membatasi seberapa sering pembaruan dapat diperiksa dari jaringan Anda, dan batasnya sedang habis. Coba lagi beberapa saat lagi.
+bad_response	GitHub mengirim jawaban yang tidak terduga. Coba lagi nanti.
+no_version	Rilis terbaru tidak memiliki nomor versi.
+no_package	Versi baru ({version}) sudah dirilis, tetapi belum ada paket untuk sistem ini. Periksa lagi beberapa saat lagi.
+no_digest	Rilis tidak menerbitkan SHA-256 paket, sehingga paket tidak dipasang tanpa verifikasi.
+checksum	Unduhan tidak cocok dengan SHA-256-nya dan telah dibuang. Coba lagi.
+not_updatable	Instalasi ini tidak dapat diperbarui dari aplikasi. Unduh versi baru dari halamannya.

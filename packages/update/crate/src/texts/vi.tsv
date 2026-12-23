@@ -1,0 +1,46 @@
+checking	Đang kiểm tra cập nhật
+checking_body	Đang tìm phiên bản mới nhất…
+up_to_date_title	Không có cập nhật
+check_failed_title	Không thể kiểm tra cập nhật
+install_failed_title	Không thể cài đặt bản cập nhật
+no_notes	Đã có phiên bản mới.
+managed	Trình quản lý gói của hệ thống cập nhật bản cài đặt này. Hãy tải phiên bản mới từ trang phát hành hoặc cập nhật bằng trình quản lý gói.
+portable	Đây là bản sao portable. Hãy tải phiên bản mới từ trang phát hành và thay thế thư mục.
+not_writable	Ứng dụng không thể tự thay thế ở vị trí hiện tại (thư mục không có quyền ghi, ảnh đĩa, hoặc bản sao mà macOS mở từ nơi khác). Hãy tải phiên bản mới từ trang phát hành; trên macOS, kéo ứng dụng vào thư mục Ứng dụng.
+ready_body	Phiên bản mới đã được tải xuống và xác minh. Ứng dụng sẽ đóng rồi mở lại.
+wait_body	Phiên bản mới đã được tải xuống và xác minh. Hãy lưu công việc, đóng các hộp thoại và chờ các tác vụ đang chạy hoàn tất rồi mới khởi động lại.
+installing_body	Đang cài đặt và khởi động lại…
+install	Cài đặt và khởi động lại
+open_page	Mở trang phát hành
+later	Để sau
+restart	Khởi động lại ngay
+close	Đóng
+try_again	Thử lại
+page_only	GitHub đang giới hạn yêu cầu từ mạng của bạn trong một thời gian, nên không thể chuẩn bị cài đặt tự động. Hãy tải phiên bản mới từ trang của nó, hoặc kiểm tra lại sau để cài đặt từ đây.
+update_available	Có bản cập nhật
+available	{app} {version} đã sẵn sàng
+available_line	{app} {version} đã sẵn sàng
+you_have	Bạn đang dùng {version}.
+up_to_date	{app} {version} là phiên bản mới nhất.
+downloading	Đang tải {version}
+ready	{version} sẵn sàng để cài đặt
+installing	Đang cài đặt {version}
+still_running	Ứng dụng không đóng kịp thời; không có gì thay đổi.
+mount	Không thể mở ảnh đĩa của bản cập nhật.
+contents	Ảnh đĩa không chứa ứng dụng này.
+copy	Không thể sao chép phiên bản mới cạnh bản đã cài đặt.
+replace	macOS không cho phép thay thế ứng dụng. Hãy cho phép trong Cài đặt Hệ thống → Quyền riêng tư & Bảo mật → Quản lý Ứng dụng.
+install_error	Trình cài đặt không thể cài phiên bản mới; phiên bản trước vẫn được giữ lại.
+cancelled	Đã hủy cài đặt; không có gì thay đổi.
+not_installed	Bản cập nhật gần nhất chưa được cài đặt.
+network	Không thể kết nối tới GitHub. Hãy kiểm tra kết nối Internet và thử lại.
+interrupted	Tải xuống đã dừng vì kết nối không còn phản hồi. Hãy kiểm tra kết nối Internet và thử lại.
+rate_one	GitHub giới hạn số lần kiểm tra cập nhật từ mạng của bạn, và giới hạn đã dùng hết tạm thời. Hãy thử lại sau một phút.
+rate_many	GitHub giới hạn số lần kiểm tra cập nhật từ mạng của bạn, và giới hạn đã dùng hết tạm thời. Hãy thử lại sau {minutes} phút.
+rate_later	GitHub giới hạn số lần kiểm tra cập nhật từ mạng của bạn, và giới hạn đã dùng hết tạm thời. Hãy thử lại sau một lúc.
+bad_response	GitHub gửi về một phản hồi không mong đợi. Hãy thử lại sau.
+no_version	Bản phát hành mới nhất không có số phiên bản.
+no_package	Phiên bản mới ({version}) đã ra mắt, nhưng chưa có gói cho hệ thống này. Hãy kiểm tra lại sau.
+no_digest	Bản phát hành không công bố SHA-256 của gói, nên sẽ không cài đặt khi chưa xác minh.
+checksum	Tệp tải về không khớp với SHA-256 nên đã bị loại bỏ. Hãy thử lại.
+not_updatable	Bản cài đặt này không thể cập nhật từ ứng dụng. Hãy tải phiên bản mới từ trang của nó.

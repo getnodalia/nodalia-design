@@ -1,0 +1,46 @@
+checking	Verifica di aggiornamenti
+checking_body	Controllo dell'ultima versione…
+up_to_date_title	Nessun aggiornamento
+check_failed_title	Impossibile verificare gli aggiornamenti
+install_failed_title	Impossibile installare l'aggiornamento
+no_notes	È disponibile una nuova versione.
+managed	Questa installazione è aggiornata dal gestore di pacchetti del sistema. Scarica la nuova versione dalla pagina di rilascio o aggiornala con il gestore di pacchetti.
+portable	Questa è una copia portatile. Scarica la nuova versione dalla pagina di rilascio e sostituisci la cartella.
+not_writable	L'app non può sostituirsi dove si trova (una cartella non scrivibile, l'immagine disco o una copia che macOS apre da un'altra posizione). Scarica la nuova versione dalla pagina di rilascio; su macOS trascina l'app nella cartella Applicazioni.
+ready_body	La nuova versione è stata scaricata e verificata. L'app si chiuderà e si riaprirà.
+wait_body	La nuova versione è stata scaricata e verificata. Salva il lavoro, chiudi le finestre di dialogo e attendi che le attività in corso terminino per riavviare.
+installing_body	Installazione e riavvio…
+install	Installa e riavvia
+open_page	Apri la pagina di rilascio
+later	Più tardi
+restart	Riavvia ora
+close	Chiudi
+try_again	Riprova
+page_only	GitHub limita temporaneamente le richieste dalla tua rete, quindi non è stato possibile preparare l'installazione automatica. Scarica la nuova versione dalla sua pagina oppure riprova più tardi per installarla da qui.
+update_available	Aggiornamento disponibile
+available	{app} {version} è disponibile
+available_line	{app} {version} è disponibile
+you_have	Hai la versione {version}.
+up_to_date	{app} {version} è la versione più recente.
+downloading	Download di {version}
+ready	{version} è pronta per l'installazione
+installing	Installazione di {version}
+still_running	L'app non si è chiusa in tempo; non è stato modificato nulla.
+mount	Impossibile aprire l'immagine disco dell'aggiornamento.
+contents	L'immagine disco non contiene questa app.
+copy	Impossibile copiare la nuova versione accanto a quella installata.
+replace	macOS non ha consentito di sostituire l'app. Consentilo in Impostazioni di Sistema → Privacy e sicurezza → Gestione app.
+install_error	Il programma di installazione non è riuscito a installare la nuova versione; resta quella precedente.
+cancelled	L'installazione è stata annullata; non è stato modificato nulla.
+not_installed	L'ultimo aggiornamento non è stato installato.
+network	Impossibile connettersi a GitHub. Controlla la connessione a Internet e riprova.
+interrupted	Il download si è interrotto perché la connessione ha smesso di rispondere. Controlla la connessione a Internet e riprova.
+rate_one	GitHub limita il numero di verifiche degli aggiornamenti dalla tua rete e il limite è esaurito per ora. Riprova tra un minuto.
+rate_many	GitHub limita il numero di verifiche degli aggiornamenti dalla tua rete e il limite è esaurito per ora. Riprova tra {minutes} minuti.
+rate_later	GitHub limita il numero di verifiche degli aggiornamenti dalla tua rete e il limite è esaurito per ora. Riprova tra un po'.
+bad_response	GitHub ha inviato una risposta inattesa. Riprova più tardi.
+no_version	L'ultima versione non ha un numero di versione.
+no_package	È uscita una nuova versione ({version}), ma non ha ancora un pacchetto per questo sistema. Riprova tra un po'.
+no_digest	La versione non pubblica il SHA-256 del pacchetto, quindi non viene installata senza verifica.
+checksum	Il download non corrisponde al suo SHA-256 ed è stato scartato. Riprova.
+not_updatable	Questa installazione non può essere aggiornata dall'app. Scarica la nuova versione dalla sua pagina.

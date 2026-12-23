@@ -1,0 +1,46 @@
+checking	正在檢查更新
+checking_body	正在尋找最新版本…
+up_to_date_title	沒有可用更新
+check_failed_title	無法檢查更新
+install_failed_title	無法安裝更新
+no_notes	有新版本可用。
+managed	此安裝由系統的套件管理程式更新。請從發行頁面下載新版本，或使用套件管理程式更新。
+portable	這是可攜式副本。請從發行頁面下載新版本並取代該資料夾。
+not_writable	App 無法在目前位置取代自己（所在資料夾不可寫入、磁碟映像，或 macOS 從其他位置開啟的副本）。請從發行頁面下載新版本；在 macOS 上，將 App 拖到「應用程式」中。
+ready_body	新版本已下載並驗證。App 將關閉後重新開啟。
+wait_body	新版本已下載並驗證。請儲存工作、關閉對話方塊，並等待執行中的工作完成後再重新啟動。
+installing_body	正在安裝並重新啟動…
+install	安裝並重新啟動
+open_page	開啟發行頁面
+later	稍後
+restart	立即重新啟動
+close	關閉
+try_again	重試
+page_only	GitHub 暫時限制了您網路的請求，因此無法準備自動安裝。請從其頁面下載新版本，或稍後再次檢查以從此處安裝。
+update_available	有可用更新
+available	{app} {version} 可用
+available_line	{app} {version} 可用
+you_have	您目前的版本是 {version}。
+up_to_date	{app} {version} 已是最新版本。
+downloading	正在下載 {version}
+ready	{version} 已準備好安裝
+installing	正在安裝 {version}
+still_running	App 未能及時關閉；未作任何變更。
+mount	無法開啟更新的磁碟映像。
+contents	磁碟映像中不包含此 App。
+copy	無法將新版本複製到已安裝版本旁邊。
+replace	macOS 不允許取代此 App。請在「系統設定」→「隱私權與安全性」→「App 管理」中允許。
+install_error	安裝程式無法安裝新版本；將保留先前的版本。
+cancelled	安裝已取消；未作任何變更。
+not_installed	上次更新未安裝。
+network	無法連線到 GitHub。請檢查網路連線後重試。
+interrupted	由於連線停止回應，下載已中斷。請檢查網路連線後重試。
+rate_one	GitHub 限制了您網路檢查更新的頻率，目前次數已用完。請一分鐘後重試。
+rate_many	GitHub 限制了您網路檢查更新的頻率，目前次數已用完。請在 {minutes} 分鐘後重試。
+rate_later	GitHub 限制了您網路檢查更新的頻率，目前次數已用完。請稍後重試。
+bad_response	GitHub 傳回了非預期的回應。請稍後重試。
+no_version	最新發行版本沒有版本號。
+no_package	新版本（{version}）已發佈，但尚未提供適用於此系統的安裝套件。請稍後再檢查。
+no_digest	此發行版本未提供安裝套件的 SHA-256，因此不會在未經驗證的情況下安裝。
+checksum	下載的檔案與 SHA-256 不符，已捨棄。請重試。
+not_updatable	此安裝無法從 App 內更新。請從其頁面下載新版本。
