@@ -7,3 +7,5 @@ El grupo `cad` reúne las herramientas de dibujo técnico (trazar, modificar, ac
 [`volumetric/`](volumetric) es el juego de iconos en volumen que comparten las apps de ingeniería (Torno, Vortia, Forja): 306 operaciones de modelado dibujadas en una escena isométrica con colores de rol. `npm run build` los genera en `dist/cad3d/` (y `dist/cad3d/dark/`).
 
 Ver [docs/iconography.md](../../docs/iconography.md). Versión `0.1.0-alpha.1`. Licencia MIT, como el resto del repositorio.
+
+[`suite/`](suite) es el juego de iconos sólidos de las suites y del sistema: piezas con una junta constante y un nodo de color, en dos acabados. `npm run build` los genera en `dist/suite/` (y `dark/` y `mono/`). La gramática y las normas están en [docs/iconography.md](../../docs/iconography.md).

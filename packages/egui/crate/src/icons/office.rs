@@ -1,12 +1,16 @@
-//! The NDL Office icon style. The tools worth it are composed drawings in several flat colours
-//! (`composed`: a clipboard with its sheet, a table with its header, a chart with its bars); the
+//! The NDL Office icon style. The tools are the suite drawings ([`suite`](super::suite)), each
+//! piece in the colour of what it shows: a clipboard with its sheet, a table with its header. The
 //! rest are the bold NDL glyph, in the colour of what the tool does or, for typography and
 //! paragraph tools, in the theme's ink. Letra, Celdas and Lámina draw their ribbon and menu icons
 //! with it so the three read as one suite. No gradients, no glows, no tiles.
 
 use egui::{Color32, Painter, Rect};
 
-use super::{paint, Icon, Style};
+use super::{
+    paint,
+    suite::{self, on_fill, Colors, Finish, SMALLEST},
+    Icon, Style,
+};
 
 /// What a tool does, which sets its colour.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -191,28 +195,38 @@ impl Kind {
     }
 }
 
-/// Paints `icon` into the square `rect` in the NDL Office style: its composed drawing when it
-/// has one, else the bold glyph in the tool's colour. `ink` is the theme's icon colour, used for
-/// outlines, for neutral tools, for glyphs too small to colour, and when `enabled` is false or
-/// `ink` is translucent (a disabled tool is the plain glyph in the ink it was given, made opaque). The theme
-/// (light or dark) is read from the painter's context. False when the icon cannot be drawn.
+/// Paints `icon` into the square `rect` in the NDL Office style: its suite drawing in colour when it
+/// has one, else the bold glyph in the tool's colour. `ink` is the theme's icon colour. It is the
+/// only colour when `enabled` is false, when `ink` is translucent, and when `ink` is the colour of a
+/// filled button (light in the light theme or dark in the dark one), where the drawing's own colours
+/// would not show. Icons under 12 points are the plain glyph. The theme (light or dark) is read from
+/// the painter's context. False when the icon cannot be drawn.
 pub fn paint_office(p: &Painter, rect: Rect, icon: &Icon, ink: Color32, enabled: bool) -> bool {
     let dark = p.ctx().global_style().visuals.dark_mode;
-    let side = rect.width().min(rect.height());
-    if !enabled {
-        // Opaque, so crossing strokes do not darken and edges stay sharp.
-        let ink = crate::office_chrome::opaque_on_ribbon(p, ink);
-        return paint(p, rect, icon, Style::bold(ink));
+    let suited = suite::get(icon.name).filter(|_| rect.width().min(rect.height()) >= SMALLEST);
+    // Opaque, so crossing strokes do not darken and edges stay sharp.
+    let ink = if enabled {
+        ink
+    } else {
+        crate::office_chrome::opaque_on_ribbon(p, ink)
+    };
+    let plain = !enabled || ink.a() < 255 || on_fill(ink, dark);
+    match suited {
+        Some(drawing) => {
+            let colors = if plain {
+                Colors::mono(ink)
+            } else {
+                Colors::new(dark, ink)
+            };
+            suite::paint(p, rect, drawing, Finish::Color, &colors);
+            true
+        }
+        None => {
+            let small = rect.width().min(rect.height()) < SMALLEST;
+            let color = Kind::of(icon).color(dark).filter(|_| !plain && !small);
+            paint(p, rect, icon, Style::bold(color.unwrap_or(ink)))
+        }
     }
-    let plain = ink.a() < 255 || side < 12.0;
-    if plain {
-        return paint(p, rect, icon, Style::bold(ink));
-    }
-    if super::composed::paint_composed(p, rect, icon.name, ink, dark) {
-        return true;
-    }
-    let color = Kind::of(icon).color(dark).unwrap_or(ink);
-    paint(p, rect, icon, Style::bold(color))
 }
 
 #[cfg(test)]
@@ -241,5 +255,45 @@ mod tests {
                 assert_ne!(a, b);
             }
         }
+    }
+
+    /// The colours of the meshes painting `name` adds.
+    fn colours(name: &str, side: f32, dark: bool, ink: Color32, enabled: bool) -> Vec<Color32> {
+        let ctx = egui::Context::default();
+        ctx.set_visuals(if dark {
+            egui::Visuals::dark()
+        } else {
+            egui::Visuals::light()
+        });
+        let icon = get(name).unwrap_or_else(|| panic!("no icon {name}"));
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let rect = Rect::from_min_size(egui::pos2(40.0, 40.0), egui::vec2(side, side));
+            assert!(paint_office(ui.painter(), rect, icon, ink, enabled));
+        });
+        out.textures_delta.clear();
+        let mut used: Vec<Color32> = out
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Mesh(mesh) => mesh.vertices.first().map(|v| v.color),
+                _ => None,
+            })
+            .collect();
+        used.sort_by_key(|c| c.to_array());
+        used.dedup();
+        used
+    }
+
+    #[test]
+    fn a_tool_is_its_suite_drawing_in_colour_and_one_ink_when_disabled_or_on_a_fill() {
+        let ink = Color32::from_rgb(30, 34, 45);
+        assert!(colours("table", 20.0, false, ink, true).len() >= 2);
+        assert_eq!(colours("table", 20.0, false, ink, false).len(), 1);
+        assert_eq!(
+            colours("table", 20.0, false, Color32::WHITE, true),
+            [Color32::WHITE]
+        );
+        assert!(colours("table", 20.0, true, Color32::WHITE, true).len() >= 2);
+        assert_eq!(colours("table", 20.0, true, ink, true), [ink]);
     }
 }

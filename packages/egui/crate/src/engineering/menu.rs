@@ -279,12 +279,12 @@ fn row(ui: &mut Ui, look: &Look, item: &Item, arrow: bool, open: bool) -> Respon
             ),
         };
         if let Some(glyph) = name.filter(|_| !drafted).and_then(icons::get) {
-            let style = if item.checked == Some(true) {
-                icons::Style::bold(tint)
+            let accent = if item.enabled {
+                color(p.accent_default)
             } else {
-                icons::Style::regular(tint)
+                tint
             };
-            icons::paint(painter, slot, glyph, style);
+            icons::suite::paint_color_tool(painter, slot, glyph, tint, accent);
         }
         x += gutter;
     }

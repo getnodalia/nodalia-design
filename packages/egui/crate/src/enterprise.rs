@@ -311,7 +311,8 @@ pub fn icon_button(ui: &mut Ui, look: &Look, name: &str, label: &str, active: bo
         color(p.text_secondary)
     };
     if let Some(i) = icons::get(name) {
-        icons::paint(ui.painter(), rect.shrink(6.0), i, icons::Style::bold(ink));
+        let accent = color(p.accent_default);
+        icons::suite::paint_tool(ui.painter(), rect.shrink(6.0), i, ink, accent);
     }
     response.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     response.on_hover_text(label)
