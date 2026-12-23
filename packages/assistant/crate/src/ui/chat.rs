@@ -43,7 +43,10 @@ pub fn panel(ui: &mut Ui, look: &Look, a: &mut Assistant, host: &mut dyn Host) -
             ui.set_width(ui.available_width());
             header(ui, look, a, &mut acts, &mut new_chat, &mut close);
             ui.add_space(8.0);
-            let composer_height = 118.0;
+            // What the box took on the last frame: it depends on the app's spacing and grows with
+            // the message being written.
+            let measured = ui.scope_id().with("ndl_assistant_composer");
+            let composer_height = ui.data(|d| d.get_temp(measured)).unwrap_or(118.0);
             let body = (ui.available_height() - composer_height).max(80.0);
             ScrollArea::vertical()
                 .id_salt("ndl_assistant_transcript")
@@ -52,8 +55,15 @@ pub fn panel(ui: &mut Ui, look: &Look, a: &mut Assistant, host: &mut dyn Host) -
                 .auto_shrink([false, false])
                 .stick_to_bottom(true)
                 .show(ui, |ui| transcript(ui, look, a, host, &mut acts));
+            let top = ui.cursor().top();
             ui.add_space(6.0);
             composer(ui, look, a, &mut acts);
+            // With the spacing under the transcript, which comes before `top`.
+            let took = ui.min_rect().bottom() - top + ui.spacing().item_spacing.y;
+            if (took - composer_height).abs() > 0.5 {
+                ui.data_mut(|d| d.insert_temp(measured, took));
+                ui.ctx().request_repaint();
+            }
         });
     if close {
         a.open = false;
@@ -449,6 +459,9 @@ fn note_row(
     }
 }
 
+/// How tall the box for the message grows before it scrolls.
+const LONGEST_DRAFT: f32 = 160.0;
+
 fn composer(ui: &mut Ui, look: &Look, a: &mut Assistant, acts: &mut Vec<Act>) {
     let p = &look.palette;
     let lang = a.lang;
@@ -470,15 +483,20 @@ fn composer(ui: &mut Ui, look: &Look, a: &mut Assistant, acts: &mut Vec<Act>) {
         .inner_margin(Margin::same(8))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.add(
-                TextEdit::multiline(&mut a.draft)
-                    .id(id)
-                    .hint_text(lang.t("Ask something…"))
-                    .desired_rows(2)
-                    .desired_width(f32::INFINITY)
-                    .frame(Frame::NONE)
-                    .font(font(look, 14.0)),
-            );
+            ScrollArea::vertical()
+                .id_salt("ndl_assistant_draft")
+                .max_height(LONGEST_DRAFT)
+                .show(ui, |ui| {
+                    ui.add(
+                        TextEdit::multiline(&mut a.draft)
+                            .id(id)
+                            .hint_text(lang.t("Ask something…"))
+                            .desired_rows(2)
+                            .desired_width(f32::INFINITY)
+                            .frame(Frame::NONE)
+                            .font(font(look, 14.0)),
+                    );
+                });
             ui.horizontal(|ui| {
                 let status = match (a.keys.state(a.settings.provider), a.busy()) {
                     (crate::secrets::KeyState::Loading, true) => {

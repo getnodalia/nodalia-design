@@ -28,6 +28,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - Iconos `header`, `footer` y `page-number` (Encabezado y pie, Número de diapositiva): redibujados con más aire, sin rayas discontinuas ni detalles diminutos pegados.
 
 ### Corregido
+- `nodalia-assistant`: el panel del asistente ya no se sale por debajo de la ventana. El sitio del cuadro para escribir era fijo y no bastaba en las apps con más separación entre líneas ni con un mensaje de varias; ahora se mide, y un mensaje muy largo se desplaza dentro del cuadro.
 - `nodalia-theme`: el acento de Circuito en la línea de egui 0.37 vuelve a ser el cobre rosado de los tokens (`#C06A4F`), como en la rama principal.
 - `nodalia-theme`: la ventana de Preferencias de ingeniería (`engineering::preferences::show`) ya no cambia de tamaño al pasar de una página a otra: la columna de contenido ocupa siempre el mismo sitio y una página demasiado ancha se desplaza dentro en vez de ensanchar la ventana.
 - `nodalia-theme`: en las Preferencias de ingeniería el texto de un ajuste ya no pasa por debajo de su control: se parte en líneas en el sitio que queda y la fila crece. La búsqueda lleva el mismo marco que los demás campos (nuevo `engineering::field`), y `engineering::apply` deja a la barra de desplazamiento un canal propio para que no tape el borde de los campos.

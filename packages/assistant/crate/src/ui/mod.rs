@@ -395,6 +395,39 @@ mod tests {
         );
     }
 
+    /// The box for the message used to be given a fixed height: with the roomier spacing of some
+    /// apps, or a message of several lines, the panel ran off the bottom of the window.
+    #[test]
+    fn the_message_box_never_pushes_the_panel_off_the_window() {
+        let look = Look::new(Mode::Dark.palette_with(Accent::Vortia));
+        let column = Rect::from_min_size(pos2(0.0, 40.0), vec2(400.0, 700.0));
+        for (spacing, lines) in [(3.0, 1), (14.0, 1), (8.0, 6), (8.0, 60)] {
+            let mut a = assistant(Provider::Ollama, Lang::Spanish);
+            a.settings.set_model("llama3");
+            a.items = vec![Item::Assistant("hola\n\n".repeat(80))];
+            a.draft = vec!["una línea"; lines].join("\n");
+            let ctx = egui::Context::default();
+            ctx.all_styles_mut(|s| s.spacing.item_spacing.y = spacing);
+            let mut used = Rect::NOTHING;
+            for _ in 0..4 {
+                let input = egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 800.0))),
+                    ..Default::default()
+                };
+                let mut out = ctx.run_ui(input, |ui| {
+                    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(column));
+                    panel(&mut child, &look, &mut a, &mut Nothing);
+                    used = child.min_rect();
+                });
+                out.textures_delta.clear();
+            }
+            assert!(
+                (used.bottom() - column.bottom()).abs() < 1.5,
+                "spacing {spacing}, {lines} lines: {used:?} in {column:?}"
+            );
+        }
+    }
+
     #[test]
     fn a_registered_mark_replaces_the_built_in_one() {
         fn mark(_: &Painter, _: Rect, _: Color32) {}
