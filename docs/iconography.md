@@ -90,7 +90,7 @@ La generación corta las juntas y los agujeros de cada pieza y deja solo polígo
 | `dist/suite/mono/<nombre>.svg` | En `currentColor`: un solo color, para GTK, botones rellenos o estados desactivados |
 | `dist/suite/index.json` | Nombres, suites y acabado de cada una |
 
-En egui, `nodalia_theme::icons::suite::paint` los dibuja ajustando los bordes rectos a los píxeles de la pantalla. En las apps de Office basta con `icons::office::paint_office`: usa el dibujo de suite en color cuando existe, y en una sola tinta si la herramienta está desactivada o va sobre un botón relleno. En las apps de Creator y Enterprise, y en el sistema, el equivalente es `icons::suite::paint_tool`: tinta y la pieza de color en el acento de la app. Los glifos de formato (negrita, alineación, listas, flechas) se quedan en tinta. Los iconos de aplicación (los retratos) no cambian: esto son herramientas y acciones. En Engineering se usa `paint_color_tool`: cada pieza en el color de lo que es, como en Office. Las piezas compartidas de cada suite (cinta, menús, árbol, navegación de Inicio, botones de icono) ya los dibujan solas.
+En egui, `nodalia_theme::icons::suite::paint` los dibuja ajustando los bordes rectos a los píxeles de la pantalla. En las apps de Office basta con `icons::office::paint_office`: usa el dibujo de suite en color cuando existe, y en una sola tinta si la herramienta está desactivada o va sobre un botón relleno. En las apps de Creator y Enterprise, y en el sistema, el equivalente es `icons::suite::paint_tool`: tinta y la pieza de color en el acento de la app. Si el dibujo no tiene glifo en el conjunto funcional (herramientas que solo tiene una app), se pinta con `icons::suite::paint_drawing`. Los glifos de formato (negrita, alineación, listas, flechas) se quedan en tinta. Los iconos de aplicación (los retratos) no cambian: esto son herramientas y acciones. En Engineering se usa `paint_color_tool`: cada pieza en el color de lo que es, como en Office. Las piezas compartidas de cada suite (cinta, menús, árbol, navegación de Inicio, botones de icono) ya los dibujan solas.
 
 ## Iconos de CAD de dibujo 2D
 
@@ -125,7 +125,23 @@ Las apps de ingeniería (Torno, Vortia, Forja) comparten además un juego de ico
 
 ## Iconos de aplicación
 
-Cada app Nodalia lleva como icono el retrato de una figura histórica ligada a lo que hace la app: la figura recortada en blanco y negro, cabeza y hombros, con el busto llegando al borde inferior y sin cortes a los lados, sobre un campo a sangre del color de la app (un degradado suave de dos tonos), en una baldosa de 512 con radio 112. Solo retratos de dominio público, con su fuente y licencia en el `ATTRIBUTION` y el `assets/app-icon/README.md` de cada app.
+Cada app Nodalia lleva como icono a una figura histórica ligada a lo que hace, dibujada por Nodalia en vectores y colores planos: cabeza y hombros delante de un dibujo grande de su oficio, en una baldosa de 512 con radio 112. El busto llega al borde inferior y no se corta a los lados. No hay degradados, y todas las figuras tienen el mismo tamaño y altura.
+
+- **La figura se reconoce a cualquier tamaño.** Piel, pelo, sombrero, barba, camisa y ropa son piezas distintas y no comparten color; cada una tiene sus dos o tres tonos. Los ojos, la nariz y la boca van encima, en una capa de tinta.
+- **El fondo es una sola idea, grande.** Un dibujo del oficio que llena la baldosa y asoma alrededor de la cabeza, con contraste de sobra detrás del pelo. Nada de detalles que solo se ven a 512.
+- Se mira a 16, 24, 32 y 48 px, en claro y en oscuro, antes de darlo por bueno.
+
+La suite decide el color, para reconocerla de un vistazo:
+
+| Suite | Cómo se ve |
+| --- | --- |
+| Creator | A todo color, piel natural y ropa en un color que contrasta con el de la app |
+| Office | El color de la app, el documento que hace en blanco detrás de la figura y una sola tinta |
+| Ingeniería | Grafito con retícula de dibujo y una forma luminosa en el color de la app |
+| Enterprise | Un tono profundo, todo en matices de ese color, con mucho contraste |
+| Día a día | Un color fuerte y el objeto por el que se conoce a la persona |
+
+El retrato de partida es siempre de dominio público, con su fuente y licencia en el `ATTRIBUTION` de cada app. No se calcan iconos ni ilustraciones de otros.
 
 | App | Figura | App | Figura |
 | --- | --- | --- | --- |
@@ -141,8 +157,9 @@ Cada app Nodalia lleva como icono el retrato de una figura histórica ligada a l
 | Hito | Lillian Moller Gilbreth | Código | Alan Turing |
 | Orbe | John von Neumann | Circuito | Gustav Kirchhoff |
 | Ábaco | Carl Friedrich Gauss | Ágora | Alexander Graham Bell |
+| Lumbre | Leonardo Torres Quevedo | Relieve | Miguel Ángel |
 
-`tools/app-portrait/portrait.py` hace la ilustración a partir del retrato descargado (ver su README); cada app la convierte en su SVG maestro y en todos sus tamaños, y nodalix-icon-theme la ajusta a la retícula de Colloid.
+`tools/app-icon` dibuja los iconos y los pone en el repositorio de cada app, en todos sus tamaños y formatos; su README explica cómo cambiar uno o hacer el de una app nueva. En nodalix-icon-theme van en la retícula de Colloid.
 
 ## Reglas de dibujo
 

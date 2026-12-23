@@ -1,5 +1,9 @@
 # Ilustración del icono de una app
 
+> Desde diciembre de 2026 los iconos son dibujos vectoriales (`tools/app-icon`). De aquí se usa
+> `portrait.py --figure`, que recorta la figura del retrato para que `trace.py` la convierta en planos.
+> Lo demás de esta carpeta hace los iconos anteriores, en blanco y negro.
+
 `portrait.py` convierte un retrato histórico en la ilustración del icono de una app Nodalia: busca
 la figura en la imagen, la recorta del fondo, la pasa a blanco y negro con algo más de contraste y
 la pone, con una sombra suave detrás, sobre un campo a sangre del color de la app. Sale un PNG de
