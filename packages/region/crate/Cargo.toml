@@ -1,0 +1,35 @@
+[package]
+name = "nodalia-region"
+version = "0.1.0-alpha.1"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT AND Unicode-3.0"
+description = "Regional formats for Nodalia apps: how the system writes numbers, dates, times and money, read from Linux, macOS, Windows and the browser."
+repository = "https://github.com/getnodalia/nodalia-design"
+publish = false
+
+# The person's own separators and formats (System Settings, Settings > Region), not only the
+# region's name. Linux and the BSDs need nothing: their setting is the locale variables.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSLocale", "NSString"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Globalization"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+web-sys = { version = "0.3", features = ["Navigator", "Window"] }
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+
+# Standalone on purpose, like nodalia-open: apps take this crate as a git dependency into their
+# own workspace. It has no toolkit in it.
+[workspace]
