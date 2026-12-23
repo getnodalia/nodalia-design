@@ -64,6 +64,22 @@ impl Server {
         reply.map(|r| r.to_string())
     }
 
+    /// Whether every tool `line` calls can answer now ([`Host::ready`]).
+    pub fn ready(&self, host: &mut dyn Host, line: &str) -> bool {
+        let one = |host: &mut dyn Host, m: &Value| {
+            let none = json!({});
+            let name = m.pointer("/params/name").and_then(Value::as_str);
+            let called = m.get("method").and_then(Value::as_str) == Some("tools/call");
+            let input = m.pointer("/params/arguments").unwrap_or(&none);
+            !called || name.is_none_or(|n| host.ready(n, input))
+        };
+        match serde_json::from_str::<Value>(line) {
+            Ok(Value::Array(batch)) => batch.iter().all(|m| one(host, m)),
+            Ok(m) => one(host, &m),
+            Err(_) => true,
+        }
+    }
+
     fn message(&self, host: &mut dyn Host, m: &Value) -> Option<Value> {
         let Some(method) = m.get("method").and_then(Value::as_str) else {
             // An answer to something this server never asks needs no answer.
@@ -136,7 +152,12 @@ pub fn serve(
     mut output: impl Write,
 ) -> std::io::Result<()> {
     for line in input.lines() {
-        if let Some(reply) = server.line(host, &line?) {
+        let line = line?;
+        // A program with no window has nothing else to do meanwhile.
+        while !server.ready(host, &line) {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        if let Some(reply) = server.line(host, &line) {
             output.write_all(reply.as_bytes())?;
             output.write_all(b"\n")?;
             output.flush()?;
@@ -253,6 +274,8 @@ pub(crate) mod tests {
     pub(crate) struct Page {
         pub text: String,
         pub finding: Option<String>,
+        /// How many more times `view` is not ready.
+        pub busy: usize,
     }
 
     impl Host for Page {
@@ -274,6 +297,11 @@ pub(crate) mod tests {
                 visual: name == "view",
             };
             vec![t("write", false, &["text"]), t("view", true, &[])]
+        }
+        fn ready(&mut self, tool: &str, _input: &Value) -> bool {
+            let ready = tool != "view" || self.busy == 0;
+            self.busy = self.busy.saturating_sub(usize::from(tool == "view"));
+            ready
         }
         fn call(&mut self, tool: &str, input: &Value) -> Result<Value, String> {
             let text = input.get("text").and_then(Value::as_str).unwrap_or("");
@@ -432,5 +460,24 @@ pub(crate) mod tests {
         )
         .unwrap();
         assert_eq!(String::from_utf8(out).unwrap().lines().count(), 2);
+    }
+
+    #[test]
+    fn a_program_with_no_window_waits_for_its_own_work() {
+        let mut page = Page {
+            busy: 3,
+            ..Page::default()
+        };
+        let call = r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"view"}}"#;
+        let mut out = Vec::new();
+        serve(
+            &Server::new("forja", "1"),
+            &mut page,
+            call.as_bytes(),
+            &mut out,
+        )
+        .unwrap();
+        assert_eq!(page.busy, 0);
+        assert!(String::from_utf8(out).unwrap().contains("the page"));
     }
 }

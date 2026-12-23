@@ -273,6 +273,7 @@ fn tool_card(
     let lang = a.lang;
     let (icon, ink) = match &tool.state {
         ToolState::Waiting => ("pause", p.status_warning_fg),
+        ToolState::Working => ("clock", p.text_secondary),
         ToolState::Done if tool.changes => ("check", p.status_success_fg),
         ToolState::Done => ("view", p.text_secondary),
         ToolState::Failed(_) => ("warning", p.status_danger_fg),
@@ -321,6 +322,13 @@ fn tool_card(
                                         .color(color(p.status_danger_fg)),
                                 )
                                 .wrap(),
+                            );
+                        }
+                        ToolState::Working => {
+                            ui.label(
+                                RichText::new(lang.t("Working on it"))
+                                    .font(font(look, 12.0))
+                                    .color(color(p.text_secondary)),
                             );
                         }
                         ToolState::Done => {}

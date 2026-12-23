@@ -27,7 +27,7 @@ use crate::agent::Assistant;
 use crate::provider::Provider;
 
 pub use chat::{panel, Outcome};
-pub use prefs::{preferences, preferences_for};
+pub use prefs::{preferences, preferences_for, preferences_page};
 
 /// The width of the chat panel's content.
 pub const PANEL_WIDTH: f32 = 400.0;
@@ -325,6 +325,13 @@ mod tests {
                         detail: "{}".into(),
                         changes: false,
                         state: ToolState::Failed("bad range".into()),
+                    }),
+                    Item::Tool(ToolItem {
+                        name: "results".into(),
+                        summary: "results()".into(),
+                        detail: "{}".into(),
+                        changes: false,
+                        state: ToolState::Working,
                     }),
                     Item::Error(Failure::NoKey),
                     Item::Error(Failure::Network("down".into())),

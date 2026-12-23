@@ -73,6 +73,8 @@ struct Doc {
     /// What the app's own check finds, one answer per check.
     findings: Vec<String>,
     reviews: usize,
+    /// Reading waits for work in the background.
+    working: bool,
 }
 
 impl Host for Doc {
@@ -119,6 +121,9 @@ impl Host for Doc {
             });
         }
         self.call(tool, input).map(Into::into)
+    }
+    fn ready(&mut self, tool: &str, _input: &Value) -> bool {
+        tool != "read" || !self.working
     }
     fn review(&mut self) -> Option<String> {
         self.reviews += 1;
@@ -512,4 +517,45 @@ fn by_default_changes_apply_without_a_question() {
         .items
         .iter()
         .any(|i| matches!(i, Item::Tool(t) if t.state == ToolState::Waiting)));
+}
+
+#[test]
+fn a_tool_waits_for_work_in_the_background_without_stopping_the_window() {
+    let (url, seen) = serve(vec![call("r1", "read", json!({})), say("Finished.")]);
+    let mut a = assistant(&url, Approval::Auto);
+    let mut doc = Doc {
+        working: true,
+        ..Doc::default()
+    };
+    a.send(&mut doc, "How did it end?");
+    pump(&mut a, &mut doc, |a| {
+        tools_in(a).iter().any(|t| t.state == ToolState::Working)
+    });
+    a.poll(&mut doc);
+    assert!(a.busy() && doc.calls.is_empty());
+    assert_eq!(seen.lock().unwrap().len(), 1);
+    doc.working = false;
+    doc.text = "the result".into();
+    pump(&mut a, &mut doc, |a| !a.busy());
+    assert_eq!(doc.calls, vec!["read"]);
+    assert_eq!(tools_in(&a)[0].state, ToolState::Done);
+    assert!(seen.lock().unwrap()[1].contains("the result"));
+}
+
+#[test]
+fn a_turn_that_waits_for_the_app_can_be_stopped() {
+    let (url, _) = serve(vec![call("r1", "read", json!({}))]);
+    let mut a = assistant(&url, Approval::Auto);
+    let mut doc = Doc {
+        working: true,
+        ..Doc::default()
+    };
+    a.send(&mut doc, "Go");
+    pump(&mut a, &mut doc, |a| {
+        tools_in(a).iter().any(|t| t.state == ToolState::Working)
+    });
+    a.stop();
+    pump(&mut a, &mut doc, |a| !a.busy());
+    assert_eq!(tools_in(&a)[0].state, ToolState::Skipped);
+    assert!(doc.calls.is_empty());
 }
