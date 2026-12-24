@@ -181,7 +181,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           node ../build.mjs --check
-          pip install resvg_py==0.5.0 pillow==13.0.0.post1 numpy==2.5.3
+          pip install resvg_py==0.5.0 pillow==13.0.0 numpy==2.5.3
           python3 ../render.py --check
       - name: Format
         if: runner.os == 'Linux'
