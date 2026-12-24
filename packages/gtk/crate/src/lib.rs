@@ -13,6 +13,8 @@
 
 mod about;
 mod animation;
+#[cfg(feature = "app-icon")]
+mod app_icon;
 mod breakpoint;
 mod carousel;
 mod containers;
@@ -33,6 +35,8 @@ mod toolbar;
 mod window;
 
 pub use gtk;
+#[cfg(feature = "app-icon")]
+pub use nodalia_app_icon;
 
 pub use icons::{has_icon, THEME as ICON_THEME};
 
@@ -42,6 +46,8 @@ pub use about::{
 pub use animation::{
     AnimationState, CallbackAnimationTarget, Easing, TimedAnimation, WeakTimedAnimation,
 };
+#[cfg(feature = "app-icon")]
+pub use app_icon::app_icon_picker;
 pub use breakpoint::{
     Breakpoint, BreakpointCondition, BreakpointConditionLengthType, ConditionError, LengthUnit,
 };

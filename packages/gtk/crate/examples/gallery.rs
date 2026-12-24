@@ -243,6 +243,12 @@ fn preferences() -> gtk::Widget {
     combo.set_model(Some(&gtk::StringList::new(&["Sistema", "Claro", "Oscuro"])));
     group.add(&switch_row);
     group.add(&combo);
+    #[cfg(feature = "app-icon")]
+    group.add(&ndl::app_icon_picker(
+        &ndl::nodalia_app_icon::apps::VINILO,
+        None,
+        "es",
+    ));
     section("Preferencias", &group)
 }
 

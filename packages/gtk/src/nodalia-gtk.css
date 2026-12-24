@@ -1271,3 +1271,31 @@ ndl-carousel-dots .ndl-dot {
 ndl-carousel-dots .ndl-dot.current {
   background-color: var(--ndl-color-accent-default);
 }
+
+/* The app's own icon in Preferences: three drawings, a ring around the chosen one. */
+button.ndl-app-icon,
+button.ndl-app-icon:checked {
+  padding: var(--ndl-space-sm) var(--ndl-space-md);
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--ndl-color-text-secondary);
+}
+
+button.ndl-app-icon:hover {
+  background-color: var(--ndl-color-control-bg-hover);
+}
+
+button.ndl-app-icon:checked {
+  color: var(--ndl-color-text-primary);
+}
+
+/* A drawing's corner is 14 px at this size; the ring runs outside it. */
+button.ndl-app-icon .ndl-app-icon-tile {
+  padding: var(--ndl-space-xxs);
+  border: var(--ndl-border-width-thick) solid transparent;
+  border-radius: calc(14px + var(--ndl-space-xs));
+}
+
+button.ndl-app-icon:checked .ndl-app-icon-tile {
+  border-color: var(--ndl-color-accent-default);
+}

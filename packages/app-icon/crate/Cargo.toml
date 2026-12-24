@@ -1,0 +1,47 @@
+[package]
+name = "nodalia-app-icon"
+version = "0.1.0-alpha.1"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+description = "The Nodalia app icons in their three styles, the choice between them in Preferences, and showing the chosen one in the dock, the taskbar and the app menu."
+repository = "https://github.com/getnodalia/nodalia-design"
+publish = false
+
+[features]
+# `Chooser`, the Preferences control, and the icon of an egui window.
+egui = ["dep:egui"]
+
+[dependencies]
+egui = { version = "0.37", default-features = false, optional = true }
+png = "0.18"
+
+# The Dock tile of the running app.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.4"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSBitmapImageRep", "NSColorSpace", "NSGraphics", "NSImage", "NSImageRep", "NSResponder"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSGeometry", "NSString"] }
+
+# The window and taskbar icons.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+
+[dev-dependencies]
+# egui needs a font to lay text out in the Preferences test.
+egui = { version = "0.37", default-features = false, features = ["default_fonts"] }
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+
+# Standalone on purpose, like nodalia-splash and nodalia-open: apps take this crate as a git
+# dependency into their own workspace. Without the `egui` feature it has no toolkit in it, so the
+# GTK apps use it too.
+[workspace]
