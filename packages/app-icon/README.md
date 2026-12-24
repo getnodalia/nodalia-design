@@ -35,14 +35,16 @@ nodalia-app-icon = { git = "https://github.com/getnodalia/nodalia-design", rev =
 ```rust
 let icon = Chooser::load(&nodalia_app_icon::apps::LIENZO, settings_dir);
 let viewport = egui::ViewportBuilder::default().with_icon(icon.window_icon());
-// en el primer fotograma, con la ventana ya abierta
-if let Err(e) = icon.start() { /* al registro */ }
-// en Preferencias
-icon.ui(ui, language);
+// con la ventana ya abierta, donde eframe crea la app
+if let Err(e) = icon.install(&cc.egui_ctx) { /* al registro */ }
+// en Preferencias, aunque estén en otro crate
+if nodalia_app_icon::installed(ui.ctx()) { /* el título de la fila */ }
+nodalia_app_icon::preferences(ui, language);
 ```
 
 `texture(ctx, icon, style, puntos)` da el dibujo para el inicio y Acerca de. La elección se guarda en el
-archivo `app-icon` de la carpeta de ajustes de la app. Sin la función `egui`, el crate no lleva ninguna
+archivo `app-icon` de la carpeta de ajustes de la app. Una versión web no llama a `install`, y
+Preferencias no enseña la fila. Sin la función `egui`, el crate no lleva ninguna
 interfaz.
 
 ## Usarlo en una app GTK

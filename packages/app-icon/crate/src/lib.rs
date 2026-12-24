@@ -32,7 +32,7 @@ mod texts;
 mod win;
 
 #[cfg(feature = "egui")]
-pub use chooser::{texture, Chooser};
+pub use chooser::{installed, preferences, texture, Chooser};
 pub use pixels::Pixels;
 pub use texts::{texts, Texts};
 

@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use egui::{
-    vec2, Color32, CornerRadius, FontId, IconData, Id, Rect, Role, Sense, Stroke, StrokeKind,
-    TextureHandle, TextureOptions, Ui, ViewportCommand, WidgetInfo,
+    mutex::Mutex, vec2, Color32, CornerRadius, FontId, IconData, Id, Rect, Role, Sense, Stroke,
+    StrokeKind, TextureHandle, TextureOptions, Ui, ViewportCommand, WidgetInfo,
 };
 
 use crate::{preference, show_in_system, texts, AppIcon, Style};
@@ -18,15 +18,16 @@ const OPTION: f32 = 104.0;
 /// The drawing's own corners: 112 on a 512 tile.
 const ROUNDING: f32 = TILE * 112.0 / 512.0;
 
-/// The person's choice of icon. Keep it with the app's state:
+/// The person's choice of icon. The app's `main` leaves it in the context and Preferences, which may
+/// be in another crate, draws it with [`preferences`]:
 ///
 /// ```ignore
-/// let mut icon = Chooser::load(&nodalia_app_icon::apps::LIENZO, settings_folder());
+/// let icon = Chooser::load(&nodalia_app_icon::apps::LIENZO, settings_folder());
 /// let window = egui::ViewportBuilder::default().with_icon(icon.window_icon());
-/// // once, on the first frame
-/// let _ = icon.start();
+/// // when the window is open, in the closure eframe calls to make the app
+/// let _ = icon.install(&cc.egui_ctx);
 /// // in Preferences
-/// icon.ui(ui, language);
+/// nodalia_app_icon::preferences(ui, language);
 /// ```
 #[derive(Debug)]
 pub struct Chooser {
@@ -69,6 +70,16 @@ impl Chooser {
     /// See [`show_in_system`].
     pub fn start(&self) -> std::io::Result<()> {
         show_in_system(self.icon, self.style)
+    }
+
+    /// [`Self::start`]s the choice and leaves it in `ctx` for [`preferences`].
+    ///
+    /// # Errors
+    /// Those of [`Self::start`]; the choice is installed all the same.
+    pub fn install(self, ctx: &egui::Context) -> std::io::Result<()> {
+        let started = self.start();
+        ctx.data_mut(|data| data.insert_temp(Id::NULL, Installed(Arc::new(Mutex::new(self)))));
+        started
     }
 
     /// Saves and shows another style.
@@ -159,6 +170,25 @@ impl Chooser {
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .clicked()
     }
+}
+
+/// The choice [`Chooser::install`] left in the context.
+#[derive(Clone)]
+struct Installed(Arc<Mutex<Chooser>>);
+
+fn chooser(ctx: &egui::Context) -> Option<Installed> {
+    ctx.data(|data| data.get_temp(Id::NULL))
+}
+
+/// Whether this app lets the person choose: its web version does not, and Preferences leaves out the
+/// whole row there.
+pub fn installed(ctx: &egui::Context) -> bool {
+    chooser(ctx).is_some()
+}
+
+/// [`Chooser::ui`] for the choice in the context. It draws nothing when there is none.
+pub fn preferences(ui: &mut Ui, language: &str) -> bool {
+    chooser(ui.ctx()).is_some_and(|installed| installed.0.lock().ui(ui, language))
 }
 
 fn window_icon(icon: &AppIcon, style: Style) -> IconData {
@@ -266,6 +296,25 @@ mod tests {
             assert_eq!(Chooser::load(&PLUMA, Some(dir.clone())).style(), expected);
         }
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn preferences_draws_the_installed_choice_and_nothing_without_one() {
+        no_desktop();
+        let height = |ctx: &egui::Context| {
+            let mut height = 0.0;
+            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+                height = ui.scope(|ui| preferences(ui, "es")).response.rect.height();
+            });
+            output.textures_delta.clear();
+            height
+        };
+        let ctx = egui::Context::default();
+        assert!(!installed(&ctx));
+        assert!(height(&ctx) < 1.0);
+        Chooser::load(&PLUMA, None).install(&ctx).unwrap();
+        assert!(installed(&ctx));
+        assert!(height(&ctx) > TILE);
     }
 
     #[test]
