@@ -136,4 +136,9 @@ export default {
   'math-lookup': block('M5.75 15.75l3.5-4.25 3.25 2.25 5.5-5.75', 'accent', 2.4),
   'math-subsystem': [P(rr(1.75, 3.25, 20.5, 17.5, 3.5), 'b', { tint: 'slate' }), L('M9 9.5h3a2 2 0 0 1 2 2v3', 'n', { tint: 'accent', w: 1.8, g: 1 }), P(rr(5.25, 7, 5, 5, 1.3) + rr(12.75, 12.25, 5, 5, 1.3), 'n', { tint: 'accent', g: 1 })],
   'math-mux': [L('M2.75 6h8M2.75 12h8M2.75 18h8M16 12h5.5', 'b', { tint: 'slate', w: 2.5 }), P(rr(10.5, 2.25, 5, 19.5, 1.8), 'n', { tint: 'accent' })],
+  // Running code.
+  bug: [L('M6.75 11.25L3 9M6.5 15H2.25M7 18.25L3.75 21M17.25 11.25L21 9M17.5 15h4.25M17 18.25L20.25 21', 'b', { tint: 'slate', w: 2 }), P(rr(6.75, 9.25, 10.5, 12.5, 5.25), 'b', { tint: 'slate' }), P(r4(8, 2.25, 8, 5.5, 4, 4, 1, 1), 'n', { tint: 'red' })],
+  'step-over': [L('M3.25 13a8.6 8.6 0 0 1 15.4-4', 'b', { tint: 'slate', w: 2.7 }), L('M20.25 3.75v6.5h-6.5', 'b', { tint: 'slate', w: 2.7 }), P(ci(12, 18, 3.1), 'n', { tint: 'accent' })],
+  'step-into': [L('M12 2.75v9.5M7.25 8l4.75 4.75L16.75 8', 'b', { tint: 'slate', w: 2.7 }), P(ci(12, 18.9, 3.1), 'n', { tint: 'accent' })],
+  'step-out': [L('M12 13.25v-9.5M7.25 8L12 3.25 16.75 8', 'b', { tint: 'slate', w: 2.7 }), P(ci(12, 18.9, 3.1), 'n', { tint: 'accent' })],
 };
