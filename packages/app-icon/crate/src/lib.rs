@@ -21,7 +21,7 @@
 pub mod apps;
 #[cfg(feature = "egui")]
 mod chooser;
-#[cfg(any(test, all(unix, not(target_os = "macos"))))]
+#[cfg(all(unix, any(test, not(target_os = "macos"))))]
 pub mod desktop;
 #[cfg(target_os = "macos")]
 mod dock;
