@@ -16,7 +16,6 @@ const TONES = {
   blue: '#3B7BEB', sky: '#9CC2FA', green: '#1FA468', mint: '#8FDDB6', orange: '#EE7434', peach: '#FBC19C', violet: '#7856E2', lilac: '#C3B2F8',
   pink: '#E2508F', rose: '#F7B1CE', amber: '#F2A422', cream: '#FBD78F', red: '#E5484D', blush: '#F6ABAB', graphite: '#55617C', night: '#3F4A67',
 };
-const round = (v) => Math.round(((v * SIZE) / 24) * 100) / 100;
 
 const tint = (pieces, body, node = body) => pieces.map((p) => (p.tint || p.kind === 'H' ? p : { ...p, tint: p.role === 'n' ? node : body }));
 /** Marks filled in one tone. */
@@ -148,13 +147,18 @@ const status = {
 
 export const COLOR = { places, mimetypes, devices, status };
 
+/** Pieces as paths, each in its tone, on a square `size` pixels wide. */
+export function paint(pieces, tones, size) {
+  const round = (v) => Math.round(((v * size) / 24) * 100) / 100;
+  return bake(pieces).filter(({ rings }) => rings.length).map(({ tint: tone, rings }) => {
+    if (!tones[tone]) throw new Error(`no tone called ${tone}`);
+    return `<path fill="${tones[tone]}" fill-rule="evenodd" d="${rings.map((ring) => `M${ring.map(([x, y]) => `${round(x)} ${round(y)}`).join('L')}z`).join('')}"/>`;
+  }).join('');
+}
+
 /** One icon as a full-colour SVG. */
 export function color(pieces) {
-  const body = bake(pieces).filter(({ rings }) => rings.length).map(({ tint: tone, rings }) => {
-    if (!TONES[tone]) throw new Error(`no tone called ${tone}`);
-    return `<path fill="${TONES[tone]}" fill-rule="evenodd" d="${rings.map((ring) => `M${ring.map(([x, y]) => `${round(x)} ${round(y)}`).join('L')}z`).join('')}"/>`;
-  });
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}">${body.join('')}</svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}">${paint(pieces, TONES, SIZE)}</svg>\n`;
 }
 
 /** Every file of the theme: `[path, content]`. */
