@@ -62,6 +62,11 @@ impl Chooser {
         window_icon(self.icon, self.style)
     }
 
+    /// The drawing `side` pixels wide, on every system: what a start banner shows.
+    pub fn picture(&self, side: usize) -> IconData {
+        drawing(self.icon, self.style, side)
+    }
+
     /// Shows the choice in the dock, the taskbar and the app menu. Call it once, on the first
     /// frame. A failure here is not shown to the person, who asked for nothing; it is returned for
     /// the log.
@@ -193,7 +198,11 @@ pub fn preferences(ui: &mut Ui, language: &str) -> bool {
 
 fn window_icon(icon: &AppIcon, style: Style) -> IconData {
     // Big enough for a dock on a dense screen; X11 refuses properties much bigger than this.
-    icon.pixels(style, 128)
+    drawing(icon, style, 128)
+}
+
+fn drawing(icon: &AppIcon, style: Style, side: usize) -> IconData {
+    icon.pixels(style, side)
         .map_or_else(IconData::default, |pixels| IconData {
             width: pixels.side as u32,
             height: pixels.side as u32,
@@ -271,6 +280,15 @@ mod tests {
             vec![button(true)],
             vec![button(false)],
         ]
+    }
+
+    #[test]
+    fn a_banner_gets_the_chosen_drawing_at_its_size() {
+        let mut chooser = Chooser::load(&PLUMA, None);
+        let face = chooser.picture(256);
+        assert_eq!((face.width, face.rgba.len()), (256, 256 * 256 * 4));
+        chooser.style = Style::Piece;
+        assert_ne!(chooser.picture(256).rgba, face.rgba);
     }
 
     #[test]

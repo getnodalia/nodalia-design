@@ -37,6 +37,8 @@ let icon = Chooser::load(&nodalia_app_icon::apps::LIENZO, settings_dir);
 let viewport = egui::ViewportBuilder::default().with_icon(icon.window_icon());
 // con la ventana ya abierta, donde eframe crea la app
 if let Err(e) = icon.install(&cc.egui_ctx) { /* al registro */ }
+// en el cartel de inicio, con el dibujo elegido
+let picture = icon.picture(256);
 // en Preferencias, aunque estén en otro crate
 if nodalia_app_icon::installed(ui.ctx()) { /* el título de la fila */ }
 nodalia_app_icon::preferences(ui, language);
