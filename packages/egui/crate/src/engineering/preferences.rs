@@ -277,7 +277,7 @@ fn nav_row(ui: &mut Ui, look: &Look, text: &str, icon: &str, selected: bool) -> 
     if let Some(icon) = icons::get(icon) {
         let at = Rect::from_center_size(rect.left_center() + vec2(18.0, 0.0), vec2(16.0, 16.0));
         let tint = if selected { color(p.accent_text) } else { ink };
-        icons::paint(ui.painter(), at, icon, icons::Style::bold(tint));
+        super::paint_system(ui.painter(), at, look, icon, tint);
         x = 34.0;
     }
     ui.painter().text(

@@ -859,9 +859,27 @@ fn icon_button(ui: &mut Ui, look: &Look, icon: &str, label: &str, size: f32) -> 
     }
     if let Some(glyph) = icons::get(icon) {
         let r = Rect::from_center_size(rect.center(), vec2(18.0, 18.0));
-        icons::paint(painter, r, glyph, icons::Style::bold(color(p.text_primary)));
+        paint_system(painter, r, look, glyph, color(p.text_primary));
     }
     resp
+}
+
+/// Paints a glyph of the window's own controls (title bar, view bar, settings) as every Nodalia
+/// app does: the suite drawing in `ink`, with its node in the accent.
+pub(crate) fn paint_system(
+    painter: &egui::Painter,
+    rect: Rect,
+    look: &Look,
+    glyph: &icons::Icon,
+    ink: egui::Color32,
+) {
+    icons::suite::paint_tool(
+        painter,
+        rect,
+        glyph,
+        ink,
+        color(look.palette.accent_default),
+    );
 }
 
 fn text_button(ui: &mut Ui, look: &Look, text: &str) -> Response {
@@ -1066,12 +1084,7 @@ pub fn title_bar_trailing(
         painter.rect_filled(r, 14.0, color(fill));
         if let Some(glyph) = icons::get("search") {
             let g = Rect::from_center_size(pos2(r.left() + 16.0, r.center().y), vec2(14.0, 14.0));
-            icons::paint(
-                painter,
-                g,
-                glyph,
-                icons::Style::bold(color(p.text_secondary)),
-            );
+            paint_system(painter, g, look, glyph, color(p.text_secondary));
         }
         painter.text(
             pos2(r.left() + 30.0, r.center().y),
@@ -1124,7 +1137,8 @@ pub fn status_value(ui: &mut Ui, look: &Look, text: &str) -> Response {
     )
 }
 
-/// A drafting aid in the status bar (grid, snap, ortho…): an icon, accent-tinted when on.
+/// A drafting aid in the status bar (grid, snap, ortho…): an icon in one ink, as the whole bar is,
+/// accent-tinted when on.
 pub fn status_toggle(ui: &mut Ui, look: &Look, icon: &str, name: &str, on: bool) -> Response {
     let p = &look.palette;
     let (rect, resp) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
@@ -1138,7 +1152,7 @@ pub fn status_toggle(ui: &mut Ui, look: &Look, icon: &str, name: &str, on: bool)
     let ink = if on { p.accent_text } else { p.text_secondary };
     if let Some(glyph) = icons::get(icon) {
         let r = Rect::from_center_size(rect.center(), vec2(16.0, 16.0));
-        icons::paint(painter, r, glyph, icons::Style::regular(color(ink)));
+        icons::suite::paint_tool(painter, r, glyph, color(ink), color(ink));
     }
     resp
 }
@@ -1189,7 +1203,7 @@ pub fn view_bar(ui: &mut Ui, look: &Look, items: &[ViewItem]) -> Option<usize> {
                             };
                             if let Some(glyph) = icons::get(icon) {
                                 let r = Rect::from_center_size(rect.center(), vec2(18.0, 18.0));
-                                icons::paint(painter, r, glyph, icons::Style::regular(color(ink)));
+                                paint_system(painter, r, look, glyph, color(ink));
                             }
                             if resp.clicked() {
                                 clicked = Some(i);
