@@ -162,7 +162,7 @@ impl Chooser {
             painter.image(texture.id(), tile, whole, Color32::WHITE);
         }
         if selected {
-            let ring = Stroke::new(2.5, visuals.selection.bg_fill);
+            let ring = Stroke::new(2.5, ring_color(&visuals));
             let radius = CornerRadius::from(ROUNDING + 4.0);
             painter.rect_stroke(tile.expand(4.0), radius, ring, StrokeKind::Middle);
         }
@@ -174,6 +174,23 @@ impl Chooser {
         response
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .clicked()
+    }
+}
+
+/// The app's selection colour, for the ring around the chosen drawing. Some themes mark a selection
+/// with a fill a shade off the background and the accent in its stroke: whichever shows is used.
+fn ring_color(visuals: &egui::Visuals) -> Color32 {
+    let light = |color: Color32| egui::Rgba::from(visuals.panel_fill.blend(color)).intensity();
+    let behind = light(Color32::TRANSPARENT);
+    let contrast = |color: Color32| {
+        let on_top = light(color);
+        (on_top.max(behind) + 0.05) / (on_top.min(behind) + 0.05)
+    };
+    let (fill, stroke) = (visuals.selection.bg_fill, visuals.selection.stroke.color);
+    if contrast(fill) >= 3.0 || contrast(fill) >= contrast(stroke) {
+        fill
+    } else {
+        stroke
     }
 }
 
@@ -280,6 +297,22 @@ mod tests {
             vec![button(true)],
             vec![button(false)],
         ]
+    }
+
+    #[test]
+    fn the_ring_shows_on_a_theme_with_a_pale_selection() {
+        let mut visuals = egui::Visuals::light();
+        let accent = Color32::from_rgb(40, 70, 130);
+        (visuals.selection.bg_fill, visuals.selection.stroke.color) = (accent, Color32::WHITE);
+        assert_eq!(ring_color(&visuals), accent);
+        // Papel's.
+        visuals.selection.bg_fill = Color32::from_rgb(232, 236, 244);
+        visuals.selection.stroke.color = accent;
+        assert_eq!(ring_color(&visuals), accent);
+        let mut visuals = egui::Visuals::dark();
+        (visuals.selection.bg_fill, visuals.selection.stroke.color) = (accent, Color32::WHITE);
+        visuals.panel_fill = Color32::from_rgb(200, 200, 210);
+        assert_eq!(ring_color(&visuals), accent);
     }
 
     #[test]
