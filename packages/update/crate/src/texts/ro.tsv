@@ -1,0 +1,46 @@
+checking	Se caută actualizări
+checking_body	Se verifică cea mai recentă versiune…
+up_to_date_title	Nu există actualizări
+check_failed_title	Nu s-au putut căuta actualizări
+install_failed_title	Actualizarea nu s-a putut instala
+no_notes	O versiune nouă este disponibilă.
+managed	Această instalare este actualizată de managerul de pachete al sistemului. Descarcă versiunea nouă de pe pagina de lansare sau actualizează-o cu managerul de pachete.
+portable	Aceasta este o copie portabilă. Descarcă versiunea nouă de pe pagina de lansare și înlocuiește folderul.
+not_writable	Aplicația nu se poate înlocui acolo unde se află (un folder în care nu ai drept de scriere, imaginea de disc sau o copie pe care macOS o deschide din altă parte). Descarcă versiunea nouă de pe pagina de lansare; pe macOS, trage aplicația în Programe.
+ready_body	Versiunea nouă a fost descărcată și verificată. Aplicația se va închide și se va deschide din nou.
+wait_body	Versiunea nouă a fost descărcată și verificată. Salvează lucrul tău, închide dialogurile și așteaptă terminarea activităților în curs pentru a reporni.
+installing_body	Se instalează și se repornește…
+install	Instalează și repornește
+open_page	Deschide pagina de lansare
+later	Mai târziu
+restart	Repornește acum
+close	Închide
+try_again	Încearcă din nou
+page_only	GitHub limitează temporar cererile din rețeaua ta, așa că instalarea automată nu a putut fi pregătită. Descarcă versiunea nouă de pe pagina ei sau verifică din nou mai târziu, ca să o instalezi de aici.
+update_available	Actualizare disponibilă
+available	{app} {version} este disponibilă
+available_line	{app} {version} este disponibilă
+you_have	Ai versiunea {version}.
+up_to_date	{app} {version} este cea mai recentă versiune.
+downloading	Se descarcă {version}
+ready	{version} este gata de instalat
+installing	Se instalează {version}
+still_running	Aplicația nu s-a închis la timp; nu s-a modificat nimic.
+mount	Imaginea de disc a actualizării nu a putut fi deschisă.
+contents	Imaginea de disc nu conține această aplicație.
+copy	Versiunea nouă nu a putut fi copiată lângă cea instalată.
+replace	macOS nu a permis înlocuirea aplicației. Permite-o în Setări sistem → Confidențialitate și securitate → Gestionare aplicații.
+install_error	Programul de instalare nu a putut instala versiunea nouă; versiunea anterioară rămâne.
+cancelled	Instalarea a fost anulată; nu s-a modificat nimic.
+not_installed	Ultima actualizare nu a fost instalată.
+network	Nu s-a putut conecta la GitHub. Verifică conexiunea la internet și încearcă din nou.
+interrupted	Descărcarea s-a oprit pentru că datele nu mai ajung. Verifică conexiunea la internet și încearcă din nou.
+rate_one	GitHub limitează de câte ori pot fi verificate actualizările din rețeaua ta, iar limita s-a epuizat deocamdată. Încearcă din nou peste un minut.
+rate_many	GitHub limitează de câte ori pot fi verificate actualizările din rețeaua ta, iar limita s-a epuizat deocamdată. Încearcă din nou peste {minutes} minute.
+rate_later	GitHub limitează de câte ori pot fi verificate actualizările din rețeaua ta, iar limita s-a epuizat deocamdată. Încearcă din nou peste ceva timp.
+bad_response	GitHub a trimis un răspuns neașteptat. Încearcă din nou mai târziu.
+no_version	Ultima lansare nu are un număr de versiune.
+no_package	Este disponibilă o versiune nouă ({version}), dar încă nu are pachet pentru acest sistem. Verifică din nou peste ceva timp.
+no_digest	Lansarea nu publică SHA-256 al pachetului, deci nu se instalează fără verificare.
+checksum	Descărcarea nu corespunde SHA-256 și a fost eliminată. Încearcă din nou.
+not_updatable	Această instalare nu poate fi actualizată din aplicație. Descarcă versiunea nouă de pe pagina ei.

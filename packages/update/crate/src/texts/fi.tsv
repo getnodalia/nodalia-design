@@ -1,0 +1,46 @@
+checking	Tarkistetaan päivityksiä
+checking_body	Haetaan uusinta versiota…
+up_to_date_title	Ei päivityksiä
+check_failed_title	Päivityksiä ei voitu tarkistaa
+install_failed_title	Päivitystä ei voitu asentaa
+no_notes	Uusi versio on saatavilla.
+managed	Järjestelmän pakettienhallinta päivittää tämän asennuksen. Lataa uusi versio julkaisusivulta tai päivitä se pakettienhallinnalla.
+portable	Tämä on portable-kopio. Lataa uusi versio julkaisusivulta ja korvaa kansio.
+not_writable	Sovellus ei voi korvata itseään nykyisellä paikallaan (kansio, johon ei ole kirjoitusoikeutta, levykuva tai kopio, jonka macOS avasi muualta). Lataa uusi versio julkaisusivulta; macOS:ssä vedä sovellus Sovellukset-kansioon.
+ready_body	Uusi versio on ladattu ja tarkistettu. Sovellus sulkeutuu ja avautuu uudelleen.
+wait_body	Uusi versio on ladattu ja tarkistettu. Tallenna työsi, sulje valintaikkunat ja odota, että käynnissä olevat tehtävät päättyvät, ennen uudelleenkäynnistystä.
+installing_body	Asennetaan ja käynnistetään uudelleen…
+install	Asenna ja käynnistä uudelleen
+open_page	Avaa julkaisusivu
+later	Myöhemmin
+restart	Käynnistä uudelleen
+close	Sulje
+try_again	Yritä uudelleen
+page_only	GitHub rajoittaa pyyntöjä verkostasi hetken, joten automaattista asennusta ei voitu valmistella. Lataa uusi versio sivulta tai tarkista myöhemmin, jotta voit asentaa sen täältä.
+update_available	Päivitys saatavilla
+available	{app} {version} on saatavilla
+available_line	{app} {version} on saatavilla
+you_have	Sinulla on {version}.
+up_to_date	{app} {version} on uusin versio.
+downloading	Ladataan {version}
+ready	{version} on valmis asennettavaksi
+installing	Asennetaan {version}
+still_running	Sovellus ei sulkeutunut ajoissa; mitään ei muutettu.
+mount	Päivityksen levykuvaa ei voitu avata.
+contents	Levykuva ei sisällä tätä sovellusta.
+copy	Uutta versiota ei voitu kopioida asennetun viereen.
+replace	macOS ei sallinut sovelluksen korvaamista. Salli se kohdassa Järjestelmäasetukset → Tietosuoja ja turvallisuus → Sovellusten hallinta.
+install_error	Asennusohjelma ei voinut asentaa uutta versiota; edellinen versio jää käyttöön.
+cancelled	Asennus peruttiin; mitään ei muutettu.
+not_installed	Viimeisintä päivitystä ei asennettu.
+network	Yhteyttä GitHubiin ei voitu muodostaa. Tarkista internetyhteys ja yritä uudelleen.
+interrupted	Lataus pysähtyi, koska yhteys lakkasi vastaamasta. Tarkista internetyhteys ja yritä uudelleen.
+rate_one	GitHub rajoittaa, kuinka usein päivityksiä voi tarkistaa verkostasi, ja raja on toistaiseksi käytetty. Yritä uudelleen minuutin kuluttua.
+rate_many	GitHub rajoittaa, kuinka usein päivityksiä voi tarkistaa verkostasi, ja raja on toistaiseksi käytetty. Yritä uudelleen {minutes} minuutin kuluttua.
+rate_later	GitHub rajoittaa, kuinka usein päivityksiä voi tarkistaa verkostasi, ja raja on toistaiseksi käytetty. Yritä uudelleen hetken kuluttua.
+bad_response	GitHub vastasi odottamattomasti. Yritä myöhemmin uudelleen.
+no_version	Viimeisimmässä julkaisussa ei ole versionumeroa.
+no_package	Uusi versio ({version}) on julkaistu, mutta sille ei ole vielä pakettia tälle järjestelmälle. Tarkista hetken kuluttua uudelleen.
+no_digest	Julkaisu ei julkaise paketin SHA-256-tunnistetta, joten sitä ei asenneta vahvistamatta.
+checksum	Lataus ei täsmää sen SHA-256-tunnisteeseen, ja se hylättiin. Yritä uudelleen.
+not_updatable	Tätä asennusta ei voi päivittää sovelluksesta. Lataa uusi versio sen sivulta.

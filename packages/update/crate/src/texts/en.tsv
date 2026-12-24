@@ -1,0 +1,46 @@
+checking	Checking for Updates
+checking_body	Looking for the latest version…
+up_to_date_title	No Updates
+check_failed_title	Could Not Check for Updates
+install_failed_title	Could Not Install the Update
+no_notes	A new version is available.
+managed	Your system's package manager updates this installation. Download the new version from its release page, or update with your package manager.
+portable	This is a portable copy. Download the new version from its release page and replace the folder.
+not_writable	The app cannot replace itself where it is (a folder you cannot write to, the disk image, or a copy macOS opens from elsewhere). Download the new version from its release page; on macOS, drag the app to Applications.
+ready_body	The new version is downloaded and verified. The app will close and open again.
+wait_body	The new version is downloaded and verified. Save your work, close any dialogs and let running jobs finish to restart.
+installing_body	Installing and restarting…
+install	Install and Restart
+open_page	Open Release Page
+later	Later
+restart	Restart Now
+close	Close
+try_again	Try Again
+page_only	GitHub is limiting requests from your network for a while, so the automatic install could not be prepared. Download the new version from its page, or check again later to install it from here.
+update_available	Update available
+available	{app} {version} Is Available
+available_line	{app} {version} is available
+you_have	You have {version}.
+up_to_date	{app} {version} is the latest version.
+downloading	Downloading {version}
+ready	{version} Is Ready to Install
+installing	Installing {version}
+still_running	The app did not close in time; nothing was changed.
+mount	The update's disk image could not be opened.
+contents	The disk image does not contain this app.
+copy	The new version could not be copied next to the installed one.
+replace	macOS did not allow replacing the app. Allow it in System Settings → Privacy & Security → App Management.
+install_error	The installer could not install the new version; the previous one stays.
+cancelled	The installation was cancelled; nothing was changed.
+not_installed	The last update was not installed.
+network	Could not connect to GitHub. Check your internet connection and try again.
+interrupted	The download stopped because the connection stopped responding. Check your internet connection and try again.
+rate_one	GitHub limits how often updates can be checked from your network, and the limit is spent for now. Try again in a minute.
+rate_many	GitHub limits how often updates can be checked from your network, and the limit is spent for now. Try again in {minutes} minutes.
+rate_later	GitHub limits how often updates can be checked from your network, and the limit is spent for now. Try again in a while.
+bad_response	GitHub sent an unexpected answer. Try again later.
+no_version	The latest release has no version number.
+no_package	A new version ({version}) is out, but it has no package for this system yet. Check again in a while.
+no_digest	The release does not publish the package's SHA-256, so it is not installed unverified.
+checksum	The download does not match its SHA-256 and was discarded. Try again.
+not_updatable	This installation cannot be updated from the app. Download the new version from its page.

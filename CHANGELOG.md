@@ -5,6 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- `nodalia-update`: la ventana de actualizaciones y sus errores hablan ya 30 idiomas (antes español e inglés). `Language::from_code` devuelve `Language::Other("fr")` y similares; las apps que ya la llaman solo tienen que mover el pin. Las notas de versión siguen en español e inglés.
 - `tools/app-icon`: los iconos de las 26 apps son dibujos vectoriales propios, con la misma figura histórica y un lenguaje por suite (Creator a todo color, Office en el color de la app con su documento detrás, Ingeniería en grafito con una forma luminosa, Enterprise en un solo tono, día a día con su objeto). Piel, pelo y ropa son piezas con su propio color y los rasgos van en tinta, para que la cara se reconozca también a 16 px. `trace.py` pasa un retrato recortado a piezas, `compose.py` dibuja el icono y `apply.py` lo pone en un repositorio en todos sus tamaños y formatos. `docs/iconography.md` tiene la regla nueva.
 - `nodalia-region` (crate nuevo, `packages/region`): el formato regional del sistema (coma o punto decimal, miles, fechas, hora y moneda) en Linux, macOS, Windows y el navegador, independiente del idioma de la app, con más de cien regiones. Escribe y lee números y fechas. Especificación en `docs/integration/region.md`.
 - `nodalia-theme`: los archivos recientes de ingeniería (`engineering::recent_documents`) dibujan la miniatura entera, sin deformarla, sean cuales sean sus proporciones.

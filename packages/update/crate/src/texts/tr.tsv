@@ -1,0 +1,46 @@
+checking	Güncellemeler denetleniyor
+checking_body	En son sürüm aranıyor…
+up_to_date_title	Güncelleme yok
+check_failed_title	Güncellemeler denetlenemedi
+install_failed_title	Güncelleme yüklenemedi
+no_notes	Yeni bir sürüm var.
+managed	Bu kurulumu sistemin paket yöneticisi güncelliyor. Yeni sürümü sürüm sayfasından indirin veya paket yöneticinizle güncelleyin.
+portable	Bu taşınabilir bir kopya. Yeni sürümü sürüm sayfasından indirip klasörün yerine koyun.
+not_writable	Uygulama bulunduğu yerde kendini değiştiremiyor (yazma izni olmayan bir klasör, disk görüntüsü ya da macOS'in başka bir yerden açtığı bir kopya). Yeni sürümü sürüm sayfasından indirin; macOS'te uygulamayı Uygulamalar klasörüne sürükleyin.
+ready_body	Yeni sürüm indirildi ve doğrulandı. Uygulama kapanıp yeniden açılacak.
+wait_body	Yeni sürüm indirildi ve doğrulandı. İşinizi kaydedin, iletişim kutularını kapatın ve yeniden başlatmadan önce çalışan işlerin bitmesini bekleyin.
+installing_body	Yükleniyor ve yeniden başlatılıyor…
+install	Yükle ve yeniden başlat
+open_page	Sürüm sayfasını aç
+later	Daha sonra
+restart	Şimdi yeniden başlat
+close	Kapat
+try_again	Yeniden dene
+page_only	GitHub, ağınızdan gelen istekleri bir süreliğine sınırlıyor; bu yüzden otomatik yükleme hazırlanamadı. Yeni sürümü sayfasından indirin veya daha sonra tekrar denetleyip buradan yükleyin.
+update_available	Güncelleme var
+available	{app} {version} kullanılabilir
+available_line	{app} {version} kullanılabilir
+you_have	Sizde {version} var.
+up_to_date	{app} {version} en son sürümdür.
+downloading	{version} indiriliyor
+ready	{version} yüklemeye hazır
+installing	{version} yükleniyor
+still_running	Uygulama zamanında kapanmadı; hiçbir şey değiştirilmedi.
+mount	Güncellemenin disk görüntüsü açılamadı.
+contents	Disk görüntüsü bu uygulamayı içermiyor.
+copy	Yeni sürüm, yüklü olanın yanına kopyalanamadı.
+replace	macOS uygulamanın değiştirilmesine izin vermedi. Sistem Ayarları → Gizlilik ve Güvenlik → Uygulama Yönetimi bölümünden izin verin.
+install_error	Yükleyici yeni sürümü kuramadı; önceki sürüm kalır.
+cancelled	Yükleme iptal edildi; hiçbir şey değiştirilmedi.
+not_installed	Son güncelleme yüklenmedi.
+network	GitHub'a bağlanılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.
+interrupted	Bağlantı yanıt vermeyi kestiği için indirme durdu. İnternet bağlantınızı kontrol edip yeniden deneyin.
+rate_one	GitHub, ağınızdan güncellemelerin ne sıklıkla denetlenebileceğini sınırlıyor ve bu sınır şimdilik doldu. Bir dakika sonra yeniden deneyin.
+rate_many	GitHub, ağınızdan güncellemelerin ne sıklıkla denetlenebileceğini sınırlıyor ve bu sınır şimdilik doldu. {minutes} dakika sonra yeniden deneyin.
+rate_later	GitHub, ağınızdan güncellemelerin ne sıklıkla denetlenebileceğini sınırlıyor ve bu sınır şimdilik doldu. Biraz sonra yeniden deneyin.
+bad_response	GitHub beklenmedik bir yanıt gönderdi. Daha sonra yeniden deneyin.
+no_version	En son sürümün sürüm numarası yok.
+no_package	Yeni bir sürüm ({version}) çıktı, ancak bu sistem için henüz paketi yok. Biraz sonra yeniden denetleyin.
+no_digest	Sürüm, paketin SHA-256 değerini yayımlamadığından doğrulanmadan yüklenmez.
+checksum	İndirme SHA-256 değeriyle eşleşmedi ve atıldı. Yeniden deneyin.
+not_updatable	Bu kurulum uygulamadan güncellenemez. Yeni sürümü sayfasından indirin.

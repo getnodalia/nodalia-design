@@ -1,0 +1,46 @@
+checking	正在检查更新
+checking_body	正在查找最新版本…
+up_to_date_title	没有可用更新
+check_failed_title	无法检查更新
+install_failed_title	无法安装更新
+no_notes	有新版本可用。
+managed	此安装由系统的包管理器更新。请从发布页面下载新版本，或使用包管理器更新。
+portable	这是便携版副本。请从发布页面下载新版本并替换该文件夹。
+not_writable	应用无法在当前位置替换自身（所在文件夹不可写、磁盘映像，或 macOS 从其他位置打开的副本）。请从发布页面下载新版本；在 macOS 上，将应用拖到“应用程序”中。
+ready_body	新版本已下载并验证。应用将关闭后重新打开。
+wait_body	新版本已下载并验证。请保存工作，关闭对话框，并等待正在运行的任务完成后再重新启动。
+installing_body	正在安装并重新启动…
+install	安装并重新启动
+open_page	打开发布页面
+later	稍后
+restart	立即重新启动
+close	关闭
+try_again	重试
+page_only	GitHub 暂时限制了你所在网络的请求，因此无法准备自动安装。请从其页面下载新版本，或稍后再次检查以从此处安装。
+update_available	有可用更新
+available	{app} {version} 可用
+available_line	{app} {version} 可用
+you_have	你当前的版本是 {version}。
+up_to_date	{app} {version} 已是最新版本。
+downloading	正在下载 {version}
+ready	{version} 已准备好安装
+installing	正在安装 {version}
+still_running	应用未能及时关闭；未作任何更改。
+mount	无法打开更新的磁盘映像。
+contents	磁盘映像中不包含此应用。
+copy	无法将新版本复制到已安装版本旁边。
+replace	macOS 不允许替换该应用。请在“系统设置”→“隐私与安全性”→“App 管理”中允许。
+install_error	安装程序无法安装新版本；将保留之前的版本。
+cancelled	安装已取消；未作任何更改。
+not_installed	上次更新未安装。
+network	无法连接到 GitHub。请检查网络连接后重试。
+interrupted	由于连接停止响应，下载已中断。请检查网络连接后重试。
+rate_one	GitHub 限制了你所在网络检查更新的频率，目前次数已用完。请一分钟后重试。
+rate_many	GitHub 限制了你所在网络检查更新的频率，目前次数已用完。请在 {minutes} 分钟后重试。
+rate_later	GitHub 限制了你所在网络检查更新的频率，目前次数已用完。请稍后重试。
+bad_response	GitHub 返回了意外的响应。请稍后重试。
+no_version	最新发布版本没有版本号。
+no_package	新版本（{version}）已发布，但尚未提供适用于此系统的安装包。请稍后再检查。
+no_digest	该发布版本未提供安装包的 SHA-256，因此不会在未经验证的情况下安装。
+checksum	下载的文件与 SHA-256 不符，已丢弃。请重试。
+not_updatable	此安装无法从应用内更新。请从其页面下载新版本。
