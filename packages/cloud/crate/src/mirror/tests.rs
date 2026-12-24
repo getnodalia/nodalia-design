@@ -438,3 +438,104 @@ fn the_same_flow_works_against_a_webdav_server() {
     let after = dav.log().iter().filter(|l| l.starts_with("get ")).count();
     assert_eq!(after - before, 1);
 }
+
+#[test]
+fn two_apps_on_one_account_keep_each_others_queue() {
+    let w = World::new("mirror-two-apps");
+    w.other_writes("Docs/a.txt", "old a");
+    w.other_writes("Docs/b.txt", "old b");
+    let (mut letra, mut celdas) = (w.mirror(), w.mirror());
+    let a = letra.open(&p("Docs/a.txt")).unwrap().local;
+    let b = celdas.open(&p("Docs/b.txt")).unwrap().local;
+
+    // Both save without a connection; the second one read the index before the first saved.
+    w.down.store(true, Ordering::Relaxed);
+    fs::write(&a, "new a").unwrap();
+    letra.save(&p("Docs/a.txt")).unwrap();
+    fs::write(&b, "new b").unwrap();
+    celdas.save(&p("Docs/b.txt")).unwrap();
+    drop((letra, celdas));
+
+    // Any app that starts later sends both.
+    w.down.store(false, Ordering::Relaxed);
+    let mut later = w.mirror();
+    assert_eq!(later.pending(), [p("Docs/a.txt"), p("Docs/b.txt")]);
+    assert_eq!(later.flush().len(), 2);
+    assert_eq!(
+        fs::read_to_string(w.cloud_file("Docs/a.txt")).unwrap(),
+        "new a"
+    );
+    assert_eq!(
+        fs::read_to_string(w.cloud_file("Docs/b.txt")).unwrap(),
+        "new b"
+    );
+}
+
+#[test]
+fn an_app_already_running_does_not_download_over_what_another_queued() {
+    let w = World::new("mirror-two-apps-open");
+    w.other_writes("a.txt", "old");
+    let (mut letra, mut other) = (w.mirror(), w.mirror());
+    let local = letra.open(&p("a.txt")).unwrap().local;
+    w.down.store(true, Ordering::Relaxed);
+    fs::write(&local, "mine").unwrap();
+    letra.save(&p("a.txt")).unwrap();
+    w.down.store(false, Ordering::Relaxed);
+
+    let opened = other.open(&p("a.txt")).unwrap();
+    assert!(opened.pending);
+    assert_eq!(fs::read_to_string(&local).unwrap(), "mine");
+    assert_eq!(other.flush().len(), 1);
+
+    // The first app sees that it went up, and a file one of them removed stays removed.
+    assert!(letra.flush().is_empty());
+    other.remove(&p("a.txt")).unwrap();
+    letra.list(&CloudPath::root()).unwrap();
+    assert_eq!(w.mirror().state(&p("a.txt")), State::Remote);
+}
+
+#[test]
+fn two_apps_on_one_file_never_overwrite_each_other() {
+    let w = World::new("mirror-two-apps-file");
+    w.other_writes("a.txt", "v1");
+    let (mut letra, mut other) = (w.mirror(), w.mirror());
+    let local = letra.open(&p("a.txt")).unwrap().local;
+    other.open(&p("a.txt")).unwrap();
+
+    fs::write(&local, "from other").unwrap();
+    assert!(matches!(other.save(&p("a.txt")), Ok(Saved::Uploaded(_))));
+    // Reading the shared index does not make the older version in the first app the newer one.
+    letra.list(&CloudPath::root()).unwrap();
+    fs::write(&local, "from letra").unwrap();
+    let Ok(Saved::Conflict { copy, .. }) = letra.save(&p("a.txt")) else {
+        panic!("the second save must keep both");
+    };
+    assert_eq!(
+        fs::read_to_string(w.cloud_file("a.txt")).unwrap(),
+        "from other"
+    );
+    assert_eq!(
+        fs::read_to_string(copy.under(&w.cloud)).unwrap(),
+        "from letra"
+    );
+}
+
+#[test]
+fn a_save_another_app_sent_is_not_a_conflict() {
+    let w = World::new("mirror-sent-by-other");
+    w.other_writes("a.txt", "v1");
+    let (mut letra, mut other) = (w.mirror(), w.mirror());
+    let local = letra.open(&p("a.txt")).unwrap().local;
+    w.down.store(true, Ordering::Relaxed);
+    fs::write(&local, "draft").unwrap();
+    letra.save(&p("a.txt")).unwrap();
+    w.down.store(false, Ordering::Relaxed);
+    assert_eq!(other.flush().len(), 1);
+
+    fs::write(&local, "final text").unwrap();
+    assert!(matches!(letra.save(&p("a.txt")), Ok(Saved::Uploaded(_))));
+    assert_eq!(
+        fs::read_to_string(w.cloud_file("a.txt")).unwrap(),
+        "final text"
+    );
+}

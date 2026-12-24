@@ -48,6 +48,8 @@ pub mod metric {
     pub const GUTTER: f32 = 20.0;
     /// Icon size.
     pub const ICON: f32 = 16.0;
+    /// Size of a drafting icon, for a look with `drafting` on.
+    pub const DRAFTING_ICON: f32 = 20.0;
     /// Space between a label and the shortcut or arrow after it.
     pub const GAP: f32 = 28.0;
     /// Space above and below a separator line, and above a section heading.
@@ -56,6 +58,15 @@ pub mod metric {
     pub const RADIUS: u8 = 12;
     /// Gap between a menu and the submenu it opens.
     pub const SUBMENU_GAP: f32 = 4.0;
+}
+
+/// Width of the leading column of this look's rows.
+fn gutter_of(look: &Look) -> f32 {
+    if look.drafting {
+        metric::GUTTER + metric::DRAFTING_ICON - metric::ICON
+    } else {
+        metric::GUTTER
+    }
 }
 
 /// One menu row.
@@ -185,7 +196,7 @@ pub fn surface(look: &Look) -> Frame {
 }
 
 /// How wide `item` wants to be: the leading column, the label, the gap and the shortcut or arrow.
-fn wanted_width(ui: &Ui, item: &Item, arrow: bool) -> f32 {
+fn wanted_width(ui: &Ui, look: &Look, item: &Item, arrow: bool) -> f32 {
     let measure = |text: &str, font: egui::FontId| {
         ui.painter()
             .layout_no_wrap(text.to_owned(), font, egui::Color32::WHITE)
@@ -194,7 +205,7 @@ fn wanted_width(ui: &Ui, item: &Item, arrow: bool) -> f32 {
     };
     let mut w = metric::ROW_PAD * 2.0 + measure(item.label, body());
     if item.has_gutter() {
-        w += metric::GUTTER;
+        w += gutter_of(look);
     }
     if let Some(shortcut) = item.shortcut {
         w += metric::GAP + measure(shortcut, value_font());
@@ -207,8 +218,8 @@ fn wanted_width(ui: &Ui, item: &Item, arrow: bool) -> f32 {
 
 fn row(ui: &mut Ui, look: &Look, item: &Item, arrow: bool, open: bool) -> Response {
     let p = &look.palette;
-    let wanted =
-        wanted_width(ui, item, arrow).max(metric::MIN_WIDTH - f32::from(metric::MARGIN) * 2.0);
+    let wanted = wanted_width(ui, look, item, arrow)
+        .max(metric::MIN_WIDTH - f32::from(metric::MARGIN) * 2.0);
     let sense = if item.enabled {
         Sense::click()
     } else {
@@ -235,10 +246,26 @@ fn row(ui: &mut Ui, look: &Look, item: &Item, arrow: bool, open: bool) -> Respon
     };
     let mut x = rect.left() + metric::ROW_PAD;
     if item.has_gutter() {
-        let slot = Rect::from_min_size(
-            pos2(x, rect.center().y - metric::ICON / 2.0),
+        // Rows of drafting icons have a wider gutter; flat icons and ticks sit in its middle.
+        let gutter = gutter_of(look);
+        let slot = Rect::from_center_size(
+            pos2(
+                x + metric::ICON / 2.0 + (gutter - metric::GUTTER) / 2.0,
+                rect.center().y,
+            ),
             vec2(metric::ICON, metric::ICON),
         );
+        let drafted = look.drafting
+            && item.checked.is_none()
+            && item.icon.is_some_and(|name| {
+                let mut painter = painter.clone();
+                if !item.enabled {
+                    painter.multiply_opacity(0.45);
+                }
+                let side = vec2(metric::DRAFTING_ICON, metric::DRAFTING_ICON);
+                let r = Rect::from_center_size(slot.center(), side);
+                super::paint_drafting(&painter, r, look, name)
+            });
         let (name, tint) = match (item.checked, item.icon) {
             (Some(true), _) => (Some("check"), color(p.accent_text)),
             (Some(false), _) => (None, ink),
@@ -251,15 +278,15 @@ fn row(ui: &mut Ui, look: &Look, item: &Item, arrow: bool, open: bool) -> Respon
                 },
             ),
         };
-        if let Some(glyph) = name.and_then(icons::get) {
-            let style = if item.checked == Some(true) {
-                icons::Style::bold(tint)
+        if let Some(glyph) = name.filter(|_| !drafted).and_then(icons::get) {
+            let accent = if item.enabled {
+                color(p.accent_default)
             } else {
-                icons::Style::regular(tint)
+                tint
             };
-            icons::paint(painter, slot, glyph, style);
+            icons::suite::paint_color_tool(painter, slot, glyph, tint, accent);
         }
-        x += metric::GUTTER;
+        x += gutter;
     }
     painter.text(
         pos2(x, rect.center().y),

@@ -80,6 +80,29 @@ jobs:
       - name: Release-mode helper ignores the test hooks
         run: cargo test --release --lib -- helper --skip end_to_end
 
+  caption-crate:
+    # The Windows caption buttons every Nodalia app draws in its header. The Win32 side only runs
+    # on Windows.
+    name: Rust crate nodalia-caption (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/caption/crate
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Format
+        if: runner.os == 'Linux'
+        run: cargo fmt --check
+      - name: Lints
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test
+
   open-crate:
     # The files that reach an app from the file manager (command line, macOS Apple events,
     # hand-over to the running app). The hand-over runs for real on Linux and Windows. macOS is
@@ -108,6 +131,55 @@ jobs:
           cargo clippy --target aarch64-apple-darwin --all-targets -- -D warnings
       - name: Tests, including the hand-over between two launches
         run: cargo test
+
+  region-crate:
+    # Regional formats (numbers, dates, money) and reading them from the system. The Windows call
+    # runs for real on Windows; macOS and the browser are type-checked and linted from Linux.
+    name: Rust crate nodalia-region (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: packages/region/crate
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Format
+        if: runner.os == 'Linux'
+        run: cargo fmt --check
+      - name: Lints
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Lints for macOS and the browser, without running them
+        if: runner.os == 'Linux'
+        run: |
+          rustup target add aarch64-apple-darwin wasm32-unknown-unknown
+          cargo clippy --target aarch64-apple-darwin --all-targets -- -D warnings
+          cargo clippy --target wasm32-unknown-unknown -- -D warnings
+      - name: Tests
+        run: cargo test
+
+  splash-crate:
+    # The loading banner every egui app shares: preference marker, worker-thread loader, painter.
+    name: Rust crate nodalia-splash
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: packages/splash/crate
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Format
+        run: cargo fmt --check
+      - name: Lints
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          cargo clippy --all-targets --features boot,jpeg -- -D warnings
+          cargo clippy --all-targets --features glow,jpeg -- -D warnings
+      - name: Tests
+        run: cargo test --features glow,jpeg
 
   global-menu-crate:
     # The global-menu exporter every Linux egui app shares. The bus test starts a private

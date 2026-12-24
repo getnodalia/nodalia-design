@@ -58,6 +58,40 @@ Los SVG para GTK se generan desde `icons.mjs` con las clases de recoloreado de G
 
 Los iconos de aplicación y los cursores siguen siendo del sistema: Nodalix OS conserva su tema de iconos de aplicación y su tema de cursores.
 
+## Iconos de suite
+
+Además de los funcionales, Nodalia tiene un juego propio de iconos sólidos para las herramientas de cada suite (Creator, Office, Engineering y Enterprise) y para el sistema. Vive en `packages/icons/suite` y sale todo de una misma gramática, la de la marca de Nodalia:
+
+- **Cuerpo**: piezas sólidas sobre una retícula de 24, con 2 de margen. Nada de contornos finos.
+- **Junta**: donde dos piezas se cruzan queda siempre el mismo hueco, 1,5. Es lo que hace que dos iconos cualesquiera se reconozcan como de la misma familia.
+- **Nodo**: una sola pieza lleva el color. Dice qué hace la herramienta o dónde ocurre: la punta que pinta, el punto que se añade, la hoja que se pega.
+
+Cada icono se dibuja una vez y tiene dos acabados. El acabado lo decide la suite, no el icono:
+
+| Acabado | Cómo se colorea | Quién lo usa |
+| --- | --- | --- |
+| **Color** | Cada pieza en el color de lo que es | Office y Engineering, donde muchas herramientas juntas se encuentran antes por color |
+| **Nodo** | Todo en tinta y el nodo en el acento de la app | Creator, Enterprise y el sistema, donde el protagonista es el contenido |
+
+Normas para dibujar uno nuevo:
+
+- Se añade en el archivo de la suite para la que nace, dentro de `packages/icons/suite` (`office.mjs`, `creator.mjs`…); cualquier otra app puede usarlo después. Los ayudantes y las opciones de cada pieza están en `kit.mjs`.
+- Si el juego funcional ya dibuja esa acción, el icono de suite lleva el mismo nombre. Así una app pasa de uno a otro sin tabla de equivalencias.
+- Tiene que haber un nodo y solo uno por idea. Si hacen falta dos colores para entenderlo en Nodo, el dibujo sobra de detalle.
+- Se mira a 20 px antes de darlo por bueno, en claro y en oscuro.
+- Los colores salen de `TINTS`; un dibujo nunca lleva un color escrito. `accent` es el de la app.
+- Son dibujos originales. No se calca ni se redibuja el icono de otro programa.
+
+La generación corta las juntas y los agujeros de cada pieza y deja solo polígonos rellenos, sin máscaras ni trazos, para que se vean igual en cualquier sistema de dibujo. `npm run build` escribe:
+
+| Salida | Para qué |
+| --- | --- |
+| `dist/suite/<nombre>.svg` y `dist/suite/dark/<nombre>.svg` | En el acabado de su suite, para interfaz clara y oscura |
+| `dist/suite/mono/<nombre>.svg` | En `currentColor`: un solo color, para GTK, botones rellenos o estados desactivados |
+| `dist/suite/index.json` | Nombres, suites y acabado de cada una |
+
+En egui, `nodalia_theme::icons::suite::paint` los dibuja ajustando los bordes rectos a los píxeles de la pantalla. En las apps de Office basta con `icons::office::paint_office`: usa el dibujo de suite en color cuando existe, y en una sola tinta si la herramienta está desactivada o va sobre un botón relleno. En las apps de Creator y Enterprise, y en el sistema, el equivalente es `icons::suite::paint_tool`: tinta y la pieza de color en el acento de la app. Si el dibujo no tiene glifo en el conjunto funcional (herramientas que solo tiene una app), se pinta con `icons::suite::paint_drawing`. Los glifos de formato (negrita, alineación, listas, flechas) se quedan en tinta. Los iconos de aplicación (los retratos) no cambian: esto son herramientas y acciones. En Engineering se usa `paint_color_tool`: cada pieza en el color de lo que es, como en Office. Las piezas compartidas de cada suite (cinta, menús, árbol, navegación de Inicio, botones de icono) ya los dibujan solas.
+
 ## Iconos de CAD de dibujo 2D
 
 Los iconos planos del grupo `cad` (más `line`, `circle`, `rectangle`, `fillet` y `dimension` del grupo `sketch`) hablan el mismo lenguaje en Forja, Torno y Vortia, de modo que un concepto es el mismo dibujo en las tres:
@@ -71,6 +105,16 @@ Los iconos planos del grupo `cad` (más `line`, `circle`, `rectangle`, `fillet` 
 
 Los nombres que otras apps ya usan con otro dibujo (`text`, `gradient`, `polygon`, `pattern`, `chamfer`) tienen su variante de CAD con prefijo `cad-` para no cambiarlos allí.
 
+## Iconos de dibujo en color
+
+Los editores CAD de Forja y Vortia usan para sus herramientas 2D un juego propio, más detallado, en el que el color dice qué hace cada parte. Vive en `packages/icons/drafting` y es de las dos apps: si una herramienta nueva necesita icono, se dibuja aquí. Los iconos planos de la sección anterior siguen valiendo para la interfaz, la barra de estado y las apps que no son un editor CAD.
+
+- **Acento de la app** (`made`) = lo que la herramienta crea o cambia. **Gris** (`old`) = lo que ya estaba en el dibujo. **Azul** (`pick`) = los puntos que elige la persona y los movimientos. **Verde** (`snap`) = un punto que encuentra el dibujo, como un centro o una tangencia. **Rojo discontinuo** (`gone`) = lo que desaparece. Un dibujo se escribe con esos nombres, nunca con un color.
+- Cada app los ve en sus colores: `drafting::Roles::new` recibe el acento y la superficie. Si el acento ya es azul, como el de Vortia, lo que elige la persona pasa a naranja para que las dos cosas no se confundan.
+- Cada icono tiene dos dibujos sobre una caja de 32: el completo y uno más simple, con trazo más grueso, por debajo de 26 pt.
+- Planos: relleno de un solo tono, sin degradados ni brillos. El volumen sigue siendo solo para los sólidos en 3D.
+- Para egui, `nodalia_theme::icons::drafting` los dibuja desde datos generados (`packages/egui/scripts/build.mjs`) y ajusta trazos y bordes rectos a los píxeles de la pantalla. `engineering::Look::with_drafting` los activa en la cinta y sus menús, a 30 pt en las herramientas grandes y 20 pt en las pequeñas; `engineering::paint_drafting` pinta uno suelto. `npm run build` escribe los SVG en `dist/drafting/` y `dist/drafting/dark/`.
+
 ## Iconos volumétricos de CAD
 
 Las apps de ingeniería (Torno, Vortia, Forja) comparten además un juego de iconos en volumen para las operaciones de modelado: extruir, revolucionar, chapa, ensamblajes, superficies, croquis, render... Viven en `packages/icons/volumetric` y son de todas: si una app necesita uno nuevo, se dibuja aquí y lo reciben las demás. Para egui, `nodalia_theme::icons::volumetric` los dibuja desde datos generados (`packages/egui/scripts/build.mjs`; la prueba de `@nodalia/egui` falla si no están al día), y `engineering::ribbon_tool_3d` / `engineering::paint_volumetric` los pintan con los colores del `Look` (la rampa de acento sale del acento de la app, y el modo claro u oscuro de la superficie). Los grupos `drafting` (dibujo 2D: polilínea, sombreado, acotación, directrices, bloques, capas) y `simulation` (CFD: caso, malla, condiciones, fluido, turbulencia, viscosidad, esquemas, sondas, resultados, residuos) completan el juego para Forja y Vortia.
@@ -81,7 +125,23 @@ Las apps de ingeniería (Torno, Vortia, Forja) comparten además un juego de ico
 
 ## Iconos de aplicación
 
-Cada app Nodalia lleva como icono el retrato de una figura histórica ligada a lo que hace la app: la figura recortada en blanco y negro, cabeza y hombros, con el busto llegando al borde inferior y sin cortes a los lados, sobre un campo a sangre del color de la app (un degradado suave de dos tonos), en una baldosa de 512 con radio 112. Solo retratos de dominio público, con su fuente y licencia en el `ATTRIBUTION` y el `assets/app-icon/README.md` de cada app.
+Cada app Nodalia lleva como icono a una figura histórica ligada a lo que hace, dibujada por Nodalia en vectores y colores planos: cabeza y hombros delante de un dibujo grande de su oficio, en una baldosa de 512 con radio 112. El busto llega al borde inferior y no se corta a los lados. No hay degradados, y todas las figuras tienen el mismo tamaño y altura.
+
+- **La figura se reconoce a cualquier tamaño.** Piel, pelo, sombrero, barba, camisa y ropa son piezas distintas y no comparten color; cada una tiene sus dos o tres tonos. Los ojos, la nariz y la boca van encima, en una capa de tinta.
+- **El fondo es una sola idea, grande.** Un dibujo del oficio que llena la baldosa y asoma alrededor de la cabeza, con contraste de sobra detrás del pelo. Nada de detalles que solo se ven a 512.
+- Se mira a 16, 24, 32 y 48 px, en claro y en oscuro, antes de darlo por bueno.
+
+La suite decide el color, para reconocerla de un vistazo:
+
+| Suite | Cómo se ve |
+| --- | --- |
+| Creator | A todo color, piel natural y ropa en un color que contrasta con el de la app |
+| Office | El color de la app, el documento que hace en blanco detrás de la figura y una sola tinta |
+| Ingeniería | Grafito con retícula de dibujo y una forma luminosa en el color de la app |
+| Enterprise | Un tono profundo, todo en matices de ese color, con mucho contraste |
+| Día a día | Un color fuerte y el objeto por el que se conoce a la persona |
+
+El retrato de partida es siempre de dominio público, con su fuente y licencia en el `ATTRIBUTION` de cada app. No se calcan iconos ni ilustraciones de otros.
 
 | App | Figura | App | Figura |
 | --- | --- | --- | --- |
@@ -97,8 +157,9 @@ Cada app Nodalia lleva como icono el retrato de una figura histórica ligada a l
 | Hito | Lillian Moller Gilbreth | Código | Alan Turing |
 | Orbe | John von Neumann | Circuito | Gustav Kirchhoff |
 | Ábaco | Carl Friedrich Gauss | Ágora | Alexander Graham Bell |
+| Lumbre | Leonardo Torres Quevedo | Relieve | Miguel Ángel |
 
-`tools/app-portrait/portrait.py` hace la ilustración a partir del retrato descargado (ver su README); cada app la convierte en su SVG maestro y en todos sus tamaños, y nodalix-icon-theme la ajusta a la retícula de Colloid.
+`tools/app-icon` dibuja los iconos y los pone en el repositorio de cada app, en todos sus tamaños y formatos; su README explica cómo cambiar uno o hacer el de una app nueva. En nodalix-icon-theme van en la retícula de Colloid.
 
 ## Reglas de dibujo
 

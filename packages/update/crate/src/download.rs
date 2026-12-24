@@ -2,7 +2,7 @@
 
 use std::fs;
 use std::io::{Read, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
@@ -294,7 +294,7 @@ fn fetch_verified(
         return Err(Error::Checksum);
     }
     fs::rename(partial, dest).map_err(|e| Error::Io(e.to_string()))?;
-    // What was verified, written beside the package: the macOS helper re-checks the bytes it
+    // What was verified, written beside the package: every installer re-checks the bytes it
     // installs against this instead of trusting that the file is unchanged since now.
     let note = crate::verified_digest_path(dest);
     fs::write(&note, expected.to_ascii_lowercase()).map_err(|e| {
@@ -302,6 +302,28 @@ fn fetch_verified(
         Error::Io(e.to_string())
     })?;
     Ok(dest.to_path_buf())
+}
+
+/// The SHA-256 of a file, as lower-case hex.
+pub(crate) fn sha256_of(path: &Path) -> Result<String, Error> {
+    let io = |e: std::io::Error| Error::Io(e.to_string());
+    let mut file = fs::File::open(path).map_err(io)?;
+    let mut hasher = Sha256::new();
+    std::io::copy(&mut file, &mut hasher).map_err(io)?;
+    Ok(hex(&hasher.finalize()))
+}
+
+/// Whether `installed`, the copy of `package` about to run, is what the download verified.
+pub(crate) fn check_installed(package: &Path, installed: &Path) -> Result<(), Error> {
+    let expected = fs::read_to_string(crate::verified_digest_path(package))
+        .ok()
+        .filter(|d| crate::release::is_sha256(d.trim()))
+        .ok_or(Error::NoDigest)?;
+    if sha256_of(installed)?.eq_ignore_ascii_case(expected.trim()) {
+        Ok(())
+    } else {
+        Err(Error::Checksum)
+    }
 }
 
 /// Whether a failed attempt is worth another.

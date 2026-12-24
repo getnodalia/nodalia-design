@@ -40,6 +40,10 @@ pub mod office_file;
 #[cfg(feature = "egui")]
 pub mod office_prefs;
 #[cfg(feature = "egui")]
+pub mod slider;
+#[cfg(feature = "egui")]
+pub mod thumbs;
+#[cfg(feature = "egui")]
 pub mod titlebar;
 #[cfg(feature = "egui")]
 pub mod window_controls;

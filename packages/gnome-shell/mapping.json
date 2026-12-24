@@ -1,0 +1,85 @@
+{
+  "$comment": "GNOME Shell stylesheet (gnome-shell-sass) colour variables mapped to NDL tokens. A value is a token path, or {token, alpha, mode}: alpha multiplies the token's own alpha; mode forces a mode (the shell's overview and OSD are dark in every variant). Names are the variables gnome-shell-sass defines; they are the contract with the shell, not a copy of its values.",
+  "colors": {
+    "base_color": "color.surface.panel",
+    "bg_color": "color.surface.overlay",
+    "fg_color": "color.text.primary",
+
+    "osd_fg_color": { "token": "color.text.primary", "mode": "dark" },
+    "osd_bg_color": { "token": "color.surface.raised", "mode": "dark" },
+    "osd_borders_color": { "token": "color.text.primary", "mode": "dark", "alpha": 0.1 },
+    "osd_outer_borders_color": { "token": "color.text.primary", "mode": "dark", "alpha": 0.02 },
+
+    "system_base_color": { "token": "color.surface.window", "mode": "dark" },
+    "system_fg_color": { "token": "color.text.primary", "mode": "dark" },
+    "system_bg_color": { "token": "color.surface.panel", "mode": "dark" },
+    "system_borders_color": { "token": "color.text.primary", "mode": "dark", "alpha": 0.1 },
+    "system_insensitive_fg_color": { "token": "color.text.tertiary", "mode": "dark" },
+    "system_overlay_bg_color": { "token": "color.surface.raised", "mode": "dark" },
+
+    "panel_bg_color": "color.surface.panel",
+    "panel_fg_color": "color.text.primary",
+    "panel_border_color": "color.border.subtle",
+
+    "card_bg_color": "color.surface.raised",
+    "card_shadow_color": { "token": "color.scrim.default", "alpha": 0.1 },
+    "card_shadow_border_color": "color.border.subtle",
+    "card_insensitive_fg_color": "color.text.secondary",
+
+    "borders_color": "color.border.default",
+    "outer_borders_color": "color.border.subtle",
+
+    "insensitive_fg_color": "color.text.tertiary",
+    "insensitive_bg_color": "color.control.bg-disabled",
+    "insensitive_borders_color": "color.border.subtle",
+
+    "checked_bg_color": "color.control.bg-pressed",
+    "checked_fg_color": "color.text.primary",
+    "hover_bg_color": "color.control.bg-hover",
+    "hover_fg_color": "color.text.primary",
+    "active_bg_color": "color.control.bg-pressed",
+    "active_fg_color": "color.text.primary",
+
+    "accent_borders_color": "color.border.focus",
+
+    "window_control_bg_color": { "token": "color.control.bg", "mode": "dark" },
+    "window_control_fg_color": { "token": "color.text.secondary", "mode": "dark" },
+    "window_close_color": { "token": "component.window.close", "mode": "dark" },
+    "window_close_fg_color": { "token": "palette.neutral.0", "mode": "dark" },
+
+    "destructive_bg_color": "color.status.danger.fg",
+    "destructive_fg_color": "color.text.on-accent",
+    "destructive_color": "color.status.danger.fg",
+    "success_bg_color": "color.status.success.fg",
+    "success_fg_color": "color.text.on-accent",
+    "success_color": "color.status.success.fg",
+    "warning_bg_color": "color.status.warning.fg",
+    "warning_fg_color": "color.text.on-accent",
+    "warning_color": "color.status.warning.fg",
+    "error_bg_color": "color.status.danger.fg",
+    "error_fg_color": "color.text.on-accent",
+    "error_color": "color.status.danger.fg"
+  },
+  "hcColors": {
+    "hc_inset_color": { "token": "color.border.strong", "alpha": 0.6 },
+    "hc_mix_color": "color.text.primary"
+  },
+  "hcConstants": {
+    "$comment": "Mix factor of the shell's contrast-boosting mixin: a ratio, not a visual value.",
+    "hc_mix_factor": "87%"
+  },
+  "metrics": {
+    "ndl_radius_control": "radius.lg",
+    "ndl_radius_popup": "radius.xl",
+    "ndl_radius_dialog": "radius.xxl",
+    "ndl_border_width": "border-width.thin",
+    "ndl_focus_width": "border-width.thick",
+    "ndl_window_control_size": "component.window.control-size",
+    "ndl_window_control_icon": "component.window.control-icon",
+    "ndl_font_weight_medium": "font.weight.medium"
+  },
+  "shadows": {
+    "ndl_elevation_raised": "elevation.raised",
+    "ndl_elevation_overlay": "elevation.overlay"
+  }
+}

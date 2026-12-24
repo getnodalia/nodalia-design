@@ -98,6 +98,9 @@ fn agent(timeout: Duration) -> ureq::Agent {
     ureq::Agent::config_builder()
         .tls_config(tls)
         .timeout_global(Some(timeout))
+        // A redirect could carry the key to another server: ureq drops `Authorization` on the
+        // way, but not `x-api-key`.
+        .max_redirects(0)
         // The status is read here: a refusal's body says why.
         .http_status_as_error(false)
         .build()
@@ -176,7 +179,7 @@ pub fn complete(
         return Err(Failure::Cancelled);
     }
     let json: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
-    if status >= 400 {
+    if status >= 300 {
         return Err(classify(status, &json));
     }
     wire::parse_reply(protocol, &json).map_err(Failure::Malformed)
@@ -206,7 +209,7 @@ pub fn list_models(ep: &Endpoint) -> Result<Vec<String>, Failure> {
         .read_to_string()
         .map_err(|e| Failure::Network(network_text(&e.to_string())))?;
     let json: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
-    if status >= 400 {
+    if status >= 300 {
         return Err(classify(status, &json));
     }
     Ok(wire::parse_models(&json))
@@ -443,5 +446,24 @@ mod tests {
     fn the_debug_form_hides_the_key() {
         let ep = endpoint(Provider::Claude, "https://x".into(), Some("sk-secret"));
         assert!(!format!("{ep:?}").contains("sk-secret"));
+    }
+
+    #[test]
+    fn a_redirect_never_takes_the_key_to_another_server() {
+        for (provider, header) in [
+            (Provider::Claude, "x-api-key"),
+            (Provider::Custom, "authorization"),
+        ] {
+            let (elsewhere, reached) = serve("200 OK", r#"{"data":[{"id":"m"}]}"#);
+            let (base, first) = serve(&format!("302 Found\r\nLocation: {elsewhere}/models"), "");
+            let ep = endpoint(provider, base, Some("sk-test-123"));
+            let answer = list_models(&ep);
+            assert!(first.recv().unwrap().to_ascii_lowercase().contains(header));
+            assert!(
+                reached.recv_timeout(Duration::from_millis(300)).is_err(),
+                "{provider:?} followed the redirect"
+            );
+            assert!(matches!(answer, Err(Failure::Provider(_))), "{answer:?}");
+        }
     }
 }
