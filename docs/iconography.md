@@ -92,6 +92,18 @@ La generación corta las juntas y los agujeros de cada pieza y deja solo polígo
 
 En egui, `nodalia_theme::icons::suite::paint` los dibuja ajustando los bordes rectos a los píxeles de la pantalla. En las apps de Office basta con `icons::office::paint_office`: usa el dibujo de suite en color cuando existe, y en una sola tinta si la herramienta está desactivada o va sobre un botón relleno. En las apps de Creator y Enterprise, y en el sistema, el equivalente es `icons::suite::paint_tool`: tinta y la pieza de color en el acento de la app. Si el dibujo no tiene glifo en el conjunto funcional (herramientas que solo tiene una app), se pinta con `icons::suite::paint_drawing`. Los glifos de formato (negrita, alineación, listas, flechas) se quedan en tinta. Los iconos de aplicación (los retratos) no cambian: esto son herramientas y acciones.
 
+## Iconos del escritorio
+
+`packages/icons/desktop` dibuja con las mismas piezas los iconos que pide un escritorio Linux por su nombre freedesktop, y los usa Nodalix OS a través de [nodalix-icon-theme](https://github.com/getnodalia/nodalix-icon-theme):
+
+| Generador | Qué escribe |
+| --- | --- |
+| `node desktop/build.mjs SALIDA` | Los simbólicos, a 16 px y en una tinta que el escritorio recolorea; los que apuntan a un lado llevan su pareja `-rtl` |
+| `node desktop/color.mjs SALIDA` | Carpetas, tipos de archivo, dispositivos y estados, en color |
+| `node desktop/apps.mjs SALIDA` | Las aplicaciones del sistema que no tienen retrato |
+
+`names.mjs` reparte los nombres freedesktop entre los dibujos. Si una idea ya existe en el juego de suite se reutiliza con `suite('nombre')`; solo se dibuja aparte lo que es propio de un escritorio (batería, red, volumen).
+
 ## Iconos de CAD de dibujo 2D
 
 Los iconos planos del grupo `cad` (más `line`, `circle`, `rectangle`, `fillet` y `dimension` del grupo `sketch`) hablan el mismo lenguaje en Forja, Torno y Vortia, de modo que un concepto es el mismo dibujo en las tres:
