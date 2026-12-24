@@ -5,6 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- `nodalia-gtk`: el tema de iconos Nodalia dibuja los iconos de suite y los de escritorio (los mismos que Nodalix OS) en los nombres que cubren; los demás siguen con el glifo de línea. Los controles de ventana no cambian. Las apps GTK lo reciben al subir su `rev`.
 - Iconos de escritorio (`packages/icons/desktop`): el juego del sistema de Nodalix, 540 iconos simbólicos, 83 en color (carpetas, archivos y dispositivos) y 18 de aplicación, dibujados con las piezas y la junta de los de suite. Los generadores escriben un tema de iconos freedesktop.
 - Iconos de suite: 58 dibujos nuevos para lo que aún se veía con el glifo plano: sistema (información, ayuda, cerrar sesión, enlace externo, actualizar, lista, código, teclado, reproducción…), Circuito (esquema, placa, huella, vía, ruta, etiqueta de red, análisis), Código (depurar y sus pasos) y Ábaco (bloques, documento, matriz, integral, suma, función de transferencia…).
 - Iconos de suite: dibujos propios para las herramientas que solo tiene una app (parche, selección de sector, pluma inteligente, corte en espejo, contorno y otras de Lienzo y Pluma), más correo, medios, sistema, sólidos y simulación. `icons::suite::paint_drawing` pinta los que no tienen glifo en el conjunto funcional, y las piezas compartidas de Creator, Engineering y Enterprise ya usan los dibujos de suite.
