@@ -11,7 +11,7 @@ const stale = [];
 let apps;
 for (const style of ['obra', 'cara', 'pieza']) {
   const icons = (await import(`./draw/${style}.mjs`)).default;
-  const names = Object.keys(icons).sort();
+  const names = Object.keys(icons).sort((a, b) => a.localeCompare(b, 'en'));
   apps ??= names;
   if (names.join() !== apps.join()) throw new Error(`${style} no tiene las mismas apps que obra`);
   fs.mkdirSync(path.join(here, 'svg', style), { recursive: true });
