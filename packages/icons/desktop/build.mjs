@@ -2,11 +2,6 @@
 // the desktop recolours itself. `dim` pieces keep a third of it, and a `state` piece takes the
 // desktop's own error, warning or success colour. Names whose drawing has a direction get a
 // mirrored `-rtl` twin, which GTK picks when the language reads from right to left.
-//
-//     node desktop/build.mjs OUTPUT
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import clipping from 'polygon-clipping';
 import { bake } from '../suite/build.mjs';
 import { DESKTOP } from './names.mjs';
@@ -53,15 +48,4 @@ export function files() {
       ...(DIRECTED.includes(name) ? [[`${group}/${name}-symbolic-rtl.svg`, symbolic(pieces, true)]] : []),
     ]),
   );
-}
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const out = process.argv[2];
-  if (!out) throw new Error('usage: node desktop/build.mjs OUTPUT');
-  const all = files();
-  for (const [path, content] of all) {
-    mkdirSync(join(out, path, '..'), { recursive: true });
-    writeFileSync(join(out, path), content);
-  }
-  console.log(`${all.length} files`);
 }

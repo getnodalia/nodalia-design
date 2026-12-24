@@ -96,13 +96,13 @@ En egui, `nodalia_theme::icons::suite::paint` los dibuja ajustando los bordes re
 
 `packages/icons/desktop` dibuja con las mismas piezas los iconos que pide un escritorio Linux por su nombre freedesktop, y los usa Nodalix OS a través de [nodalix-icon-theme](https://github.com/getnodalia/nodalix-icon-theme):
 
-| Generador | Qué escribe |
-| --- | --- |
-| `node desktop/build.mjs SALIDA` | Los simbólicos, a 16 px y en una tinta que el escritorio recolorea; los que apuntan a un lado llevan su pareja `-rtl` |
-| `node desktop/color.mjs SALIDA` | Carpetas, tipos de archivo, dispositivos y estados, en color |
-| `node desktop/apps.mjs SALIDA` | Las aplicaciones del sistema que no tienen retrato |
+| Archivo | Qué dibuja | Dónde se escribe |
+| --- | --- | --- |
+| `build.mjs` | Los simbólicos, a 16 px y en una tinta que el escritorio recolorea; los que apuntan a un lado llevan su pareja `-rtl` | `dist/desktop/symbolic` |
+| `color.mjs` | Carpetas, tipos de archivo, dispositivos y estados, en color | `dist/desktop/scalable` |
+| `apps.mjs` | Las aplicaciones del sistema que no tienen retrato | `dist/desktop/apps` |
 
-`names.mjs` reparte los nombres freedesktop entre los dibujos. Si una idea ya existe en el juego de suite se reutiliza con `suite('nombre')`; solo se dibuja aparte lo que es propio de un escritorio (batería, red, volumen).
+`npm run desktop -w @nodalia/icons` los escribe todos. `names.mjs` reparte los nombres freedesktop entre los dibujos. Si una idea ya existe en el juego de suite se reutiliza con `suite('nombre')`; solo se dibuja aparte lo que es propio de un escritorio (batería, red, volumen).
 
 ## Iconos de CAD de dibujo 2D
 

@@ -2,11 +2,6 @@
 // theme's `scalable` folder. Same pieces and joints as the symbolic ones, but every piece has the
 // colour of what it is, in mid tones that hold on a light wallpaper and on a dark one, and a mark
 // that is cut out of a piece shows white or ink instead of what is behind.
-//
-//     node desktop/color.mjs OUTPUT
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { bake } from '../suite/build.mjs';
 import { H, L, P, ci, r4, rp, rr } from '../suite/kit.mjs';
 
@@ -169,15 +164,4 @@ export function color(pieces) {
 /** Every file of the theme: `[path, content]`. */
 export function files() {
   return Object.entries(COLOR).flatMap(([group, icons]) => Object.entries(icons).map(([name, pieces]) => [`${group}/${name}.svg`, color(pieces)]));
-}
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const out = process.argv[2];
-  if (!out) throw new Error('usage: node desktop/color.mjs OUTPUT');
-  const all = files();
-  for (const [path, content] of all) {
-    mkdirSync(join(out, path, '..'), { recursive: true });
-    writeFileSync(join(out, path), content);
-  }
-  console.log(`${all.length} files`);
 }

@@ -1,10 +1,5 @@
 // Writes the icons of Nodalix and of its default apps: one colour per app, filling the tile, and on
 // it the app's object built from the same pieces and joints as every other icon.
-//
-//     node desktop/apps.mjs OUTPUT
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { H, L, P, ci, r4, rr } from '../suite/kit.mjs';
 import { paint } from './color.mjs';
 
@@ -32,8 +27,8 @@ const N = {
   left: 'M64 111.6C68 108 74 105.8 81.5 105.8C87.5 105.8 93 113 99 119.5L103.6 124.2V178C103.6 184.5 97.5 187.5 91.5 185C88.5 183.8 85 181.5 82 179.3L71 171C66.5 167.6 64 162.4 64 156.8Z',
   right: 'M153 120.5V73C153 66.8 159.5 64.6 165 67C167 68 168.5 69 170 70L183.5 80C189.5 84.5 193 91.5 193 99V143.5C191.5 145.5 189 146.8 186 146.8C182 146.8 177 145 170 138Z',
 };
-const mark = (d) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${((x - 128.5) * 0.157 + 12).toFixed(3)} ${((y - 125) * 0.157 + 12).toFixed(3)}`)
-  .replace(/V(-?[\d.]+)/g, (_, y) => `V${((y - 125) * 0.157 + 12).toFixed(3)}`);
+const mark = (d) => d.replace(/(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)/g, (_, x, y) => `${((x - 128.5) * 0.157 + 12).toFixed(3)} ${((y - 125) * 0.157 + 12).toFixed(3)}`)
+  .replace(/V(\d+(?:\.\d+)?)/g, (_, y) => `V${((y - 125) * 0.157 + 12).toFixed(3)}`);
 
 const keys = [0, 1, 2].flatMap((row) => [0, 1, 2].map((column) => [7.9 + column * 4.1, 10.6 + row * 3.7, row === 2 && column === 2]));
 const days = [0, 1, 2].flatMap((row) => [0, 1, 2, 3].map((column) => [6.6 + column * 3.6, 12 + row * 3.1])).filter((_, i) => i !== 6);
@@ -78,10 +73,7 @@ export function app(name) {
     + `<g transform="translate(${offset} ${offset})">${paint(pieces, TONES, ART)}</g></svg>\n`;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const out = process.argv[2];
-  if (!out) throw new Error('usage: node desktop/apps.mjs OUTPUT');
-  mkdirSync(out, { recursive: true });
-  for (const name of Object.keys(APPS)) writeFileSync(join(out, `${name}.svg`), app(name));
-  console.log(`${Object.keys(APPS).length} files`);
+/** Every file: `[path, content]`. */
+export function files() {
+  return Object.keys(APPS).map((name) => [`${name}.svg`, app(name)]);
 }
