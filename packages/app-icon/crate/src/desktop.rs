@@ -122,7 +122,10 @@ pub fn show(dirs: &Dirs, icon: &AppIcon, style: Style) -> io::Result<bool> {
     let Some(text) = with_icon(&source, path) else {
         return Ok(false);
     };
-    write(&file, icon.png(style))?;
+    let picture = icon
+        .desktop_png(style)
+        .ok_or_else(|| io::Error::other("the icon could not be drawn"))?;
+    write(&file, &picture)?;
     write(&own, text.as_bytes())?;
     Ok(true)
 }
@@ -235,6 +238,7 @@ fn program(exec: &str) -> Option<&str> {
 mod tests {
     use super::*;
     use crate::apps::LIENZO;
+    use crate::Pixels;
 
     const ENTRY: &str = "[Desktop Entry]\nType=Application\nName=Lienzo\nExec=lienzo %F\n\
         Icon=dev.danielmiguelt.Lienzo\nActions=new;\n\n[Desktop Action new]\nName=New\n\
@@ -271,7 +275,8 @@ mod tests {
         assert!(show(&dirs, &LIENZO, Style::Work).unwrap());
         let text = own(&dirs);
         let icon = value(&text, "Icon").unwrap();
-        assert_eq!(std::fs::read(icon).unwrap(), LIENZO.png(Style::Work));
+        let drawn = Pixels::decode(&std::fs::read(icon).unwrap()).unwrap();
+        assert_eq!(drawn, LIENZO.desktop_pixels(Style::Work).unwrap());
         assert_eq!(value(&text, WAS), Some("dev.danielmiguelt.Lienzo"));
         assert_eq!(value(&text, "TryExec"), Some("lienzo"));
         assert_eq!(value(&text, "Name"), Some("Lienzo"));

@@ -80,6 +80,47 @@ impl Pixels {
         Self { side, rgba }
     }
 
+    /// A 448 px tile on the 512 px canvas of a Linux icon, over the shadow `tools/app-icon` gives
+    /// the installed ones.
+    pub(crate) fn on_the_desktop(&self) -> Self {
+        const SIDE: usize = 512;
+        const MARGIN: usize = (SIDE - 448) / 2;
+        let mut rgba = Vec::with_capacity(SIDE * SIDE * 4);
+        for y in 0..SIDE {
+            for x in 0..SIDE {
+                let tile = |at: usize| at.checked_sub(MARGIN).filter(|at| *at < self.side);
+                let pixel = tile(y).zip(tile(x)).and_then(|(y, x)| {
+                    let at = (y * self.side + x) * 4;
+                    self.rgba.get(at..at + 4)
+                });
+                let (colour, alpha) = match pixel {
+                    Some(&[r, g, b, a]) => ([r, g, b], f64::from(a) / 255.0),
+                    _ => ([0; 3], 0.0),
+                };
+                // The shadow is black, so it only darkens where the tile is not solid.
+                let below = if alpha < 1.0 { shadow(x, y) } else { 0.0 };
+                let all = alpha + below * (1.0 - alpha);
+                let shown = if all > 0.0 { alpha / all } else { 0.0 };
+                rgba.extend(colour.map(|c| (f64::from(c) * shown).round() as u8));
+                rgba.push((all * 255.0).round() as u8);
+            }
+        }
+        Self { side: SIDE, rgba }
+    }
+
+    /// The picture as a PNG file.
+    pub(crate) fn encoded(&self) -> Option<Vec<u8>> {
+        let side = u32::try_from(self.side).ok()?;
+        let mut file = Vec::new();
+        let mut encoder = png::Encoder::new(&mut file, side, side);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        let mut writer = encoder.write_header().ok()?;
+        writer.write_image_data(&self.rgba).ok()?;
+        writer.finish().ok()?;
+        Some(file)
+    }
+
     /// The picture centred on a clear square of `side` pixels, premultiplied: what macOS draws in
     /// the Dock, where icons keep a margin.
     #[cfg(any(target_os = "macos", test))]
@@ -101,6 +142,31 @@ impl Pixels {
         }
         out
     }
+}
+
+/// How dark the shadow of the tile is at a pixel of the 512 px canvas: rounded squares stacked 10 px
+/// below it, the same ones as `document` in `tools/app-icon/apply.py`, at twice their size there.
+fn shadow(x: usize, y: usize) -> f64 {
+    const STACK: [(f64, f64); 7] = [
+        (12.0, 0.008),
+        (8.4, 0.016),
+        (5.2, 0.022),
+        (2.4, 0.026),
+        (0.0, 0.026),
+        (-2.8, 0.022),
+        (-6.0, 0.02),
+    ];
+    // From the centre of the tile, 224 px to each side with corners of 103.
+    let (dx, dy) = (
+        (x as f64 + 0.5 - 256.0).abs() - 121.0,
+        (y as f64 + 0.5 - 266.0).abs() - 121.0,
+    );
+    let outside = dx.max(0.0).hypot(dy.max(0.0)) + dx.max(dy).min(0.0) - 103.0;
+    let light: f64 = STACK
+        .iter()
+        .map(|(grown, dark)| 1.0 - dark * (grown + 0.5 - outside).clamp(0.0, 1.0))
+        .product();
+    1.0 - light
 }
 
 #[cfg(test)]
@@ -140,6 +206,20 @@ mod tests {
             }
         });
         assert_eq!(half.resized(1).rgba, [240, 0, 0, 128]);
+    }
+
+    #[test]
+    fn the_linux_picture_is_the_size_of_the_installed_icons() {
+        let tile = crate::apps::BUZON.pixels(crate::Style::Work, 448).unwrap();
+        let icon = tile.on_the_desktop();
+        let alpha = |x: usize, y: usize| icon.rgba[(y * 512 + x) * 4 + 3];
+        assert_eq!(icon.side, 512);
+        // The tile fills 32 to 480; around it there is only the shadow, more of it below.
+        assert_eq!((alpha(32, 256), alpha(479, 256)), (255, 255));
+        assert!(alpha(31, 256) < 40 && alpha(480, 256) < 40);
+        assert!(alpha(256, 31) < alpha(256, 480));
+        assert_eq!((alpha(10, 256), alpha(256, 10), alpha(256, 505)), (0, 0, 0));
+        assert_eq!(Pixels::decode(&icon.encoded().unwrap()).unwrap(), icon);
     }
 
     #[test]

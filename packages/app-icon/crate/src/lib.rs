@@ -91,6 +91,16 @@ impl AppIcon {
     pub fn pixels(&self, style: Style, side: usize) -> Option<Pixels> {
         Some(Pixels::decode(self.png(style))?.resized(side))
     }
+
+    /// The drawing as a Linux desktop shows it, a 512 px PNG file: with the margin and the soft
+    /// shadow of the icons the packages install, so it is the size of its neighbours in the dock.
+    pub fn desktop_png(&self, style: Style) -> Option<Vec<u8>> {
+        self.desktop_pixels(style)?.encoded()
+    }
+
+    pub(crate) fn desktop_pixels(&self, style: Style) -> Option<Pixels> {
+        Some(self.pixels(style, 448)?.on_the_desktop())
+    }
 }
 
 /// Shows `style` wherever this system lets the running app do it (see the crate's documentation).
