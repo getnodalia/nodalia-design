@@ -4,6 +4,10 @@ import { H, L, P, ci, inset, r4, rp, rr } from './kit.mjs';
 /** A mesh element: half a joint in from its neighbours. */
 const element = (points) => rp(inset(points, 0.75), 0.7);
 
+/** A block of a diagram or a kind of document, with its symbol in the node. */
+const block = (symbol, tint, w = 2.3) => [P(rr(1.75, 3.25, 20.5, 17.5, 3.5), 'b', { tint: 'slate' }), L(symbol, 'n', { tint, w })];
+const SHEET = 'M6.5 2h6.6c.7 0 1.4.3 1.9.8l4 4c.5.5.8 1.2.8 1.9v10.05A3.25 3.25 0 0 1 16.55 22H6.5a3.25 3.25 0 0 1-3.25-3.25V5.25A3.25 3.25 0 0 1 6.5 2z';
+
 export default {
   line: [
     L('M5 19 19 5', 'b', { tint: 'accent', w: 2.8 }),
@@ -96,4 +100,45 @@ export default {
   probe: [P(rr(9.25, 1.5, 5.5, 13, 1.8), 'b', { turn: 45, tint: 'slate' }), L('M7.5 16.5L4 20', 'b', { tint: 'steel', w: 2 }), L('M14.5 19.5h2l1.3-3 2 5 1.2-2h1', 'n', { tint: 'coral', w: 1.9 })],
   temperature: [P('M10 2.25A3.75 3.75 0 0 1 13.75 6v7.2a5 5 0 1 1-7.5 0V6A3.75 3.75 0 0 1 10 2.25z', 'b', { tint: 'steel' }), H('M10 7v9', { w: 3.6 }), H(ci(10, 16.9, 3.3), { solid: true }), P(ci(10, 16.9, 2.1) + rr(9.2, 8, 1.6, 8, 0.8), 'n', { tint: 'red', flush: true, g: 1 }), L('M17 5h3.5M17 9h2.5M17 13h3.5', 's', { tint: 'slate', w: 2 })],
   run: [P(ci(12, 12, 9.75), 'b', { tint: 'slate' }), P(rp([[9, 7, 1.2], [17, 12, 1.2], [9, 17, 1.2]]), 'n', { tint: 'green' })],
+
+  // Circuits: what a circuit is drawn, simulated and made with.
+  schematic: block('M5.25 12h2.5l1.5-3.5 3 7 3-7 1.5 3.5h2', 'accent', 2.2),
+  'pcb-board': [P(rr(2, 3, 20, 18, 3.5), 'b', { tint: 'green' }), L('M7 8.5h4.5a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 0 1.5 1.5H17', 'n', { tint: 'amber', w: 2, g: 1 }), P(ci(7, 8.5, 1.9) + ci(17, 15.5, 1.9), 'n', { tint: 'amber', g: 1 })],
+  footprint: [L('M2.5 7.5h4M2.5 12h4M2.5 16.5h4M17.5 7.5h4M17.5 12h4M17.5 16.5h4', 'b', { tint: 'steel', w: 2.3 }), P(rr(6, 3, 12, 18, 2.5), 'n', { tint: 'accent' }), H(ci(9.4, 6.6, 1.15), { solid: true, node: true })],
+  'sine-wave': [L('M3 20.5h18', 'b', { tint: 'slate', w: 2.4 }), L('M3 9.75c1.5-4.6 3-6.75 4.5-6.75 3.2 0 5.8 13.25 9 13.25 1.5 0 3-2.15 4.5-6.5', 'n', { tint: 'accent', w: 2.8 })],
+  'charge-curve': [L('M3.5 2.75v15a2.75 2.75 0 0 0 2.75 2.75H21.25', 'b', { tint: 'slate', w: 2.7 }), L('M7.75 16.25c1-6.5 4-10.25 12.75-10.75', 'n', { tint: 'accent', w: 2.8 })],
+  'spice-deck': [P(SHEET, 'b', { tint: 'slate' }), L('M7 14.5c1-3.3 1.9-3.3 2.9-1.2 1.6 3.6 2.7 4.4 5.9-.8', 'n', { tint: 'accent', w: 2.2 })],
+  ground: [L('M12 2.75v8.25M3.5 12h17', 'b', { tint: 'slate', w: 2.8, g: 1 }), L('M7 16.4h10M10.25 20.6h3.5', 'n', { tint: 'accent', w: 2.7 })],
+  via: [P(ci(12, 12, 9.75), 'b', { tint: 'amber' }), H(ci(12, 12, 5), { solid: true }), P(ci(12, 12, 3.1), 'n', { tint: 'slate', flush: true })],
+  'route-trace': [L('M5.5 18.5h3.25a2 2 0 0 0 1.9-1.4l2.7-10.2a2 2 0 0 1 1.9-1.4H18.5', 'b', { tint: 'slate', w: 2.6, g: 1 }), P(ci(5, 18.5, 3), 'b', { tint: 'slate', g: 1 }), P(ci(19, 5.5, 3.2), 'n', { tint: 'amber' })],
+  'wire-trace': [L('M5 18.5h5a2 2 0 0 0 2-2v-9a2 2 0 0 1 2-2h5', 'b', { tint: 'slate', w: 2.6, g: 1 }), P(rr(2, 15.6, 5.75, 5.75, 1.5), 'b', { tint: 'slate', g: 1 }), P(rr(16.25, 2.65, 5.75, 5.75, 1.5), 'n', { tint: 'accent' })],
+  'net-label': [L('M2 12h4', 'b', { tint: 'slate', w: 2.6 }), P('M8.25 6.25h7.4c.8 0 1.5.3 2 .9l3.9 4a1.2 1.2 0 0 1 0 1.7l-3.9 4a2.75 2.75 0 0 1-2 .9H8.25a2.5 2.5 0 0 1-2.5-2.5v-6.5a2.5 2.5 0 0 1 2.5-2.5z', 'n', { tint: 'accent' }), H('M9.5 12h5.5', { w: 2, node: true })],
+  'no-connect': [L('M2.5 12h7', 'b', { tint: 'slate', w: 2.8 }), L('M13 7.5l8 9M21 7.5l-8 9', 'n', { tint: 'red', w: 2.8 })],
+
+  // Mathematics: documents, and the blocks of a diagram.
+  blocks: [P(rp([[12, 1.7, 1.2], [20.7, 6.5, 1.2], [12, 11.3, 1.2], [3.3, 6.5, 1.2]]), 'n', { tint: 'accent' }), P(rp([[2.5, 8.1, 1], [11.25, 12.8, 1], [11.25, 22.3, 1.2], [2.5, 17.5, 1.2]]), 'b', { tint: 'steel' }), P(rp([[21.5, 8.1, 1], [21.5, 17.5, 1.2], [12.75, 22.3, 1.2], [12.75, 12.8, 1]]), 'b', { tint: 'slate' })],
+  'math-blocks': [L('M8 6.25h6.25a2.5 2.5 0 0 1 2.5 2.5V14', 'b', { tint: 'steel', w: 2.4, g: 1 }), P(rr(2.25, 2.25, 8.25, 8.25, 2.2), 'b', { tint: 'slate', g: 1 }), P(rr(12.25, 13.5, 9.25, 8.25, 2.2), 'n', { tint: 'accent' })],
+  'math-document': [P(SHEET, 'b', { tint: 'slate' }), L('M7.5 11.25h8M7.5 16h5', 'n', { tint: 'accent', w: 2.2 })],
+  'math-script': [P(SHEET, 'b', { tint: 'slate' }), L('M7.25 10.5l3 2.8-3 2.8M12.5 17h3', 'n', { tint: 'accent', w: 2.1 })],
+  'math-notebook': [P(rr(4, 2, 17.75, 20, 3.25), 'b', { tint: 'slate' }), L('M2.5 7h4M2.5 12h4M2.5 17h4', 'b', { tint: 'steel', w: 2 }), L('M17.5 7.25c-1.9-1.2-2.9 0-3.1 2.1l-.7 5.3c-.2 2.1-1.2 3.3-3.1 2.1', 'n', { tint: 'accent', w: 2.2 })],
+  'math-workspace': [P(r4(2.25, 3.25, 19.5, 4.75, 3.25, 3.25, .5, .5), 'n', { tint: 'accent' }), P(r4(2.25, 9.5, 6.25, 11.25, .5, .5, .5, 3.25), 'b', { tint: 'steel' }), P(r4(10, 9.5, 11.75, 11.25, .5, .5, 3.25, .5), 'b', { tint: 'slate' })],
+  'math-matrix': [P(r4(2.25, 2.25, 5.5, 5.5, 2.2, .5, .5, .5) + r4(9.25, 2.25, 5.5, 5.5, .5, .5, .5, .5) + r4(2.25, 9.25, 5.5, 5.5, .5, .5, .5, .5) + r4(16.25, 9.25, 5.5, 5.5, .5, .5, .5, .5) + r4(9.25, 16.25, 5.5, 5.5, .5, .5, .5, .5) + r4(16.25, 2.25, 5.5, 5.5, .5, 2.2, .5, .5) + r4(2.25, 16.25, 5.5, 5.5, .5, .5, .5, 2.2) + r4(16.25, 16.25, 5.5, 5.5, .5, .5, 2.2, .5), 'b', { tint: 'slate' }), P(r4(9.25, 9.25, 5.5, 5.5, .5, .5, .5, .5), 'n', { tint: 'accent' })],
+  'math-gain': [P(rp([[4, 2, 1.6], [21.75, 12, 1.6], [4, 22, 1.6]]), 'b', { tint: 'slate' }), L('M7.75 12h5.5', 'n', { tint: 'accent', w: 2.4 })],
+  'math-sum': [P(ci(12, 12, 9.75), 'b', { tint: 'slate' }), L('M12 7v10M7 12h10', 'n', { tint: 'accent', w: 2.6 })],
+  'math-integrator': block('M15.25 7.25c-1.7-1.1-2.7-.1-2.9 1.6l-.7 6.3c-.2 1.7-1.2 2.7-2.9 1.6', 'accent'),
+  'math-derivative': block('M12 7.5l5 8.75h-10z', 'accent', 2.2),
+  'math-delay': block('M6.25 9h4.25l-4.25 6h4.25M14 9.75h4', 'accent', 2.1),
+  'math-sine': block('M5.25 12c2.2-6.2 4.5-6.2 6.75 0s4.55 6.2 6.75 0', 'accent'),
+  'math-step': block('M5.5 15.5h6.5v-7h6.5', 'accent'),
+  'math-constant': block('M14.8 9.4a3.75 3.75 0 1 0 0 5.2', 'accent', 2.5),
+  'math-transfer': block('M6.5 12h11M9 8h6M9 16h6', 'accent', 2),
+  'math-scope': block('M5 13.5l2.5-5 3 7 3-7 3 7 2.3-5', 'accent', 2.1),
+  'math-lookup': block('M5.75 15.75l3.5-4.25 3.25 2.25 5.5-5.75', 'accent', 2.4),
+  'math-subsystem': [P(rr(1.75, 3.25, 20.5, 17.5, 3.5), 'b', { tint: 'slate' }), L('M9 9.5h3a2 2 0 0 1 2 2v3', 'n', { tint: 'accent', w: 1.8, g: 1 }), P(rr(5.25, 7, 5, 5, 1.3) + rr(12.75, 12.25, 5, 5, 1.3), 'n', { tint: 'accent', g: 1 })],
+  'math-mux': [L('M2.75 6h8M2.75 12h8M2.75 18h8M16 12h5.5', 'b', { tint: 'slate', w: 2.5 }), P(rr(10.5, 2.25, 5, 19.5, 1.8), 'n', { tint: 'accent' })],
+  // Running code.
+  bug: [L('M6.75 11.25L3 9M6.5 15H2.25M7 18.25L3.75 21M17.25 11.25L21 9M17.5 15h4.25M17 18.25L20.25 21', 'b', { tint: 'slate', w: 2 }), P(rr(6.75, 9.25, 10.5, 12.5, 5.25), 'b', { tint: 'slate' }), P(r4(8, 2.25, 8, 5.5, 4, 4, 1, 1), 'n', { tint: 'red' })],
+  'step-over': [L('M3.25 13a8.6 8.6 0 0 1 15.4-4', 'b', { tint: 'slate', w: 2.7 }), L('M20.25 3.75v6.5h-6.5', 'b', { tint: 'slate', w: 2.7 }), P(ci(12, 18, 3.1), 'n', { tint: 'accent' })],
+  'step-into': [L('M12 2.75v9.5M7.25 8l4.75 4.75L16.75 8', 'b', { tint: 'slate', w: 2.7 }), P(ci(12, 18.9, 3.1), 'n', { tint: 'accent' })],
+  'step-out': [L('M12 13.25v-9.5M7.25 8L12 3.25 16.75 8', 'b', { tint: 'slate', w: 2.7 }), P(ci(12, 18.9, 3.1), 'n', { tint: 'accent' })],
 };

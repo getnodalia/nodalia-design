@@ -35,12 +35,7 @@ pub fn search_field(ui: &mut Ui, look: &Look, text: &mut String, hint: &str) -> 
         .rect_filled(rect, layout::ROW_RADIUS, color(p.control_field_bg));
     if let Some(glyph) = icons::get("search") {
         let r = Rect::from_center_size(pos2(rect.left() + 16.0, rect.center().y), vec2(14.0, 14.0));
-        icons::paint(
-            ui.painter(),
-            r,
-            glyph,
-            icons::Style::regular(color(p.text_tertiary)),
-        );
+        super::paint_system(ui.painter(), r, look, glyph, color(p.text_tertiary));
     }
     let inner = Rect::from_min_max(pos2(rect.left() + 30.0, rect.top()), rect.right_bottom());
     ui.put(
@@ -100,7 +95,7 @@ pub fn section_nav(ui: &mut Ui, look: &Look, selected: usize, sections: &[Sectio
         if let Some(glyph) = icons::get(section.icon) {
             let r = Rect::from_min_size(pos2(x, rect.center().y - 8.0), vec2(16.0, 16.0));
             let tint = if on { ink } else { color(p.text_secondary) };
-            icons::paint(painter, r, glyph, icons::Style::regular(tint));
+            super::paint_system(painter, r, look, glyph, tint);
         }
         x += 26.0;
         let font = if on { label() } else { body() };
