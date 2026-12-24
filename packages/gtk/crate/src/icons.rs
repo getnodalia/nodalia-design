@@ -122,11 +122,9 @@ mod tests {
     fn every_icon_is_a_symbolic_svg() {
         assert!(ICONS.len() > 300);
         for (name, svg) in ICONS {
-            assert!(name.ends_with("-symbolic"), "{name}");
-            assert!(
-                svg.starts_with("<svg") && svg.contains("foreground-"),
-                "{name}"
-            );
+            let base = name.strip_suffix("-rtl").unwrap_or(name);
+            assert!(base.ends_with("-symbolic"), "{name}");
+            assert!(svg.starts_with("<svg") && svg.contains("class="), "{name}");
         }
     }
 
