@@ -41,7 +41,7 @@ const places = {
   'folder-drag-accept': open,
   'user-home': folder(H('M12 11.3l3.800 3.05c.2.15.3.4.3.65V17.500a.8.8 0 0 1-.8.8H8.700a.8.8 0 0 1-.8-.8V15c0-.25.100-.5.3-.65z', { solid: true })),
   'user-bookmarks': folder(H('M9.300 11.7h5.400a.5.5 0 0 1 .5.5v5.700c0 .45-.5.7-.85.4L12 16.5l-2.35 1.8c-.35.3-.85.050-.85-.4v-5.7a.5.5 0 0 1 .5-.5z', { solid: true })),
-  'user-desktop': [P(rr(1.5, 3, 21, 14.5, 3), 'b', { tint: 'slate' }), H(rr(3.4, 4.9, 17.2, 10.7, 1.4), { solid: true, tint: 'aqua' }), P(rr(6.5, 12.3, 11, 2.2, 1.1), 'n', { flush: true, tint: 'white' }), P(rr(7.5, 19.2, 9, 2.4, 1.2), 'b', { tint: 'steel' })],
+  'user-desktop': folder(H(rr(7.6, 11.9, 8.8, 5, 1.1) + 'M10.25 18.9h3.5', { w: 1.4 })),
   'user-trash': tint(trash(false), 'steel', 'aqua'),
   'network-server': rack('aqua'),
   'network-workgroup': [L('M12 9v4.5M5.500 17v-1.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2V17', 'b', { w: 2, g: 'net', tint: 'steel' }), P(rr(7.5, 2, 9, 7.5, 2), 'n', { tint: 'aqua' }), P(rr(1.75, 15.5, 7.5, 6.5, 1.9), 'b', { tint: 'slate' }), P(rr(14.75, 15.5, 7.5, 6.5, 1.9), 'b', { tint: 'slate' })],
