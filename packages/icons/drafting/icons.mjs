@@ -132,7 +132,7 @@ export const DRAWINGS = {
   text: ['annotate', (k) => { letterA(k, 7, 24, 18, 19, 'made', 2.7); k.guide(line(3, 28, 29, 28)); k.pick(4.5, 28); }],
   'm-text': ['annotate', (k) => {
     k.plate(rect(4, 5, 24, 22, 1.5));
-    letterA(k, 8, 17, 7, 8.5, 'made', 1.9);
+    letterA(k, 8, 17, 7, 8.5, 'made', k.small ? 1.9 : 1.9);
     for (const [a, y, b] of [[18.5, 10, 24.5], [18.5, 14, 24.5], [8, 20.5, 24.5], [8, 23.8, 18]]) k.pen(line(a, y, b, y), 'ink', 1.2);
     k.pick(4, 5); k.pick(28, 27);
   }],
@@ -171,7 +171,7 @@ export const DRAWINGS = {
   extend: ['modify', (k) => { k.old(line(27, 3.5, 27, 28.5)); k.old(line(4, 16, 13, 16)); k.made(line(13, 16, 21, 16)); k.tip(26, 16, 1, 0); k.pick(13, 16); }],
   fillet: ['modify', (k) => { k.ghost(line(6, 14, 6, 26, 18, 26)); k.old(line(6, 4, 6, 13)); k.old(line(19, 26, 28, 26)); k.made('M6 13A13 13 0 0 0 19 26'); k.pick(6, 13); k.pick(19, 26); }],
   chamfer: ['modify', (k) => { k.ghost(line(6, 14, 6, 26, 18, 26)); k.old(line(6, 4, 6, 13)); k.old(line(19, 26, 28, 26)); k.made(line(6, 13, 19, 26)); k.pick(6, 13); k.pick(19, 26); }],
-  array: ['modify', (k) => { for (const row of [0, 1, 2]) for (const column of [0, 1, 2]) k.plate(rect(4.4 + 8.8 * column, 4.4 + 8.8 * row, 5.6, 5.6, 0.6), column === 0 && row === 2 ? 'old' : 'made'); }],
+  array: ['modify', (k) => { for (const y of [4.4, 13.2, 22]) for (const x of [4.4, 13.2, 22]) k.plate(rect(x, y, 5.6, 5.6, 0.6), x === 4.4 && y === 22 ? 'old' : 'made'); }],
   'array-polar': ['modify', (k) => { k.ghost(circle(16, 16, 10.5)); for (let i = 0; i < 6; i++) { const t = (i * Math.PI) / 3 - Math.PI / 2; k.plate(circle(16 + 10.5 * Math.cos(t), 16 + 10.5 * Math.sin(t), 3.1), i ? 'made' : 'old'); } k.snap(16, 16); }],
   stretch: ['modify', (k) => { k.old(line(18, 9, 4, 9, 4, 23, 18, 23)); k.made(line(18, 9, 28, 9, 28, 23, 18, 23)); k.guide(line(18, 4, 18, 28)); k.arrow(12, 16, 24.5, 16); }],
   break: ['modify', (k) => { k.made(line(3.5, 20, 12, 20)); k.made(line(20, 20, 28.5, 20)); k.gone(line(13.5, 20, 19, 20)); k.old(line(15, 5, 12.6, 12.5)); k.old(line(21, 5, 18.6, 12.5)); }],
