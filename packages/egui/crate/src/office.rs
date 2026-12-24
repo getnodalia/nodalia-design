@@ -336,7 +336,12 @@ pub fn nav_row_with(
     if let Some(icon) = icons::get(icon) {
         let glyph =
             Rect::from_center_size(pos2(rect.left() + 22.0, rect.center().y), vec2(18.0, 18.0));
-        icons::paint(painter, glyph, icon, icons::Style::bold(ink));
+        let accent = if enabled {
+            color(p.accent_default)
+        } else {
+            ink
+        };
+        icons::suite::paint_tool(painter, glyph, icon, ink, accent);
     }
     let font = if selected {
         look.bold_font(14.0)
