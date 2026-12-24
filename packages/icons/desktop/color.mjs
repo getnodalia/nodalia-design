@@ -14,7 +14,7 @@ const SIZE = 64;
 const TONES = {
   aqua: '#2FC3D6', lagoon: '#1590A8', ink: '#232A3D', white: '#FFFFFF', paper: '#E6EBF3', mist: '#C3CCDB', steel: '#929EB6', slate: '#6B7894',
   blue: '#3B7BEB', sky: '#9CC2FA', green: '#1FA468', mint: '#8FDDB6', orange: '#EE7434', peach: '#FBC19C', violet: '#7856E2', lilac: '#C3B2F8',
-  pink: '#E2508F', rose: '#F7B1CE', amber: '#F2A422', cream: '#FBD78F', red: '#E5484D', blush: '#F6ABAB', graphite: '#55617C', night: '#3F4A67',
+  pink: '#E2508F', rose: '#F7B1CE', amber: '#F2A422', cream: '#FBD78F', red: '#E5484D', coral: '#F0605A', blush: '#F6ABAB', graphite: '#55617C', night: '#3F4A67',
 };
 
 const tint = (pieces, body, node = body) => pieces.map((p) => (p.tint || p.kind === 'H' ? p : { ...p, tint: p.role === 'n' ? node : body }));
@@ -75,6 +75,7 @@ const PLAY = H(rp([[9.25, 11.5, .9], [16, 15.5, .9], [9.25, 19.5, .9]]), { solid
 const NOTE = [H('M10.300 18.25v-5.5l5.200-1.15v5.300', { w: 1.45 }), H(ci(8.95, 18.25, 1.95) + ci(14.15, 16.9, 1.95), { solid: true })];
 const CODE = H('M9.400 12.5l-2.9 3 2.9 3M14.600 12.5l2.900 3-2.9 3', { w: 1.7 });
 const COG = H(ci(12, 15.5, 2.6) + 'M12 11.4v1.500M12 18.1v1.500M7.900 15.5h1.500M14.600 15.5h1.500M9.100 12.6l1.050 1.05M13.850 17.35l1.050 1.05M14.900 12.6l-1.05 1.05M10.150 17.35L9.100 18.4', { w: 1.45 });
+const SOLID = file('lagoon', 'aqua', H('M12 11.25l4 2.2v4.300l-4 2.2-4-2.2v-4.3zM8 13.45l4 2.2 4-2.2M12 15.65v4.300', { w: 1.3 }));
 const mimetypes = {
   'text-x-generic': file('steel', 'mist', LINES),
   'text-x-preview': file('steel', 'mist', H(ci(11.25, 14.75, 2.9), { w: 1.6 }), H('M13.500 17l2.250 2.25', { w: 1.8 })),
@@ -90,7 +91,11 @@ const mimetypes = {
   'application-x-sharedlib': file('steel', 'mist', COG),
   'application-x-firmware': file('graphite', 'mist', H(rr(8.75, 12.25, 6.5, 6.5, 1.2) + 'M10.500 10.9v1M13.500 10.9v1M10.500 19v1.100M13.500 19v1.100M7.400 14h1M7.400 17h1M15.600 14h1M15.600 17h1', { w: 1.3 })),
   'application-x-generic': file('mist', 'steel', H('M8.200 15.5h.01M12 15.5h.01M15.800 15.5h.01', { w: 2.2 })),
-  model: file('lagoon', 'aqua', H('M12 11.25l4 2.2v4.300l-4 2.2-4-2.2v-4.3zM8 13.45l4 2.2 4-2.2M12 15.65v4.300', { w: 1.3 })),
+  model: SOLID, 'model-x-generic': SOLID,
+  // The shared types call a solid an image where they give no icon of their own.
+  ...Object.fromEntries(['stl', 'obj', 'mtl', '3mf', 'step', 'iges', 'gltf-binary', 'gltf+json', 'vrml'].map((type) => [`model-${type}`, SOLID])),
+  'application-pdf': file('red', 'blush', H(rr(7, 12, 4, 3.6, .8), { solid: true }), H('M13.5 12.75h3M13.5 15h3M7.75 18.6h8.75', { w: 1.5 })),
+  'x-office-calendar': file('coral', 'blush', H(rr(7.4, 12.4, 9.2, 7, 1.2), { w: 1.4 }), H('M7.4 14.6h9.2M10 11.1v1.6M14 11.1v1.6', { w: 1.4 })),
   'x-office-document': file('blue', 'sky', LINES), 'x-office-document-template': template('blue', 'sky', LINES),
   'x-office-spreadsheet': file('green', 'mint', GRID), 'x-office-spreadsheet-template': template('green', 'mint', GRID),
   'x-office-presentation': file('orange', 'peach', SLIDE), 'x-office-presentation-template': template('orange', 'peach', SLIDE),
