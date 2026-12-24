@@ -92,7 +92,8 @@ unsafe fn adopt(hwnd: HWND) {
         SetWindowSubclass(hwnd, Some(procedure), SUBCLASS, 0);
         let bare = borderless(style);
         if bare != style {
-            SetWindowLongPtrW(hwnd, GWL_STYLE, bare as isize);
+            // `as _`: on 32-bit Windows this is `SetWindowLongW`, which takes an `i32`.
+            SetWindowLongPtrW(hwnd, GWL_STYLE, bare as _);
             SetWindowPos(
                 hwnd,
                 std::ptr::null_mut(),
