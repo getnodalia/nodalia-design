@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use egui::{
-    mutex::Mutex, vec2, Color32, CornerRadius, FontId, IconData, Id, Rect, Role, Sense, Stroke,
-    StrokeKind, TextureHandle, TextureOptions, Ui, ViewportCommand, WidgetInfo,
+    mutex::Mutex, vec2, Align, Color32, CornerRadius, FontId, IconData, Id, Layout, Rect, Role,
+    Sense, Stroke, StrokeKind, TextureHandle, TextureOptions, Ui, ViewportCommand, WidgetInfo,
 };
 
 use crate::{preference, show_in_system, texts, AppIcon, Style};
@@ -109,13 +109,16 @@ impl Chooser {
     pub fn ui(&mut self, ui: &mut Ui, language: &str) -> bool {
         let words = texts(language);
         let mut chosen = None;
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
-            for style in Style::ALL {
-                if self.option(ui, style, words.style(style)) {
-                    chosen = Some(style);
+        // From the top, or a grid centres its cell on the row's last height and the drawings move.
+        ui.with_layout(Layout::top_down(Align::Min), |ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
+                for style in Style::ALL {
+                    if self.option(ui, style, words.style(style)) {
+                        chosen = Some(style);
+                    }
                 }
-            }
+            });
         });
         if self.failed {
             ui.colored_label(ui.visuals().error_fg_color, words.failed);
@@ -297,6 +300,50 @@ mod tests {
             vec![button(true)],
             vec![button(false)],
         ]
+    }
+
+    /// Office and Engineering lay their Preferences out in a grid, with the title in one column.
+    #[test]
+    fn in_a_grid_the_rows_around_it_stay_clear() {
+        let ctx = egui::Context::default();
+        let mut chooser = Chooser::load(&PLUMA, None);
+        let mut texts = Vec::new();
+        for _ in 0..4 {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(600.0, 400.0))),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                egui::Grid::new("preferences")
+                    .num_columns(2)
+                    .show(ui, |ui| {
+                        ui.label("above");
+                        ui.end_row();
+                        ui.label("title");
+                        chooser.ui(ui, "es");
+                        ui.end_row();
+                        ui.label("below");
+                        ui.end_row();
+                    });
+            });
+            output.textures_delta.clear();
+            texts = output
+                .shapes
+                .iter()
+                .filter_map(|shape| match &shape.shape {
+                    egui::Shape::Text(text) => {
+                        Some((text.galley.text().to_owned(), text.visual_bounding_rect()))
+                    }
+                    _ => None,
+                })
+                .collect();
+        }
+        let at = |name: &str| texts.iter().find(|(text, _)| text == name).unwrap().1;
+        let name = at("La pieza");
+        assert_eq!(at("La cara").top(), name.top());
+        assert!(at("below").top() >= name.bottom(), "{texts:?}");
+        let gap = name.top() - (8.0 + TILE + 10.0) - at("above").bottom();
+        assert!((0.0..16.0).contains(&gap), "{gap} px over the drawings");
     }
 
     #[test]
