@@ -6,6 +6,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ### Añadido
 - `packages/app-icon` (nuevo): los iconos de 28 apps, dibujados en código en tres juegos con la misma figura histórica: la cara (el oficial), la obra y la pieza. El crate `nodalia-app-icon` deja elegir uno en Preferencias, en 38 idiomas, y lo enseña en la ventana, el dock y el menú de aplicaciones hasta donde deja cada sistema. `docs/iconography.md` tiene la regla nueva.
+- `nodalia-gtk`: función `app-icon` con `app_icon_picker`, el control de Preferencias para elegir el icono de la app.
 - `tools/app-icon/apply.py`: pone el icono oficial en un repositorio, en todos sus tamaños y formatos.
 - `nodalia-update`: la ventana de actualizaciones y sus errores hablan ya 30 idiomas (antes español e inglés). `Language::from_code` devuelve `Language::Other("fr")` y similares; las apps que ya la llaman solo tienen que mover el pin. Las notas de versión siguen en español e inglés.
 - `nodalia-region` (crate nuevo, `packages/region`): el formato regional del sistema (coma o punto decimal, miles, fechas, hora y moneda) en Linux, macOS, Windows y el navegador, independiente del idioma de la app, con más de cien regiones. Escribe y lee números y fechas. Especificación en `docs/integration/region.md`.

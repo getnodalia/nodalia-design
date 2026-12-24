@@ -15,9 +15,12 @@ gtk = { package = "gtk4", version = "0.11", features = ["v4_20"] }
 pango = { version = "0.22", features = ["v1_56"] }
 # Optional: lets relm4's `view!` nest children inside NDL containers, as it does for GTK's own.
 relm4 = { version = "0.11", default-features = false, optional = true }
+# Optional: the app's icon in three styles and the Preferences control that chooses one.
+nodalia-app-icon = { path = "../../app-icon/crate", optional = true }
 
 [features]
 relm4 = ["dep:relm4"]
+app-icon = ["dep:nodalia-app-icon"]
 
 # Standalone on purpose: apps take this crate as a git dependency into their own workspace.
 [workspace]

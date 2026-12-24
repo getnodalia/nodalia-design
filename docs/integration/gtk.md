@@ -78,6 +78,8 @@ Clases para la app:
 
 En la barra lateral, la fila activa se **invierte** (fondo del color del texto, texto del color del marco) en lugar de teñirse: el acento se reserva para el progreso, el foco y la acción principal. Los controles de ventana son una cápsula con tres píldoras y glifos propios; cerrar se vuelve coral bajo el puntero.
 
+Con la función `app-icon`, `ndl::app_icon_picker` es el control de Preferencias con el que la persona elige el icono de la app (ver `packages/app-icon/README.md`).
+
 ## Comprobación en un GTK real
 
 ```sh

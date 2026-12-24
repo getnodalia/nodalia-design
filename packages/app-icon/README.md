@@ -43,8 +43,21 @@ icon.ui(ui, language);
 
 `texture(ctx, icon, style, puntos)` da el dibujo para el inicio y Acerca de. La elección se guarda en el
 archivo `app-icon` de la carpeta de ajustes de la app. Sin la función `egui`, el crate no lleva ninguna
-interfaz: una app GTK lee `preference`, llama a `show_in_system` y dibuja su control con `AppIcon::png` y
-`texts`.
+interfaz.
+
+## Usarlo en una app GTK
+
+Con la función `app-icon` de `nodalia-gtk`:
+
+```rust
+use ndl::nodalia_app_icon::{apps::VINILO, preference, show_in_system};
+// al arrancar, con la ventana ya abierta
+if let Err(e) = show_in_system(&VINILO, preference::style(Some(&dir))) { /* al registro */ }
+// en Preferencias
+group.add(&ndl::app_icon_picker(&VINILO, Some(dir), language));
+```
+
+## Tamaño
 
 Un binario solo lleva los tres dibujos de su app (unos 60 KB).
 

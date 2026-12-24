@@ -309,6 +309,7 @@ jobs:
         run: |
           cargo fmt --check
           cargo clippy --all-targets -- -D warnings
-          xvfb-run -a cargo test
+          cargo clippy --all-targets --features app-icon -- -D warnings
+          xvfb-run -a cargo test --features app-icon
       - name: GTK parses every stylesheet and resolves every variable
         run: xvfb-run -a python3 packages/gtk/tools/check-gtk.py
