@@ -1,0 +1,284 @@
+// SPDX-License-Identifier: MIT
+//! The choice in an egui app: the window's icon, showing it at start and the Preferences control.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use egui::{
+    vec2, Color32, CornerRadius, FontId, IconData, Id, Rect, Role, Sense, Stroke, StrokeKind,
+    TextureHandle, TextureOptions, Ui, ViewportCommand, WidgetInfo,
+};
+
+use crate::{preference, show_in_system, texts, AppIcon, Style};
+
+/// The drawing's side in the Preferences control, in points.
+const TILE: f32 = 72.0;
+/// One option's width; the name goes under the drawing.
+const OPTION: f32 = 104.0;
+/// The drawing's own corners: 112 on a 512 tile.
+const ROUNDING: f32 = TILE * 112.0 / 512.0;
+
+/// The person's choice of icon. Keep it with the app's state:
+///
+/// ```ignore
+/// let mut icon = Chooser::load(&nodalia_app_icon::apps::LIENZO, settings_folder());
+/// let window = egui::ViewportBuilder::default().with_icon(icon.window_icon());
+/// // once, on the first frame
+/// let _ = icon.start();
+/// // in Preferences
+/// icon.ui(ui, language);
+/// ```
+#[derive(Debug)]
+pub struct Chooser {
+    icon: &'static AppIcon,
+    dir: Option<PathBuf>,
+    style: Style,
+    failed: bool,
+}
+
+impl Chooser {
+    /// Reads the choice from the app's settings folder. With no folder it lasts until the app closes.
+    pub fn load(icon: &'static AppIcon, dir: Option<PathBuf>) -> Self {
+        let style = preference::style(dir.as_deref());
+        Self {
+            icon,
+            dir,
+            style,
+            failed: false,
+        }
+    }
+
+    pub fn style(&self) -> Style {
+        self.style
+    }
+
+    /// The icon to open the window with. On macOS it is empty, which keeps the bundle's: a window
+    /// has none there, and [`Self::start`] sets the Dock's.
+    pub fn window_icon(&self) -> IconData {
+        if cfg!(target_os = "macos") {
+            return IconData::default();
+        }
+        window_icon(self.icon, self.style)
+    }
+
+    /// Shows the choice in the dock, the taskbar and the app menu. Call it once, on the first
+    /// frame. A failure here is not shown to the person, who asked for nothing; it is returned for
+    /// the log.
+    ///
+    /// # Errors
+    /// See [`show_in_system`].
+    pub fn start(&self) -> std::io::Result<()> {
+        show_in_system(self.icon, self.style)
+    }
+
+    /// Saves and shows another style.
+    pub fn choose(&mut self, ctx: &egui::Context, style: Style) {
+        self.style = style;
+        // eframe sets a window's icon this way on Linux; Windows would only change the small one,
+        // so `show_in_system` does both there.
+        if cfg!(not(any(target_os = "macos", windows))) {
+            let icon = Arc::new(window_icon(self.icon, style));
+            ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, ViewportCommand::Icon(Some(icon)));
+        }
+        let saved = self
+            .dir
+            .as_deref()
+            .map_or(Ok(()), |dir| preference::set_style(dir, style));
+        let shown = show_in_system(self.icon, style);
+        self.failed = saved.is_err() || shown.is_err();
+    }
+
+    /// The Preferences control: the three drawings side by side with their names, in the app's own
+    /// colours. Returns whether the choice changed; it is already saved and shown.
+    pub fn ui(&mut self, ui: &mut Ui, language: &str) -> bool {
+        let words = texts(language);
+        let mut chosen = None;
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
+            for style in Style::ALL {
+                if self.option(ui, style, words.style(style)) {
+                    chosen = Some(style);
+                }
+            }
+        });
+        if self.failed {
+            ui.colored_label(ui.visuals().error_fg_color, words.failed);
+        } else if cfg!(any(target_os = "macos", windows)) && self.style != Style::default() {
+            ui.weak(words.closed);
+        }
+        match chosen {
+            Some(style) if style != self.style || self.failed => {
+                self.choose(ui.ctx(), style);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn option(&self, ui: &mut Ui, style: Style, name: &str) -> bool {
+        let selected = style == self.style;
+        let visuals = ui.visuals().clone();
+        let text = if selected {
+            visuals.strong_text_color()
+        } else {
+            visuals.text_color()
+        };
+        let font = FontId::proportional(13.0);
+        let name_galley = ui.painter().layout(name.to_owned(), font, text, OPTION);
+        let height = 8.0 + TILE + 10.0 + name_galley.size().y + 6.0;
+        let (rect, response) = ui.allocate_exact_size(vec2(OPTION, height), Sense::CLICK);
+        response.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, selected, name));
+        if !ui.is_rect_visible(rect) {
+            return response.clicked();
+        }
+        let painter = ui.painter();
+        if response.hovered() || response.has_focus() {
+            let radius = CornerRadius::same(12);
+            painter.rect_filled(rect, radius, visuals.widgets.hovered.weak_bg_fill);
+            if response.has_focus() {
+                painter.rect_stroke(rect, radius, visuals.selection.stroke, StrokeKind::Inside);
+            }
+        }
+        let top = egui::pos2(rect.center().x - TILE / 2.0, rect.top() + 8.0);
+        let tile = Rect::from_min_size(top, vec2(TILE, TILE));
+        if let Some(texture) = texture(ui.ctx(), self.icon, style, TILE) {
+            let whole = Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
+            painter.image(texture.id(), tile, whole, Color32::WHITE);
+        }
+        if selected {
+            let ring = Stroke::new(2.5, visuals.selection.bg_fill);
+            let radius = CornerRadius::from(ROUNDING + 4.0);
+            painter.rect_stroke(tile.expand(4.0), radius, ring, StrokeKind::Middle);
+        }
+        let at = egui::pos2(
+            rect.center().x - name_galley.size().x / 2.0,
+            tile.bottom() + 10.0,
+        );
+        painter.galley(at, name_galley, text);
+        response
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .clicked()
+    }
+}
+
+fn window_icon(icon: &AppIcon, style: Style) -> IconData {
+    // Big enough for a dock on a dense screen; X11 refuses properties much bigger than this.
+    icon.pixels(style, 128)
+        .map_or_else(IconData::default, |pixels| IconData {
+            width: pixels.side as u32,
+            height: pixels.side as u32,
+            rgba: pixels.rgba,
+        })
+}
+
+/// The drawing at `points`, sharp on this screen. It is made once per size and kept by egui, so
+/// asking every frame is cheap. Also for the app's own Home and About.
+pub fn texture(
+    ctx: &egui::Context,
+    icon: &AppIcon,
+    style: Style,
+    points: f32,
+) -> Option<TextureHandle> {
+    let side = (points * ctx.pixels_per_point()).round().clamp(16.0, 512.0) as usize;
+    let id = Id::unique(("nodalia-app-icon", icon.id, style, side));
+    if let Some(ready) = ctx.data(|data| data.get_temp::<TextureHandle>(id)) {
+        return Some(ready);
+    }
+    let pixels = icon.pixels(style, side)?;
+    let image = egui::ColorImage::from_rgba_unmultiplied([pixels.side; 2], &pixels.rgba);
+    let made = ctx.load_texture("nodalia-app-icon", image, TextureOptions::LINEAR);
+    ctx.data_mut(|data| data.insert_temp(id, made.clone()));
+    Some(made)
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+    use crate::apps::PLUMA;
+
+    /// The tests must not touch the menu of the person who runs them.
+    fn no_desktop() {
+        let nowhere = std::env::temp_dir().join("nodalia-app-icon-none");
+        std::env::set_var("XDG_DATA_HOME", &nowhere);
+        std::env::set_var("XDG_DATA_DIRS", &nowhere);
+    }
+
+    /// Draws Preferences once and returns where each option is, left to right.
+    fn frame(
+        ctx: &egui::Context,
+        chooser: &mut Chooser,
+        events: Vec<egui::Event>,
+    ) -> (bool, Vec<Rect>) {
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(600.0, 300.0))),
+            events,
+            ..Default::default()
+        };
+        let mut changed = false;
+        let mut start = egui::Pos2::ZERO;
+        let mut output = ctx.run_ui(input, |ui| {
+            start = ui.cursor().min;
+            changed = chooser.ui(ui, "es");
+        });
+        output.textures_delta.clear();
+        let option = |i: u8| {
+            let left = start + vec2(f32::from(i) * (OPTION + 8.0), 0.0);
+            Rect::from_min_size(left, vec2(OPTION, TILE))
+        };
+        (changed, (0..3).map(option).collect())
+    }
+
+    fn click(at: egui::Pos2) -> Vec<Vec<egui::Event>> {
+        let button = |pressed| egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        vec![
+            vec![egui::Event::PointerMoved(at)],
+            vec![button(true)],
+            vec![button(false)],
+        ]
+    }
+
+    #[test]
+    fn picking_a_drawing_saves_it_and_picking_it_again_does_nothing() {
+        no_desktop();
+        let dir = std::env::temp_dir().join(format!("nodalia-app-icon-ui-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let ctx = egui::Context::default();
+        let mut chooser = Chooser::load(&PLUMA, Some(dir.clone()));
+        assert_eq!(chooser.style(), Style::Face);
+        let options = frame(&ctx, &mut chooser, vec![]).1;
+
+        for (at, expected, changes) in [
+            (1, Style::Work, 1),
+            (1, Style::Work, 0),
+            (2, Style::Piece, 1),
+        ] {
+            let clicks = click(options[at].center()).into_iter();
+            let changed = clicks
+                .filter(|e| frame(&ctx, &mut chooser, e.clone()).0)
+                .count();
+            assert_eq!((chooser.style(), changed), (expected, changes));
+            assert_eq!(Chooser::load(&PLUMA, Some(dir.clone())).style(), expected);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_choice_that_cannot_be_saved_still_shows_and_says_so() {
+        no_desktop();
+        // A file where the settings folder should be.
+        let file =
+            std::env::temp_dir().join(format!("nodalia-app-icon-file-{}", std::process::id()));
+        std::fs::write(&file, "").unwrap();
+        let mut chooser = Chooser::load(&PLUMA, Some(file.clone()));
+        chooser.choose(&egui::Context::default(), Style::Piece);
+        assert_eq!(chooser.style(), Style::Piece);
+        assert!(chooser.failed);
+        let _ = std::fs::remove_file(file);
+    }
+}

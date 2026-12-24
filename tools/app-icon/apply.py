@@ -20,10 +20,22 @@ from pathlib import Path
 import numpy as np
 import resvg_py
 from PIL import Image
-from compose import svg
 
 IMAGES = {".png", ".ico", ".icns", ".svg", ".webp", ".rgba"}
 LINUX_RX = 51.5 * 512 / 224
+DRAWINGS = Path(__file__).resolve().parents[2] / "packages" / "app-icon" / "svg"
+STYLE = "cara"
+
+
+def svg(app, rx, square=False):
+    """The official drawing with the corners asked for. Its corners and its rim are the only things
+    in it that depend on the tile."""
+    s = (DRAWINGS / STYLE / f"{app}.svg").read_text("utf-8").strip()
+    s = s.replace('<rect width="512" height="512" rx="112"/>', f'<rect width="512" height="512" rx="{0 if square else rx}"/>')
+    rim = re.search(r'<rect x="5" y="5" width="502" height="502" rx="107"[^>]*/>', s)
+    if rim:
+        s = s.replace(rim[0], "" if square else rim[0].replace('rx="107"', f'rx="{rx - 5}"'))
+    return s
 
 
 def inner(app, rx, square=False):

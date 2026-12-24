@@ -34,6 +34,7 @@ Totales en la última ejecución completa: 66 tests unitarios, 14 tests Rust y 5
 - **Otros navegadores.** Solo se ha probado Chromium. Firefox y WebKit están sin probar.
 - **Lectores de pantalla reales.** axe-core detecta una parte de los problemas; no sustituye a una prueba manual con Orca, NVDA o VoiceOver.
 - **Regresión visual por píxeles.** No se hace: las fuentes no se incluyen y los sustitutos del sistema difieren entre máquinas, así que las comparaciones darían falsos positivos. Lo que sí se comprueba es estructura, estilos computados, contraste y accesibilidad.
+- **El selector de icono (`nodalia-app-icon`) en macOS y Windows.** En Linux se ha visto en una ventana egui, claro y oscuro, y se ha comprobado el lanzador que escribe. El cambio del Dock y el de la barra de tareas solo se han compilado y revisado con clippy; nadie los ha visto en un Mac ni en un PC. Tampoco se ha visto el lanzador en una sesión de GNOME real.
 - **Windows y macOS.** El código es multiplataforma, pero solo se ha ejecutado en Linux.
 
 ## Limitaciones conocidas

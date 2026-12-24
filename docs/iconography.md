@@ -125,41 +125,64 @@ Las apps de ingeniería (Torno, Vortia, Forja) comparten además un juego de ico
 
 ## Iconos de aplicación
 
-Cada app Nodalia lleva como icono a una figura histórica ligada a lo que hace, dibujada por Nodalia en vectores y colores planos: cabeza y hombros delante de un dibujo grande de su oficio, en una baldosa de 512 con radio 112. El busto llega al borde inferior y no se corta a los lados. No hay degradados, y todas las figuras tienen el mismo tamaño y altura.
+Cada app Nodalia lleva a una figura histórica ligada a lo que hace. El icono se dibuja tres veces, y la persona elige el suyo en Preferencias:
 
-- **La figura se reconoce a cualquier tamaño.** Piel, pelo, sombrero, barba, camisa y ropa son piezas distintas y no comparten color; cada una tiene sus dos o tres tonos. Los ojos, la nariz y la boca van encima, en una capa de tinta.
-- **El fondo es una sola idea, grande.** Un dibujo del oficio que llena la baldosa y asoma alrededor de la cabeza, con contraste de sobra detrás del pelo. Nada de detalles que solo se ven a 512.
-- Se mira a 16, 24, 32 y 48 px, en claro y en oscuro, antes de darlo por bueno.
+- **La cara** es el icono oficial: la baldosa entera es la cara de la figura, y en ella hay una pieza de lo que hace la app.
+- **La obra** enseña lo que hizo esa persona, convertido en lo que hace la app.
+- **La pieza** es solo el objeto del oficio.
 
-La suite decide el color, para reconocerla de un vistazo:
+Los dibujos y el selector están en `packages/app-icon`; su README explica cómo cambiar uno.
+
+Reglas para los tres:
+
+- Baldosa de 512 con radio 112, formas geométricas y colores planos. Sin degradados, brillos ni texturas.
+- Un solo elemento manda. Si a 16 px no se distingue de las demás apps, sobra detalle.
+- Se mira a 16, 24, 32 y 48 px, en claro y en oscuro, al lado de los demás, antes de darlo por bueno.
+- Las caras son amables: una media sonrisa y las cejas relajadas. Ninguna parece triste ni enfadada.
+- Los dibujos son originales, hechos en código. No se calcan retratos, iconos ni ilustraciones de otros.
+
+La suite se reconoce en la cara:
 
 | Suite | Cómo se ve |
 | --- | --- |
-| Creator | A todo color, piel natural y ropa en un color que contrasta con el de la app |
-| Office | El color de la app, el documento que hace en blanco detrás de la figura y una sola tinta |
-| Ingeniería | Grafito con retícula de dibujo y una forma luminosa en el color de la app |
-| Enterprise | Un tono profundo, todo en matices de ese color, con mucho contraste |
-| Día a día | Un color fuerte y el objeto por el que se conoce a la persona |
+| Creator | La cara entera en el color de la app, muy saturado |
+| Office | Media cara blanca y media en el color de la app, con un toque amarillo |
+| Ingeniería | Media cara luminosa y media en grafito, con un borde fino |
+| Enterprise | Un tono profundo |
+| Día a día | Un color fuerte |
 
-El retrato de partida es siempre de dominio público, con su fuente y licencia en el `ATTRIBUTION` de cada app. No se calcan iconos ni ilustraciones de otros.
-
-| App | Figura | App | Figura |
+| Suite | App | Figura | Su pieza |
 | --- | --- | --- | --- |
-| Ánima | Émile Cohl | Papel | Aldo Manucio |
-| Brújula | Juan Sebastián Elcano | Pliego | Benjamin Franklin |
-| Buzón | Rowland Hill | Pluma | René Descartes |
-| Celdas | Blaise Pascal | Pulso | Eadweard Muybridge |
-| Forja | Gustave Eiffel | Toma | Georges Méliès |
-| Lámina | Cicerón | Torno | Henry Maudslay |
-| Letra | Miguel de Cervantes | Trama | Charles Babbage |
-| Lienzo | Diego Velázquez | Vinilo | Ludwig van Beethoven |
-| Luz | Louis Daguerre | Vortia | Daniel Bernoulli |
-| Hito | Lillian Moller Gilbreth | Código | Alan Turing |
-| Orbe | John von Neumann | Circuito | Gustav Kirchhoff |
-| Ábaco | Carl Friedrich Gauss | Ágora | Alexander Graham Bell |
-| Lumbre | Leonardo Torres Quevedo | Relieve | Miguel Ángel |
+| Creator | Lienzo | Diego Velázquez | la perilla es un pincel |
+| Creator | Pluma | René Descartes | la perilla es un plumín |
+| Creator | Toma | Georges Méliès | un ojo es el botón de reproducir |
+| Creator | Luz | Louis Daguerre | un ojo es el objetivo |
+| Creator | Pulso | Eadweard Muybridge | fotogramas clave en el sombrero |
+| Creator | Pliego | Benjamin Franklin | un libro abierto por cuello |
+| Creator | Trama | Charles Babbage | el cursor |
+| Creator | Ánima | Émile Cohl | el bigote, en dos fotogramas |
+| Creator | Orbe | John von Neumann | los ojos son los mandos |
+| Creator | Relieve | Miguel Ángel | media cara en polígonos |
+| Creator | Onda | Hermann von Helmholtz | el bigote es una onda |
+| Office | Letra | Miguel de Cervantes | la pluma en la oreja |
+| Office | Celdas | Blaise Pascal | un ojo en la celda activa |
+| Office | Lámina | Cicerón | el gráfico de barras |
+| Office | Papel | Aldo Manucio | la página que se levanta |
+| Ingeniería | Torno | Henry Maudslay | un ojo es una tuerca |
+| Ingeniería | Forja | Gustave Eiffel | la torre en la barba |
+| Ingeniería | Vortia | Daniel Bernoulli | los rizos son remolinos |
+| Ingeniería | Circuito | Gustav Kirchhoff | las pistas en la barba |
+| Ingeniería | Ábaco | Carl Friedrich Gauss | la campana en el gorro |
+| Ingeniería | Código | Alan Turing | el pelo en píxeles y un cursor por boca |
+| Ingeniería | Atlas | Gerardus Mercator | el gorro es medio globo terráqueo |
+| Enterprise | Ágora | Alexander Graham Bell | la barba es un mensaje |
+| Enterprise | Hito | Lillian Moller Gilbreth | el broche de tarea hecha |
+| Día a día | Vinilo | Ludwig van Beethoven | los surcos del disco en el pelo |
+| Día a día | Buzón | Rowland Hill | el cuello es un sobre |
+| Día a día | Brújula | Juan Sebastián Elcano | la aguja en el gorro |
+| Día a día | Lumbre | Leonardo Torres Quevedo | una llama por tupé |
 
-`tools/app-icon` dibuja los iconos y los pone en el repositorio de cada app, en todos sus tamaños y formatos; su README explica cómo cambiar uno o hacer el de una app nueva. En nodalix-icon-theme van en la retícula de Colloid.
+`tools/app-icon/apply.py` pone el icono oficial en el repositorio de cada app, en todos sus tamaños y formatos. En nodalix-icon-theme van en la retícula de Colloid.
 
 ## Reglas de dibujo
 
