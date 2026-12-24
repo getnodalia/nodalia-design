@@ -136,6 +136,7 @@ Los dibujos y el selector están en `packages/app-icon`; su README explica cómo
 Reglas para los tres:
 
 - Baldosa de 512 con radio 112, formas geométricas y colores planos. Sin degradados, brillos ni texturas.
+- Toda baldosa lleva un borde fino, que pone `tile` en `draw/kit.mjs`: sin él, un pelo o un cuello blancos se comen la silueta sobre un fondo blanco.
 - Un solo elemento manda. Si a 16 px no se distingue de las demás apps, sobra detalle.
 - Se mira a 16, 24, 32 y 48 px, en claro y en oscuro, al lado de los demás, antes de darlo por bueno.
 - Las caras son amables: una media sonrisa y las cejas relajadas. Ninguna parece triste ni enfadada.
