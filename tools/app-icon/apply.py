@@ -25,12 +25,23 @@ IMAGES = {".png", ".ico", ".icns", ".svg", ".webp", ".rgba"}
 LINUX_RX = 51.5 * 512 / 224
 DRAWINGS = Path(__file__).resolve().parents[2] / "packages" / "app-icon" / "svg"
 STYLE = "cara"
+# An icon that is another app's with a mark on top: the drawing it takes, and the mark.
+MARKS = {
+    "lumbre-code": (
+        "lumbre",
+        '<rect x="306" y="306" width="172" height="172" rx="46" fill="#FFC93C" stroke="#3B0D05" stroke-width="14"/>'
+        '<path d="M348 354 L388 392 L348 430 M402 430 H438" fill="none" stroke="#3B0D05" stroke-width="22" '
+        'stroke-linecap="round" stroke-linejoin="round"/>',
+    )
+}
 
 
 def svg(app, rx, square=False):
     """The official drawing with the corners asked for. Its corners and its rim are the only things
     in it that depend on the tile."""
+    app, mark = MARKS.get(app, (app, ""))
     s = (DRAWINGS / STYLE / f"{app}.svg").read_text("utf-8").strip()
+    s = s[: -len("</svg>")] + mark + "</svg>"
     s = s.replace('<rect width="512" height="512" rx="112"/>', f'<rect width="512" height="512" rx="{0 if square else rx}"/>')
     rim = re.search(r'<rect x="5" y="5" width="502" height="502" rx="107"[^>]*/>', s)
     if rim:
