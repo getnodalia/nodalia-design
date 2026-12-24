@@ -5,6 +5,10 @@ app's colour field, full bleed, 1024 px (see README.md).
 Usage:
   portrait.py SOURCE OUT.png --box L,T,R,B --colors TOP BOTTOM [--gamma G]
               [--model NAME] [--add-mask X,Y,X,Y,...] [--sub-mask X,Y,X,Y,...] [--mask X,Y,X,Y,...] [--no-matting]
+              [--figure]
+
+--figure writes the figure alone, in grey over a transparent background: what tools/app-icon/trace.py
+turns into the flat tones of today's icons. --colors is not needed then.
 
 SOURCE is the portrait as downloaded (any size); the figure is found on the whole image, then
 the square BOX (pixels of SOURCE; it may reach past the edges) is what fills the tile. Needs
@@ -88,7 +92,8 @@ def main():
     parser.add_argument('source')
     parser.add_argument('out')
     parser.add_argument('--box', type=numbers, required=True, help='L,T,R,B: the square that fills the tile')
-    parser.add_argument('--colors', nargs=2, required=True, metavar=('TOP', 'BOTTOM'))
+    parser.add_argument('--colors', nargs=2, metavar=('TOP', 'BOTTOM'))
+    parser.add_argument('--figure', action='store_true', help='only the figure, transparent around it')
     parser.add_argument('--gamma', type=float, default=1.0, help='above 1 darkens the midtones')
     parser.add_argument('--model', default='u2net_human_seg')
     parser.add_argument('--add-mask', type=numbers, default=None, help='X,Y,X,Y,...: polygon added to the figure')
@@ -98,6 +103,8 @@ def main():
     parser.add_argument('--mask', type=numbers, default=None,
                         help='X,Y,X,Y,...: the figure is this polygon, without the model (engravings)')
     args = parser.parse_args()
+    if not args.figure and not args.colors:
+        parser.error('--colors is needed unless --figure is given')
 
     source = Image.open(args.source).convert('RGB')
     if args.mask:
@@ -106,6 +113,12 @@ def main():
         cut = cut_out(source, args.model, args.add_mask, args.sub_mask, not args.no_matting)
     cut = cut.crop(tuple(args.box)).resize((SIZE, SIZE), Image.LANCZOS)
     alpha = cut.getchannel('A').filter(ImageFilter.GaussianBlur(1.2))
+
+    if args.figure:
+        figure = black_and_white(cut, args.gamma).convert('RGBA')
+        figure.putalpha(alpha)
+        figure.save(args.out)
+        return
 
     canvas = field(*args.colors)
     # A soft shadow just behind the figure lifts it off the colour.
