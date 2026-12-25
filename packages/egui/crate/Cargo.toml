@@ -12,7 +12,7 @@ publish = false
 default = []
 # Builds `egui::Style` and `egui::Visuals` from the tokens. Without it the crate has no dependencies.
 egui = ["dep:egui"]
-# The engineering suite's shared parts (`engineering`), with IBM Plex Sans and Mono embedded (~670 KB).
+# The engineering suite's shared parts (`engineering`), with Nodalia Arco Técnica and Plex Mono embedded (~1.1 MB).
 engineering = ["egui", "creator"]
 # The creator suite's shared parts (`creator`): workspace selector, dialog buttons, Home rail, fields,
 # and the About window (`about`) every egui app shares, whatever its suite.
