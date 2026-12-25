@@ -54,7 +54,7 @@ pub const THUMB: egui::Vec2 = egui::Vec2::new(150.0, 104.0);
 /// Radius of the two islands.
 const ISLAND_RADIUS: f32 = 16.0;
 /// Radius of a navigation row.
-const ROW_RADIUS: f32 = 10.0;
+pub(crate) const ROW_RADIUS: f32 = 10.0;
 
 /// The colours and the two font families the view draws with. Apps register their own fonts, so
 /// they name the families; [`Look::new`] uses egui's proportional family for both.
