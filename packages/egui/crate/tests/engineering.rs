@@ -5,7 +5,7 @@ use nodalia_theme::engineering::{self as eng, Look, TreeHit, TreeRow};
 use nodalia_theme::{Accent, Mode};
 
 #[test]
-fn plex_leads_every_family_and_keeps_what_was_there() {
+fn arco_leads_every_family_and_keeps_what_was_there() {
     let mut fonts = FontDefinitions::default();
     fonts.font_data.insert(
         "app-cjk".into(),
@@ -19,17 +19,16 @@ fn plex_leads_every_family_and_keeps_what_was_there() {
     eng::add_fonts(&mut fonts);
 
     let regular = &fonts.families[&FontFamily::Proportional];
-    assert_eq!(regular[0], "ndl-plex-sans-400");
+    assert_eq!(regular[0], "ndl-arco-tecnica-400");
     assert!(regular.contains(&"app-cjk".to_owned()), "fallbacks kept");
-    for (family, weight) in [
-        (eng::MEDIUM, 500.0),
-        (eng::SEMIBOLD, 600.0),
-        (eng::BOLD, 700.0),
+    for (family, bytes) in [
+        (eng::MEDIUM, eng::ARCO_MEDIUM),
+        (eng::SEMIBOLD, eng::ARCO_SEMIBOLD),
+        (eng::BOLD, eng::ARCO_BOLD),
     ] {
         let list = &fonts.families[&FontFamily::Name(family.into())];
         let face = &fonts.font_data[&list[0]];
-        assert_eq!(face.bytes(), eng::PLEX_SANS);
-        assert_eq!(face.tweak.coords.as_ref()[0].1, weight, "{family}");
+        assert_eq!(face.bytes(), bytes, "{family}");
         assert!(
             list.contains(&"app-cjk".to_owned()),
             "{family} keeps fallbacks"
@@ -47,7 +46,10 @@ fn adding_twice_does_not_duplicate_faces() {
     eng::add_fonts(&mut fonts);
     let regular = &fonts.families[&FontFamily::Proportional];
     assert_eq!(
-        regular.iter().filter(|f| *f == "ndl-plex-sans-400").count(),
+        regular
+            .iter()
+            .filter(|f| *f == "ndl-arco-tecnica-400")
+            .count(),
         1
     );
     let mono = &fonts.families[&FontFamily::Monospace];
@@ -55,10 +57,20 @@ fn adding_twice_does_not_duplicate_faces() {
 }
 
 #[test]
-fn the_embedded_faces_are_plex() {
-    // The name table of both files carries the family name.
-    for bytes in [eng::PLEX_SANS, eng::PLEX_MONO] {
-        assert!(bytes.windows(4).any(|w| w == b"Plex" || w == b"\0P\0l"));
+fn the_embedded_faces_are_the_ones_named() {
+    // The name table of each file carries the PostScript name.
+    let has = |bytes: &[u8], name: &str| {
+        let wide: Vec<u8> = name.encode_utf16().flat_map(u16::to_be_bytes).collect();
+        bytes.windows(wide.len()).any(|w| w == wide)
+    };
+    for (bytes, name) in [
+        (eng::ARCO_REGULAR, "NodaliaArcoTecnica-Regular"),
+        (eng::ARCO_MEDIUM, "NodaliaArcoTecnica-Medium"),
+        (eng::ARCO_SEMIBOLD, "NodaliaArcoTecnica-SemiBold"),
+        (eng::ARCO_BOLD, "NodaliaArcoTecnica-Bold"),
+        (eng::PLEX_MONO, "IBMPlexMono"),
+    ] {
+        assert!(has(bytes, name), "{name}");
     }
 }
 

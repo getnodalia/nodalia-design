@@ -62,7 +62,7 @@ Añadir una app: una línea en `accents.json` y `npm run build`.
 
 ## Tipografía
 
-Familia de interfaz `Inter` con respaldo en la pila del sistema (`system-ui`, Segoe UI, Cantarell, Roboto…); familia de títulos `Sora` con respaldo en `Inter` y el sistema. **No se incluye ninguna fuente**: si Inter o Sora no están instaladas se usa el respaldo, así que el aspecto exacto depende de la máquina. Cuerpo 13 px (escritorio denso); estilos `display`, `headline`, `title`, `large`, `label`, `small`, `caption`, `code`.
+Una sola familia, `Nodalia Arco`, para interfaz y títulos, con respaldo en `Inter` (`Sora` en los títulos) y la pila del sistema (`system-ui`, Segoe UI, Cantarell, Roboto…). El CSS **no incluye la fuente**: donde no está instalada se usa el respaldo. Los crates de Rust y GTK sí la llevan. Cuerpo 13 px (escritorio denso); estilos `display`, `headline`, `title`, `large`, `label`, `small`, `caption`, `code`.
 
 ## Espaciado, radios, bordes
 

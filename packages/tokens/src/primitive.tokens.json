@@ -91,8 +91,8 @@
   "font": {
     "family": {
       "$type": "fontFamily",
-      "ui": { "$value": ["Inter", "system-ui", "-apple-system", "Segoe UI Variable Text", "Segoe UI", "Cantarell", "Roboto", "sans-serif"] },
-      "display": { "$value": ["Sora", "Inter", "system-ui", "-apple-system", "Segoe UI", "sans-serif"] },
+      "ui": { "$value": ["Nodalia Arco", "Inter", "system-ui", "-apple-system", "Segoe UI Variable Text", "Segoe UI", "Cantarell", "Roboto", "sans-serif"] },
+      "display": { "$value": ["Nodalia Arco", "Sora", "Inter", "system-ui", "-apple-system", "Segoe UI", "sans-serif"] },
       "mono": { "$value": ["ui-monospace", "JetBrains Mono", "SF Mono", "Cascadia Code", "Menlo", "Consolas", "monospace"] }
     },
     "weight": {

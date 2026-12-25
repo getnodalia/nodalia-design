@@ -1,11 +1,17 @@
 //! The Nodalia typefaces as font data.
 //!
-//! NDL uses two families, both under the SIL Open Font License 1.1 (`packages/fonts`): **Inter**
-//! for body text and controls and **Sora** for view titles, section titles and big numbers. This
-//! crate embeds the unmodified variable fonts so an app does not keep its own copy of them. It
-//! has no dependency and draws nothing: the app builds its toolkit's font data from these bytes.
+//! NDL's face is **Nodalia Arco**, drawn by Nodalia (getnodalia/foundation, branch `nodalia/fonts`)
+//! and under the SIL Open Font License 1.1: text, controls, titles and numbers. It has one file per
+//! weight ([`ARCO_REGULAR`], [`ARCO_MEDIUM`], [`ARCO_SEMIBOLD`], [`ARCO_BOLD`]). It covers Latin,
+//! Cyrillic and Greek; keep the app's other faces behind it for the rest. The engineering suite's
+//! sibling, Nodalia Arco Técnica, is in `nodalia-theme`.
 //!
-//! With egui, one instance per weight is a copy of the variable font with its `wght` axis set:
+//! **Inter** and **Sora**, the faces NDL used before, stay here for the apps that have not moved
+//! and for documents that ask for them. This crate has no dependency and draws nothing: the app
+//! builds its toolkit's font data from these bytes.
+//!
+//! With egui, Arco is `egui::FontData::from_static(nodalia_typography::ARCO_MEDIUM)`. An instance of
+//! Inter or Sora is a copy of the variable font with its `wght` axis set:
 //!
 //! ```ignore
 //! use egui::epaint::text::VariationCoords;
@@ -13,7 +19,21 @@
 //! data.tweak.coords = VariationCoords::new([(*b"wght", nodalia_typography::weight::MEDIUM)]);
 //! ```
 //!
-//! Reserved font names apply: use the files as they are.
+//! Reserved font names apply to Inter and Sora: use the files as they are.
+
+/// Nodalia Arco, regular (400), for text and controls. SIL OFL 1.1, `packages/fonts/nodalia-arco/OFL.txt`.
+pub const ARCO_REGULAR: &[u8] =
+    include_bytes!("../../../fonts/nodalia-arco/NodaliaArco-Regular.ttf");
+
+/// Nodalia Arco, medium (500). See [`ARCO_REGULAR`].
+pub const ARCO_MEDIUM: &[u8] = include_bytes!("../../../fonts/nodalia-arco/NodaliaArco-Medium.ttf");
+
+/// Nodalia Arco, semibold (600). See [`ARCO_REGULAR`].
+pub const ARCO_SEMIBOLD: &[u8] =
+    include_bytes!("../../../fonts/nodalia-arco/NodaliaArco-SemiBold.ttf");
+
+/// Nodalia Arco, bold (700). See [`ARCO_REGULAR`].
+pub const ARCO_BOLD: &[u8] = include_bytes!("../../../fonts/nodalia-arco/NodaliaArco-Bold.ttf");
 
 /// Inter, variable in optical size (`opsz`) and weight (`wght`), for text and controls.
 /// SIL OFL 1.1, `packages/fonts/inter/OFL.txt`.
@@ -22,6 +42,9 @@ pub const INTER: &[u8] = include_bytes!("../../../fonts/inter/Inter[opsz,wght].t
 /// Sora, variable in weight (`wght`), for titles and big numbers.
 /// SIL OFL 1.1, `packages/fonts/sora/OFL.txt`.
 pub const SORA: &[u8] = include_bytes!("../../../fonts/sora/Sora[wght].ttf");
+
+/// The licence text of Nodalia Arco, to show in an app's licences.
+pub const ARCO_LICENCE: &str = include_str!("../../../fonts/nodalia-arco/OFL.txt");
 
 /// The licence text of Inter, to show in an app's licences.
 pub const INTER_LICENCE: &str = include_str!("../../../fonts/inter/OFL.txt");
@@ -82,7 +105,22 @@ mod tests {
     }
 
     #[test]
+    fn arco_has_one_file_per_weight() {
+        for (bytes, name) in [
+            (ARCO_REGULAR, "NodaliaArco-Regular"),
+            (ARCO_MEDIUM, "NodaliaArco-Medium"),
+            (ARCO_SEMIBOLD, "NodaliaArco-SemiBold"),
+            (ARCO_BOLD, "NodaliaArco-Bold"),
+        ] {
+            assert!(is_truetype(bytes), "{name}");
+            let wide: Vec<u8> = name.encode_utf16().flat_map(u16::to_be_bytes).collect();
+            assert!(bytes.windows(wide.len()).any(|w| w == wide), "{name}");
+        }
+    }
+
+    #[test]
     fn the_licences_travel_with_the_fonts() {
+        assert!(ARCO_LICENCE.contains("SIL OPEN FONT LICENSE"));
         assert!(INTER_LICENCE.contains("SIL OPEN FONT LICENSE"));
         assert!(SORA_LICENCE.contains("SIL OPEN FONT LICENSE"));
     }

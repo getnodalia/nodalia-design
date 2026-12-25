@@ -31,7 +31,7 @@ Incorrecto: colorear en acento todos los iconos de una barra; usar rojo para «c
 
 ## Tipografía
 
-Inter (interfaz) y Sora (títulos de pantalla) si están instaladas, con la pila del sistema como respaldo para que la app se vea nativa en cada escritorio; NDL no incluye las fuentes. Cuerpo de 13 px. Se usan pocos estilos y el peso, no el color, marca la jerarquía. Las cifras de campos numéricos usan numerales tabulares.
+Nodalia Arco, la fuente propia, en la interfaz y en los títulos; Nodalia Arco Técnica en Ingeniería. Donde no está instalada ni incluida queda la pila del sistema como respaldo. Cuerpo de 13 px. Se usan pocos estilos y el peso, no el color, marca la jerarquía. Las cifras de campos numéricos usan numerales tabulares.
 
 ## Forma y espacio
 
