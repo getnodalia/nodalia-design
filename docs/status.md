@@ -2,9 +2,12 @@
 
 Versión: `0.1.0-alpha.1`. Este documento es la fuente de verdad sobre qué está hecho. Si algo no aparece como verificado, no lo está.
 
-## Arco 1.210 en desarrollo
+## Arco 1.220 en desarrollo
 
-Las copias de Arco y Técnica proceden de [Foundation 1.210](https://github.com/getnodalia/foundation/commit/0db41456fb811d1e9582f1c509bd976398f00012). Se probaron con HarfBuzz y con ajuste de pares desactivado. Falta una revisión en una sesión real de Nodalix.
+Las copias de Arco y Técnica proceden de [Foundation 1.220](https://github.com/getnodalia/foundation/commit/9cff599cca6d651f887ccf12a868be13191ba19b). Se probaron con HarfBuzz y con ajuste de pares desactivado. Falta una revisión en una sesión real de Nodalix.
+
+La muestra para comprobar el ajuste de `rS` es `UserSettings · ColorScheme`.
+En Mono 1.220 el cero tiene punto central y `ss01` conserva el cero barrado.
 
 El token `font.family.mono` pide Nodalia Arco Mono antes de las fuentes de sistema.
 En ingeniería, Técnica sigue en los controles. La aplicación puede pasar el archivo
