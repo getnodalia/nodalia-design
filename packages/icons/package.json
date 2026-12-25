@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "files": ["dist", "src", "volumetric", "drafting", "suite", "desktop"],
-  "exports": { ".": "./dist/icons.json", "./sprite": "./dist/sprite.svg", "./svg/*": "./dist/svg/*", "./mono/*": "./dist/mono/*", "./src": "./src/icons.mjs", "./bold": "./src/bold.mjs", "./cad3d": "./dist/cad3d/index.json", "./cad3d/*": "./dist/cad3d/*", "./volumetric": "./volumetric/scene.mjs", "./drafting": "./drafting/build.mjs", "./drafting/*": "./dist/drafting/*", "./suite": "./suite/build.mjs", "./suite/*": "./dist/suite/*" },
+  "exports": { ".": "./dist/icons.json", "./sprite": "./dist/sprite.svg", "./svg/*": "./dist/svg/*", "./mono/*": "./dist/mono/*", "./src": "./src/icons.mjs", "./bold": "./src/bold.mjs", "./cad3d": "./dist/cad3d/index.json", "./cad3d/*": "./dist/cad3d/*", "./volumetric": "./volumetric/scene.mjs", "./drafting": "./drafting/build.mjs", "./drafting/*": "./dist/drafting/*", "./suite": "./suite/build.mjs", "./suite/drawings": "./suite/icons.mjs", "./desktop": "./desktop/build.mjs", "./suite/*": "./dist/suite/*" },
   "scripts": { "build": "node scripts/build.mjs", "desktop": "node desktop/write.mjs", "test": "node --test \"test/*.test.mjs\"" },
   "devDependencies": { "polygon-clipping": "0.15.7" },
   "engines": { "node": ">=20" }
