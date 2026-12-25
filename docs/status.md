@@ -2,7 +2,9 @@
 
 Versión: `0.1.0-alpha.1`. Este documento es la fuente de verdad sobre qué está hecho. Si algo no aparece como verificado, no lo está.
 
-## Arco Mono en desarrollo
+## Arco 1.210 en desarrollo
+
+Las copias de Arco y Técnica proceden de [Foundation 1.210](https://github.com/getnodalia/foundation/commit/0db41456fb811d1e9582f1c509bd976398f00012). Se probaron con HarfBuzz y con ajuste de pares desactivado. Falta una revisión en una sesión real de Nodalix.
 
 El token `font.family.mono` pide Nodalia Arco Mono antes de las fuentes de sistema.
 En ingeniería, Técnica sigue en los controles. La aplicación puede pasar el archivo
