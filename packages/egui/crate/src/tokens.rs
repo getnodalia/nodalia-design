@@ -1561,7 +1561,7 @@ pub mod font_weight {
 pub mod font_family {
     pub const UI: &[&str] = &["Nodalia Arco", "Inter", "system-ui", "-apple-system", "Segoe UI Variable Text", "Segoe UI", "Cantarell", "Roboto", "sans-serif"];
     pub const DISPLAY: &[&str] = &["Nodalia Arco", "Sora", "Inter", "system-ui", "-apple-system", "Segoe UI", "sans-serif"];
-    pub const MONO: &[&str] = &["ui-monospace", "JetBrains Mono", "SF Mono", "Cascadia Code", "Menlo", "Consolas", "monospace"];
+    pub const MONO: &[&str] = &["Nodalia Arco Mono", "ui-monospace", "JetBrains Mono", "SF Mono", "Cascadia Code", "Menlo", "Consolas", "monospace"];
 }
 
 /// Durations in milliseconds. Use `Motion` to honour reduced motion.

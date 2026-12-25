@@ -77,6 +77,19 @@ const SANS: [(&str, &[u8], Option<&str>); 4] = [
     ("ndl-arco-tecnica-700", ARCO_BOLD, Some(BOLD)),
 ];
 const MONO: &str = "ndl-plex-mono-400";
+const ARCO_MONO: &str = "ndl-arco-mono-400";
+
+/// Supply the regular Arco Mono file from the app's font bundle or system package.
+/// Call before or after [`add_fonts`]. The face is used only for fixed-width values,
+/// leaving Técnica as the face of the controls and preserving all script fallbacks.
+pub fn add_arco_mono(fonts: &mut FontDefinitions, regular: FontData) {
+    fonts
+        .font_data
+        .insert(ARCO_MONO.to_owned(), Arc::new(regular));
+    let mono = fonts.families.entry(FontFamily::Monospace).or_default();
+    mono.retain(|name| name != ARCO_MONO);
+    mono.insert(0, ARCO_MONO.to_owned());
+}
 
 fn family(name: Option<&str>) -> FontFamily {
     name.map_or(FontFamily::Proportional, |n| FontFamily::Name(n.into()))
@@ -106,7 +119,8 @@ pub fn add_fonts(fonts: &mut FontDefinitions) {
         .insert(MONO.to_owned(), Arc::new(FontData::from_static(PLEX_MONO)));
     let mono = fonts.families.entry(FontFamily::Monospace).or_default();
     mono.retain(|f| f != MONO);
-    mono.insert(0, MONO.to_owned());
+    let after_arco = usize::from(mono.first().is_some_and(|name| name == ARCO_MONO));
+    mono.insert(after_arco, MONO.to_owned());
 }
 
 /// egui's default definitions with the suite's faces in front ([`add_fonts`]).

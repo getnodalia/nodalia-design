@@ -169,3 +169,14 @@ test('the accent CSS switches the ramp by attribute and leaves the default alone
   assert.equal((css.match(/:root\[data-accent=/g) ?? []).length, accents.size - 1);
   assert.equal((css.match(/--ndl-palette-accent-600:/g) ?? []).length, accents.size - 1);
 });
+
+test('Arco leads text and code without dropping system fallbacks', () => {
+  for (const mode of MODES) {
+    for (const role of ['ui', 'display', 'mono']) {
+      const stack = resolve(tokens, 'font.family.' + role, mode);
+      assert.equal(stack[0], role === 'mono' ? 'Nodalia Arco Mono' : 'Nodalia Arco');
+      assert.equal(stack.at(-1), role === 'mono' ? 'monospace' : 'sans-serif');
+      assert.equal(new Set(stack).size, stack.length);
+    }
+  }
+});

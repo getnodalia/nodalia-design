@@ -2,6 +2,16 @@
 
 Versión: `0.1.0-alpha.1`. Este documento es la fuente de verdad sobre qué está hecho. Si algo no aparece como verificado, no lo está.
 
+## Arco Mono en desarrollo
+
+El token `font.family.mono` pide Nodalia Arco Mono antes de las fuentes de sistema.
+En ingeniería, Técnica sigue en los controles. La aplicación puede pasar el archivo
+`NodaliaArcoMono-Regular.ttf` de Foundation a `engineering::add_arco_mono` como
+`egui::FontData`. Sin ese archivo sigue usando Plex Mono. En Nodalix el paquete
+`nodalix-fonts` lo instala en `/usr/share/fonts/nodalia` cuando incluye Mono.
+Se han probado los tokens y su generación. Quedan por verificar la integración
+en las aplicaciones de ingeniería, GTK y los navegadores.
+
 ## Qué funciona y cómo se ha comprobado
 
 | Área | Estado | Comprobación |

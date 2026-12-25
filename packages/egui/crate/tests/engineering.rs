@@ -57,6 +57,25 @@ fn adding_twice_does_not_duplicate_faces() {
 }
 
 #[test]
+fn an_app_can_supply_arco_mono_without_losing_fallbacks() {
+    let mut fonts = FontDefinitions::default();
+    let original = fonts.families[&FontFamily::Monospace].clone();
+    // Stand-in bytes: this checks family registration, independent of the OS fonts.
+    for _ in 0..2 {
+        eng::add_arco_mono(&mut fonts, egui::FontData::from_static(eng::PLEX_MONO));
+        eng::add_fonts(&mut fonts);
+    }
+    let mono = &fonts.families[&FontFamily::Monospace];
+    assert_eq!(mono[0], "ndl-arco-mono-400");
+    assert_eq!(mono[1], "ndl-plex-mono-400");
+    assert_eq!(mono[2..], original);
+    assert_eq!(
+        fonts.families[&FontFamily::Proportional][0],
+        "ndl-arco-tecnica-400"
+    );
+}
+
+#[test]
 fn the_embedded_faces_are_the_ones_named() {
     // The name table of each file carries the PostScript name.
     let has = |bytes: &[u8], name: &str| {
