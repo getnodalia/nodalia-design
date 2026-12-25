@@ -4,7 +4,7 @@ Nodalia Design's typefaces, all under the SIL Open Font License 1.1.
 
 | Font | Use | Source | Licence |
 | --- | --- | --- | --- |
-| Nodalia Arco | Text, controls, titles and numbers | Drawn by Nodalia: `sources/nodalia-arco` in https://github.com/getnodalia/foundation/tree/nodalia/fonts (0f6699c) | `nodalia-arco/OFL.txt` |
+| Nodalia Arco | Text, controls, titles and numbers | Drawn by Nodalia: `sources/nodalia-arco` in https://github.com/getnodalia/foundation/tree/nodalia/fonts (45f3aac) | `nodalia-arco/OFL.txt` |
 | Nodalia Arco Técnica | The engineering suite | The same sources. In the Rust crate, `packages/egui/crate/fonts/` | its `OFL.txt` |
 | Sora (variable, `wght`) | Splash titles, and apps that have not moved to Arco | https://github.com/google/fonts/tree/main/ofl/sora | `sora/OFL.txt` |
 | Inter (variable, `opsz`,`wght`) | Apps that have not moved to Arco, and what follows it where Arco is not installed | https://github.com/google/fonts/tree/main/ofl/inter | `inter/OFL.txt` |
