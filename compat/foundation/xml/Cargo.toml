@@ -8,4 +8,4 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-foundation = { package = "nodalia-xml", version = "=1.0.0", git = "https://github.com/getnodalia/foundation", rev = "98a42a44e8260daa522c950fb3f2a79a62761b12" }
+foundation = { package = "nodalia-xml", version = "=1.0.0", git = "https://github.com/getnodalia/foundation", rev = "cb91aceff7e97a477858d699b5f41c0f68e7ed1b" }
