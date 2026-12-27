@@ -1,0 +1,9 @@
+[workspace]
+resolver = "3"
+members = ["codepage", "fonts-build", "i18n", "xml"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+publish = false
