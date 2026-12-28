@@ -218,10 +218,10 @@ pub fn preferences_with_catalog(
     ui: &mut Ui,
     app: &'static str,
     language: &str,
-    translate: fn(&str) -> &str,
+    translate: fn(&'static str) -> &'static str,
 ) -> bool {
     let mut changed = false;
-    let words = labels::for_language(language);
+    let words = labels::with_catalog(language, translate);
     let source = "Account · Nodalia Cloud";
     let translated = translate(source);
     let title = if translated == source {

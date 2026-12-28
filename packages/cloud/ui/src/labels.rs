@@ -532,3 +532,31 @@ pub(super) fn for_language(code: &str) -> Words {
         },
     }
 }
+
+/// Resolve labels through the running application's language pack. A missing entry
+/// falls back to the suite catalog in the same language.
+pub(super) fn with_catalog(code: &str, translate: fn(&'static str) -> &'static str) -> Words {
+    let source = for_language("en");
+    let fallback = for_language(code);
+    let resolve = |key: &'static str, bundled: &'static str| {
+        let local = translate(key);
+        if local == key { bundled } else { local }
+    };
+    Words {
+        account: resolve(source.account, fallback.account),
+        sign_in: resolve(source.sign_in, fallback.sign_in),
+        create: resolve(source.create, fallback.create),
+        next: resolve(source.next, fallback.next),
+        cancel: resolve(source.cancel, fallback.cancel),
+        save: resolve(source.save, fallback.save),
+        server: resolve(source.server, fallback.server),
+        files: resolve(source.files, fallback.files),
+        open: resolve(source.open, fallback.open),
+        offline: resolve(source.offline, fallback.offline),
+        shared: resolve(source.shared, fallback.shared),
+        success: resolve(source.success, fallback.success),
+        failure: resolve(source.failure, fallback.failure),
+        prompt: resolve(source.prompt, fallback.prompt),
+        expired: resolve(source.expired, fallback.expired),
+    }
+}
