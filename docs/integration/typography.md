@@ -9,7 +9,7 @@ let regular = FontData::from_static(nodalia_typography::ARCO_REGULAR);
 let medium = FontData::from_static(nodalia_typography::ARCO_MEDIUM);
 ```
 
-Hay un archivo por peso (`ARCO_REGULAR`, `ARCO_MEDIUM`, `ARCO_SEMIBOLD` y `ARCO_BOLD`; 400, 500, 600 y 700). La interfaz va en Arco; las celdas, los documentos y las capas de un usuario conservan la fuente que ese contenido pide. Arco cubre latín (con vietnamita), cirílico y griego. Lo demás sigue cayendo en las fuentes de reserva de cada app, que van detrás.
+Hay un archivo por peso (`ARCO_REGULAR`, `ARCO_MEDIUM`, `ARCO_SEMIBOLD` y `ARCO_BOLD`; 400, 500, 600 y 700). La interfaz va en Arco; las celdas, los documentos y las capas de un usuario conservan la fuente que ese contenido pide. Arco cubre latín (con vietnamita), cirílico, griego, hebreo y georgiano moderno. Lo demás sigue cayendo en las fuentes de reserva de cada app, que van detrás.
 
 Las cifras tienen todas el mismo ancho sin pedirlo, así que no bailan al cambiar. No hace falta apretar los títulos con espaciado negativo.
 
