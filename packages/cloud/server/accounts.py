@@ -126,6 +126,17 @@ def call(server, route, data, auth):
     raise Failure(404)
 
 
+def workspace(file, auth):
+    if not auth.startswith("Bearer "):
+        raise Failure(401)
+    with transaction(file) as db:
+        row = db.execute("SELECT name FROM sessions WHERE digest=? AND expiry>?",
+                         (digest(auth[7:]), time.time())).fetchone()
+        if not row:
+            raise Failure(401)
+        return row[0]
+
+
 def page(h):
     paths = {"/cuenta/": ("account.html", "text/html; charset=utf-8"),
              "/cuenta/app.js": ("app.js", "text/javascript; charset=utf-8"),

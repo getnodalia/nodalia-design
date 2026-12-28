@@ -23,6 +23,12 @@
 <section id="home" hidden>
 <h1 id="title"></h1>
 <p id="usage"></p><progress id="bar" max="1" value="0"></progress>
+<details id="files"><summary>Mis archivos</summary>
+<p>Abre una carpeta o descarga un archivo. Las subidas desde el navegador solo crean archivos nuevos de hasta 64 MB.</p>
+<button class="minor" id="parent">Subir un nivel</button>
+<p id="location"></p><ul id="listing"></ul>
+<label>Subir archivo<input type="file" id="upload"></label>
+</details>
 <h2>Conectar una aplicación</h2>
 <p>Crea una clave por equipo y usa los datos en Cuentas. La contraseña de la web se queda aquí.</p>
 <button id="issue">Generar clave de dispositivo</button>

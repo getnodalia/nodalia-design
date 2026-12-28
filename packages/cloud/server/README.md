@@ -39,7 +39,7 @@ python3 sync.py http://127.0.0.1:8787 USUARIO "$HOME/Nodalia Cloud" --watch
 
 Guarda tus documentos desde cualquier app en esa carpeta. Puedes elegirla como carpeta sincronizada del Launcher. El cliente compara versiones cada 30 segundos y mantiene el estado en `.nodalia`. No cambies ese directorio de equipo. La primera conexión requiere una carpeta vacía. No uses la carpeta de inicio ni el directorio de datos del servidor.
 
-El cliente conserva ambas versiones en un conflicto. No propaga borrados automáticamente, informa de ausencias para revisión y omite archivos ocultos, temporales y nombres no portables. No sincroniza permisos, enlaces ni metadatos especiales. No combines ediciones en paralelo sobre una base de datos viva, un perfil de navegador ni un proyecto abierto con escrituras relacionadas. Las transacciones son por archivo. Usa archivos de prueba. No hay coedición en directo, papelera ni historial en esta alfa. rclone y otros clientes que no usan precondiciones pueden sobrescribir cambios.
+El panel web permite recorrer carpetas, descargar y añadir archivos de hasta 64 MB. Para archivos mayores usa WebDAV. El cliente conserva ambas versiones en un conflicto. No propaga borrados automáticamente, informa de ausencias para revisión y omite archivos ocultos, temporales y nombres no portables. No sincroniza permisos, enlaces ni metadatos especiales. No combines ediciones en paralelo sobre una base de datos viva, un perfil de navegador ni un proyecto abierto con escrituras relacionadas. Las transacciones son por archivo. Usa archivos de prueba. No hay coedición en directo, papelera ni historial en esta alfa. rclone y otros clientes que no usan precondiciones pueden sobrescribir cambios.
 
 ## Límites del piloto
 

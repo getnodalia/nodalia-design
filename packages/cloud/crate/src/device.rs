@@ -10,9 +10,9 @@ pub const HOSTED_DAV: &str = "https://cuenta.getnodalia.com/dav/";
 /// The endpoint always comes from a user's explicit hosted or custom choice.
 pub fn link_device(endpoint: &str, user: &str, key: &str) -> Result<Account> {
     let endpoint = endpoint.trim().trim_end_matches('/');
-    let authority = endpoint.split_once("://").map_or("", |(_, rest)| {
-        rest.split('/').next().unwrap_or_default()
-    });
+    let authority = endpoint
+        .split_once("://")
+        .map_or("", |(_, rest)| rest.split('/').next().unwrap_or_default());
     let local = authority.split(':').next().unwrap_or_default();
     if authority.is_empty()
         || authority.contains(['@', '\\'])

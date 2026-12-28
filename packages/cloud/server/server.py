@@ -116,6 +116,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def authorize(self, db, write=False):
         scheme, _, auth = self.headers.get("Authorization", "").partition(" ")
+        if scheme == "Bearer" and self.command in ("PROPFIND", "GET", "PUT"):
+            if self.command == "PUT" and self.headers.get("If-None-Match") != "*":
+                raise Failure(412)
+            return accounts.workspace(self.server.file, self.headers["Authorization"])
         if scheme.lower() != "basic":
             raise Failure(401)
         try:
@@ -227,7 +231,7 @@ class Handler(BaseHTTPRequestHandler):
         with contextlib.ExitStack() as stack:
             body = None
             if self.command == "PUT":
-                if not self.server.uploads.acquire(False):
+                if not self.server.uploads.acquire(timeout=2):
                     raise Failure(503)
                 stack.callback(self.server.uploads.release)
                 body = stack.enter_context(tempfile.TemporaryFile(dir=os.path.dirname(self.server.file) or "."))

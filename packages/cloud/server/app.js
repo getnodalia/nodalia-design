@@ -2,7 +2,7 @@
 const byId = id => document.getElementById(id);
 let session = sessionStorage.getItem('session') || '';
 let registration = false;
-const messages = {400:'Revisa los datos del formulario.',401:'Comprueba tus credenciales o vuelve a iniciar sesión.',403:'Esta función está desactivada en este servidor.',409:'El nombre ya existe o hay una operación pendiente.',429:'Espera unos segundos antes de volver a intentarlo.'};
+const messages = {412:'Ya existe un archivo con ese nombre. Cámbialo antes de subirlo.',413:'El navegador admite archivos de hasta 64 MB.',507:'No queda espacio suficiente.',400:'Revisa los datos del formulario.',401:'Comprueba tus credenciales o vuelve a iniciar sesión.',403:'Esta función está desactivada en este servidor.',409:'El nombre ya existe o hay una operación pendiente.',429:'Espera unos segundos antes de volver a intentarlo.'};
 function run(task) {
   byId('status').textContent = '';
   task().catch(error => {
@@ -20,6 +20,10 @@ async function api(action, data = {}) {
   return response.json();
 }
 function clearSession() {
+  byId('files').open = false;
+  byId('listing').replaceChildren();
+  byId('upload').value = '';
+  directory = '/dav/';
   sessionStorage.removeItem('session');
   session = '';
   hideKey();
@@ -116,4 +120,65 @@ run(async () => {
       await show();
     }
   }
+});
+
+let directory = '/dav/';
+async function dav(path, method, body) {
+  if (!path.startsWith('/dav/') || !session) throw new Error('401');
+  const headers = {Authorization:'Bearer ' + session};
+  if (method === 'PROPFIND') headers.Depth = '1';
+  if (method === 'PUT') headers['If-None-Match'] = '*';
+  const response = await fetch(path,{method,headers,body,credentials:'omit',cache:'no-store',redirect:'error'});
+  if (!response.ok) throw new Error(String(response.status));
+  return response;
+}
+async function browse(path) {
+  const opening = session;
+  const response = await dav(path, 'PROPFIND');
+  const xml = new DOMParser().parseFromString(await response.text(), 'application/xml');
+  if (opening !== session) return;
+  directory = path;
+  byId('parent').hidden = path === '/dav/';
+  byId('location').textContent = decodeURIComponent(path.slice(4));
+  const listing = byId('listing');
+  listing.replaceChildren();
+  for (const entry of xml.getElementsByTagNameNS('DAV:', 'response')) {
+    const href = entry.getElementsByTagNameNS('DAV:', 'href')[0].textContent;
+    if (href === path || !href.startsWith(path)) continue;
+    const folder = href.endsWith('/');
+    const name = decodeURIComponent(href.slice(path.length).replace(/\/$/, ''));
+    if (!name || name.includes('/') || name === '..' || name === '.') continue;
+    const row = document.createElement('li');
+    const button = document.createElement('button');
+    button.className = 'minor';
+    button.textContent = name + (folder ? '/' : '');
+    button.onclick = () => run(async () => {
+      if (folder) return browse(href);
+      const size = Number(entry.getElementsByTagNameNS('DAV:', 'getcontentlength')[0].textContent);
+      if (size > 64000000) throw new Error('413');
+      const download = await dav(href, 'GET');
+      if (Number(download.headers.get('Content-Length')) > 64000000) throw new Error('413');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(await download.blob());
+      link.download = name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    });
+    row.append(button);
+    listing.append(row);
+  }
+  if (!listing.childElementCount) listing.textContent = 'Carpeta vacía';
+}
+byId('files').ontoggle = () => {
+  if (byId('files').open) run(() => browse(directory));
+};
+byId('parent').onclick = () => run(() => browse(directory.slice(0,-1).slice(0,directory.slice(0,-1).lastIndexOf('/') + 1)));
+byId('upload').onchange = event => run(async () => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  if (file.size > 64000000) throw new Error('413');
+  const target = directory;
+  await dav(target + encodeURIComponent(file.name), 'PUT', file);
+  await browse(target);
 });

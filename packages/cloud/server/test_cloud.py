@@ -125,3 +125,19 @@ class Cloud(unittest.TestCase):
         run("moveto", "localcloud:planos/ala.torno", "localcloud:planos/otra.torno")
         self.assertEqual(run("cat", "localcloud:planos/otra.torno"), b"Nodalia")
         run("deletefile", "localcloud:planos/otra.torno")
+
+    def test_quota_parallel_distinct_files(self):
+        with storage.transaction(self.db, True) as db:
+            db.execute("UPDATE spaces SET quota=1024000 WHERE name='ana'")
+
+        def upload(i):
+            data = bytes([i]) * 128000
+            return self.ask("PUT", f"job{i}", data, **{"If-None-Match":"*"})[0]
+
+        with concurrent.futures.ThreadPoolExecutor(6) as pool:
+            result = list(pool.map(upload, range(40)))
+        self.assertEqual(result.count(201), 8)
+        self.assertEqual(result.count(507), 32)
+        with storage.transaction(self.db) as db:
+            self.assertEqual(storage.usage(db, "ana"), (1024000, 1024000))
+            self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")

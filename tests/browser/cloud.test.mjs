@@ -49,6 +49,13 @@ test('Nodalia Cloud · local registration, device access and revocation', async 
   assert.equal(await (await fetch(url, {headers})).text(), 'prueba');
   assert.equal(await page.locator('#plans').isVisible(), false);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.getByText('Mis archivos').click();
+  await page.getByRole('button', {name:'informe.docx'}).waitFor();
+  await page.locator('#upload').setInputFiles({
+    name:'otro.xlsx', mimeType:'application/octet-stream', buffer:Buffer.from('desde la web')
+  });
+  await page.getByRole('button', {name:'otro.xlsx'}).waitFor();
+  assert.equal(await (await fetch(origin + '/dav/otro.xlsx', {headers})).text(), 'desde la web');
   await page.getByText('Revocar').click();
   await page.locator('#devices li').waitFor({state:'detached'});
   assert.equal((await fetch(url, {headers})).status, 401);

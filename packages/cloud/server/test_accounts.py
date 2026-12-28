@@ -79,3 +79,22 @@ class Accounts(unittest.TestCase):
             sub["status"] = "canceled"
             self.post("refresh")
             self.assertEqual(self.post("profile")["quota"],2_000_000_000)
+
+    def test_browser_files(self):
+        self.register()
+        def request(method, headers=None, body=None):
+            c = http.client.HTTPConnection(*self.app.server_address, timeout=5)
+            try:
+                c.request(method, "/dav/" if method == "PROPFIND" else "/dav/sample.docx", body,
+                          {"Authorization": "Bearer " + self.session, **(headers or {})})
+                r = c.getresponse()
+                return r.status, r.read()
+            finally:
+                c.close()
+        self.assertEqual(request("PUT", {"If-None-Match":"*"}, b"doc")[0], 201)
+        self.assertEqual(request("PUT", {}, b"replace")[0], 412)
+        self.assertEqual(request("PUT", {"If-None-Match":"*"}, b"replace")[0], 412)
+        self.assertIn(b"sample.docx", request("PROPFIND")[1])
+        self.assertEqual(request("GET"), (200, b"doc"))
+        self.post("logout")
+        self.assertEqual(request("GET")[0], 401)
