@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
@@ -67,7 +67,7 @@ jobs:
       run:
         working-directory: packages/update/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Format
         if: runner.os == 'Linux'
         run: cargo fmt --check
@@ -94,7 +94,7 @@ jobs:
       run:
         working-directory: packages/caption/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Format
         if: runner.os == 'Linux'
         run: cargo fmt --check
@@ -118,7 +118,7 @@ jobs:
       run:
         working-directory: packages/open/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Format
         if: runner.os == 'Linux'
         run: cargo fmt --check
@@ -146,7 +146,7 @@ jobs:
       run:
         working-directory: packages/region/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Format
         if: runner.os == 'Linux'
         run: cargo fmt --check
@@ -176,7 +176,7 @@ jobs:
       run:
         working-directory: packages/app-icon/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: The drawings are up to date
         if: runner.os == 'Linux'
         run: |
@@ -208,7 +208,7 @@ jobs:
       run:
         working-directory: packages/splash/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Format
         run: cargo fmt --check
       - name: Lints
@@ -229,7 +229,7 @@ jobs:
       run:
         working-directory: packages/global-menu/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Format
         run: cargo fmt --check
       - name: Lints
@@ -246,7 +246,7 @@ jobs:
       run:
         working-directory: packages/typography/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Format
         run: cargo fmt --check
       - name: Lints
@@ -264,7 +264,7 @@ jobs:
       run:
         working-directory: packages/assistant/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Format
         run: cargo fmt --check
       - name: Lints, without and with the egui interface
@@ -286,7 +286,7 @@ jobs:
       run:
         working-directory: packages/cloud/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Format
         run: cargo fmt --check
       - name: Lints
@@ -301,7 +301,7 @@ jobs:
     # Ubuntu's GTK is older than the 4.20 the crate needs; Fedora 43 ships it.
     container: fedora:43
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install GTK 4 and Rust
         run: dnf install -y --setopt=install_weak_deps=False gtk4-devel gcc cargo clippy rustfmt python3-gobject python3-cairo gobject-introspection xorg-x11-server-Xvfb
       - name: Format, lints and tests
