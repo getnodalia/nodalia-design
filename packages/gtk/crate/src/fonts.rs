@@ -1,4 +1,4 @@
-//! Nodalia Arco, the typeface NDL names, registered for the app.
+//! Arco, Arco Mono and Nodalia Emoji registered on the application font map.
 //!
 //! They ship inside the crate (OFL-1.1, licence beside them in `fonts/`) and are added to the
 //! app's Pango font map at start, so an NDL app looks the same on a system that does not have
@@ -13,6 +13,14 @@ use gtk::glib;
 use gtk::prelude::*;
 
 const FONTS: &[(&str, &[u8])] = &[
+    (
+        "NodaliaEmoji-Regular.ttf",
+        include_bytes!("../fonts/nodalia-emoji/NodaliaEmoji-Regular.ttf"),
+    ),
+    (
+        "NodaliaArcoMono-Regular.ttf",
+        include_bytes!("../fonts/nodalia-arco-mono/NodaliaArcoMono-Regular.ttf"),
+    ),
     (
         "NodaliaArco-Regular.ttf",
         include_bytes!("../fonts/nodalia-arco/NodaliaArco-Regular.ttf"),

@@ -103,3 +103,12 @@ test('window controls fill as a whole: the glyph paints no disc of its own over 
   assert.match(sheet, /windowcontrols > button:not\(\.suggested-action\):not\(\.destructive-action\)\.close:hover \{\s*background-color: var\(--ndl-component-window-close\);/);
   assert.match(sheet, /\.maximize:hover \{\s*background-color: var\(--ndl-component-window-maximize-tint\);/);
 });
+
+test('each density keeps Arco ahead of the colour emoji fallback', () => {
+  for (const [name, css] of allSheets()) {
+    if (!name.startsWith('nodalia-metrics-')) continue;
+    assert.ok(css.includes('--ndl-font-family-ui: "Nodalia Arco", "Nodalia Emoji",'));
+    assert.ok(css.includes('--ndl-font-family-display: "Nodalia Arco", "Nodalia Emoji",'));
+    assert.ok(css.includes('--ndl-font-family-mono: "Nodalia Arco Mono", "Nodalia Emoji",'));
+  }
+});

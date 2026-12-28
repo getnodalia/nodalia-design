@@ -42,9 +42,9 @@
   --ndl-radius-full: 9999px;
   --ndl-border-width-thin: 1px;
   --ndl-border-width-thick: 2px;
-  --ndl-font-family-ui: "Nodalia Arco", Inter, Cantarell, Roboto, sans-serif;
-  --ndl-font-family-display: "Nodalia Arco", Sora, Inter, sans-serif;
-  --ndl-font-family-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --ndl-font-family-ui: "Nodalia Arco", "Nodalia Emoji", Inter, Cantarell, Roboto, sans-serif;
+  --ndl-font-family-display: "Nodalia Arco", "Nodalia Emoji", Sora, Inter, sans-serif;
+  --ndl-font-family-mono: "Nodalia Arco Mono", "Nodalia Emoji", "JetBrains Mono", "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
   --ndl-font-weight-regular: 400;
   --ndl-font-weight-medium: 500;
   --ndl-font-weight-semibold: 600;
