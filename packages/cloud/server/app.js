@@ -56,16 +56,7 @@ async function show() {
   byId('auth').hidden = true;
   byId('home').hidden = false;
   byId('title').textContent = p.name;
-  if (location.hash === '#archivos') {
-    byId('files').open = true;
-    byId('files').querySelector('summary').focus();
-    history.replaceState(null,'','/cuenta/');
-  }
-  if (location.hash === '#vincular') {
-    byId('pairing').open = true;
-    byId('code').focus();
-    history.replaceState(null,'','/cuenta/');
-  }
+  openSection();
   byId('usage').textContent = (p.used/1e9).toLocaleString('es') + ' GB de ' + (p.quota/1e9).toLocaleString('es') + ' GB';
   byId('bar').value = Math.min(1, p.used/Math.max(1,p.quota));
   if (!byId('url').value) byId('url').value = p.personal;
@@ -84,7 +75,22 @@ async function show() {
     byId('devices').append(row);
   }
 }
-window.onhashchange = form;
+function openSection() {
+  if (location.hash === '#archivos') {
+    byId('files').open = true;
+    byId('files').querySelector('summary').focus();
+    history.replaceState(null,'','/cuenta/');
+  }
+  if (location.hash === '#vincular') {
+    byId('pairing').open = true;
+    byId('code').focus();
+    history.replaceState(null,'','/cuenta/');
+  }
+}
+window.onhashchange = () => {
+  if (session && !byId('home').hidden) openSection();
+  else form();
+};
 byId('access').onsubmit = event => {
   event.preventDefault();
   run(async () => {

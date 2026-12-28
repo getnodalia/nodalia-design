@@ -50,14 +50,14 @@ test('Nodalia Cloud · local registration, device access and revocation', async 
   assert.equal(await page.locator('#plans').isVisible(), false);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.goto(origin + '/cuenta/#archivos');
-  await page.reload();
+  await page.locator('#files[open]').waitFor();
   await page.getByRole('button', {name:'informe.docx'}).waitFor();
   await page.locator('#upload').setInputFiles({
     name:'otro.xlsx', mimeType:'application/octet-stream', buffer:Buffer.from('desde la web')
   });
   await page.getByRole('button', {name:'otro.xlsx'}).waitFor();
   assert.equal(await (await fetch(origin + '/dav/otro.xlsx', {headers})).text(), 'desde la web');
-  await page.getByText('Revocar').click();
+  await page.getByRole('button', {name:'Revocar', exact:true}).click();
   await page.locator('#devices li').waitFor({state:'detached'});
   assert.equal((await fetch(url, {headers})).status, 401);
   const link = async (step, data) => {
@@ -69,7 +69,8 @@ test('Nodalia Cloud · local registration, device access and revocation', async 
   };
   const challenge = await link('begin', {app:'launcher'});
   const device = {device_code:challenge.device_code};
-  await page.getByText('Vincular una aplicación').click();
+  await page.goto(origin + '/cuenta/#vincular');
+  await page.locator('#pairing[open]').waitFor();
   await page.locator('#code').fill(challenge.user_code);
   await page.getByText('Revisar solicitud').click();
   await page.locator('#approve').waitFor();
