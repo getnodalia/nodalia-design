@@ -497,7 +497,10 @@ mod tests {
         // A disconnected private cloud is not consent to switch to a shared provider.
         let gone = AppChoice::Account("gone".into());
         assert_eq!(accounts.resolve(&gone), None);
-        assert_eq!(accounts.resolve(&AppChoice::Shared).unwrap().name, "Dropbox");
+        assert_eq!(
+            accounts.resolve(&AppChoice::Shared).unwrap().name,
+            "Dropbox"
+        );
         let _ = std::fs::remove_dir_all(dir);
     }
 

@@ -9,7 +9,9 @@ from storage import Failure, issue, transaction
 LIFETIME = 300
 ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 APPS = {"launcher": "Nodalia Launcher", "folder": "Nodalia Cloud",
-        "letra": "Letra", "celdas": "Celdas", "lamina": "Lámina", "nodalix": "Nodalix"}
+        "letra": "Letra", "celdas": "Celdas", "lamina": "Lámina", "nodalix": "Nodalix",
+        "trama": "Trama", "anima": "Ánima", "papel": "Papel", "circuito": "Circuito",
+        "forja": "Forja", "pulso": "Pulso", "toma": "Toma"}
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS pairing (
     secret BLOB PRIMARY KEY, code BLOB UNIQUE NOT NULL, app TEXT NOT NULL,

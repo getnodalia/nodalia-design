@@ -44,6 +44,15 @@ class Link(unittest.TestCase):
         self.post("revoke", {"user":device["user"]})
         self.assertEqual(self.post("profile")["labels"], {})
 
+    def test_app_names_are_server_controlled(self):
+        self.register()
+        self.post("link/begin", {"app":"Cliente desconocido"}, 400)
+        for app, label in pairing.APPS.items():
+            challenge = self.post("link/begin", {"app":app})
+            preview = self.post("link/preview", {"code":challenge["user_code"]})
+            self.assertEqual(preview, {"state":"pending", "app":label})
+            self.post("link/cancel", {"device_code":challenge["device_code"]})
+
     def test_expired_denied_cancelled(self):
         self.register()
         code, secret = self.begin()
