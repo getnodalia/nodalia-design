@@ -9,6 +9,10 @@ pub const HOSTED_DAV: &str = "https://cuenta.getnodalia.com/dav/";
 
 /// The endpoint always comes from a user's explicit hosted or custom choice.
 pub fn link_device(endpoint: &str, user: &str, key: &str) -> Result<Account> {
+    link_named(endpoint, user, key, "Nodalia Cloud")
+}
+
+pub(crate) fn link_named(endpoint: &str, user: &str, key: &str, name: &str) -> Result<Account> {
     let endpoint = endpoint.trim().trim_end_matches('/');
     let authority = endpoint
         .split_once("://")
@@ -28,7 +32,7 @@ pub fn link_device(endpoint: &str, user: &str, key: &str) -> Result<Account> {
     if account::default_path().is_none() {
         return Err(Error::Io("no configuration directory".into()));
     }
-    let linked = Account::new(Kind::WebDav, "Nodalia Cloud", endpoint, user);
+    let linked = Account::new(Kind::WebDav, name, endpoint, user);
     let backend = linked.connect(Some(key))?;
     let root = backend.stat(&CloudPath::root())?;
     if !root.is_some_and(|entry| entry.is_dir) {

@@ -59,6 +59,28 @@ test('Nodalia Cloud · local registration, device access and revocation', async 
   await page.getByText('Revocar').click();
   await page.locator('#devices li').waitFor({state:'detached'});
   assert.equal((await fetch(url, {headers})).status, 401);
+  const link = async (step, data) => {
+    const response = await fetch(origin + '/cuenta/api/link/' + step, {
+      method: 'POST', headers: {'Content-Type':'application/json', Origin:origin}, body:JSON.stringify(data),
+    });
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const challenge = await link('begin', {app:'launcher'});
+  const device = {device_code:challenge.device_code};
+  await page.getByText('Vincular una aplicación').click();
+  await page.locator('#code').fill(challenge.user_code);
+  await page.getByText('Revisar solicitud').click();
+  await page.locator('#approve').waitFor();
+  assert.equal((await link('check', device)).state, 'pending');
+  await page.locator('#approve').click();
+  await page.getByText(/Autorizado/).waitFor();
+  const approval = await link('check', device);
+  assert.equal(approval.name, 'prueba');
+  const grant = await link('finish', {...device, name:approval.name});
+  const auth = 'Basic ' + Buffer.from(grant.user + ':' + grant.token).toString('base64');
+  assert.equal((await fetch(url, {headers:{Authorization:auth}})).status, 200);
+  assert.equal((await page.content()).includes(grant.token), false);
   await page.getByText('Cerrar sesión').click();
   await page.locator('#auth').waitFor();
   assert.deepEqual(errors, []);

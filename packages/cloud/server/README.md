@@ -56,3 +56,17 @@ sh test_docker.sh
 ```
 
 La prueba de rclone requiere ese ejecutable. El último comando necesita Docker Compose v2, el puerto 8787 libre y crea un proyecto efímero independiente. El protocolo es un subconjunto de WebDAV (Depth 0 y 1, GET y HEAD con rangos, PUT, MKCOL, MOVE y DELETE). Límite de 5000 entradas por carpeta, 100000 nodos por espacio y dos subidas concurrentes. No se ofrece LOCK.
+
+## Acceso desde el navegador del equipo
+
+Con la instancia local en marcha, ejecuta desde esta carpeta:
+
+```sh
+python3 sync.py http://127.0.0.1:8787 "$HOME/Nodalia Cloud" --watch
+```
+
+El cliente muestra un código de diez caracteres y abre el formulario del servidor elegido. Inicia sesión o crea una cuenta. En «Vincular una aplicación», escribe el código y comprueba la solicitud. Confirma la cuenta también en el equipo antes de iniciar la sincronización. No introduzcas códigos enviados por terceros. Las solicitudes duran cinco minutos y se consumen una sola vez. La vinculación permite trabajar sobre el espacio completo.
+
+Para cada nueva sesión de terminal que use este flujo se genera una clave de dispositivo. El cliente de terminal solo la conserva en memoria. Revoca las sesiones terminadas en la web. El formato anterior con usuario explícito y clave solicitada en el terminal sigue disponible. El Launcher puede guardar el acceso en el llavero del sistema. El código temporal y el secreto de canje no viajan en la URL.
+
+La API de vinculación es propia. El cliente inicia la solicitud en `link/begin` y guarda la parte privada. Solo una sesión autenticada del navegador puede revisar, autorizar o rechazar el código visible. La aplicación comprueba la identidad aprobada en `link/check` y, tras la confirmación local, canjea la solicitud mediante `link/finish`. Los controles del piloto no sustituyen los límites de tráfico por origen del proxy.

@@ -48,6 +48,7 @@ pub mod browser;
 pub mod device;
 pub mod folder;
 pub mod mirror;
+pub mod pairing;
 
 pub mod path;
 pub mod secrets;

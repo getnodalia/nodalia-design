@@ -20,6 +20,10 @@ async function api(action, data = {}) {
   return response.json();
 }
 function clearSession() {
+  resetPair();
+  byId('pairing').open = false;
+  byId('devices').replaceChildren();
+  byId('url').value = '';
   byId('files').open = false;
   byId('listing').replaceChildren();
   byId('upload').value = '';
@@ -46,20 +50,27 @@ function hideKey() {
   byId('credentials').hidden = true;
 }
 async function show() {
+  const before = session;
   const p = await api('profile');
+  if (!before || before !== session) return;
   byId('auth').hidden = true;
   byId('home').hidden = false;
   byId('title').textContent = p.name;
+  if (location.hash === '#vincular') {
+    byId('pairing').open = true;
+    byId('code').focus();
+    history.replaceState(null,'','/cuenta/');
+  }
   byId('usage').textContent = (p.used/1e9).toLocaleString('es') + ' GB de ' + (p.quota/1e9).toLocaleString('es') + ' GB';
   byId('bar').value = Math.min(1, p.used/Math.max(1,p.quota));
-  byId('url').value = p.personal;
+  if (!byId('url').value) byId('url').value = p.personal;
   byId('plans').hidden = !p.billing;
   byId('offers').hidden = p.plan !== 'free';
   byId('portal').hidden = !p.customer;
   byId('devices').replaceChildren();
   for (const user of p.devices) {
     const row = document.createElement('li');
-    row.textContent = user;
+    row.textContent = (p.labels?.[user] || 'WebDAV') + ' · ' + user;
     const revoke = document.createElement('button');
     revoke.className = 'minor';
     revoke.textContent = 'Revocar';
@@ -79,7 +90,7 @@ byId('access').onsubmit = event => {
       byId('password').value = '';
       session = result.session;
       sessionStorage.setItem('session',session);
-      history.replaceState(null,'','/cuenta/');
+      if (location.hash !== '#vincular') history.replaceState(null,'','/cuenta/');
       await show();
     } finally { byId('submit').disabled = false; }
   });
@@ -181,4 +192,43 @@ byId('upload').onchange = event => run(async () => {
   const target = directory;
   await dav(target + encodeURIComponent(file.name), 'PUT', file);
   await browse(target);
+});
+
+let review = '';
+function resetPair(message = '') {
+  review = '';
+  byId('code').value = '';
+  byId('request').textContent = '';
+  byId('consent').hidden = true;
+  byId('pair-form').hidden = false;
+  byId('pair-result').textContent = message;
+}
+byId('pair-form').onsubmit = event => {
+  event.preventDefault();
+  const code = byId('code').value.trim().toUpperCase();
+  const opening = session;
+  run(async () => {
+    const response = await api('link/preview', {code});
+    if (opening !== session || review) return;
+    if (response.state !== 'pending') return resetPair('El código ha caducado o no es válido.');
+    review = code;
+    byId('pair-result').textContent = '';
+    byId('pair-form').hidden = true;
+    byId('request').textContent = response.app + ' · ' + code + ' · ' + byId('title').textContent;
+    byId('consent').hidden = false;
+  });
+};
+for (const action of ['approve', 'deny']) {
+  byId(action).onclick = () => run(async () => {
+    const code = review;
+    if (!code) return;
+    const result = await api('link/' + action, {code});
+    if (review !== code) return;
+    const statuses = {approved: 'Autorizado. Vuelve a la aplicación y confirma tu cuenta.',
+      denied: 'Solicitud rechazada.', unavailable:'El código ha caducado o ya se ha utilizado.'};
+    resetPair(statuses[result.state]);
+  });
+}
+window.addEventListener('focus', () => {
+  if (session && !byId('home').hidden && !byId('url').matches(':focus')) run(show);
 });

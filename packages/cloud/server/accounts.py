@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import pairing
 import storage
 from storage import Failure, transaction
 
@@ -30,7 +31,7 @@ ROOT = Path(__file__).parent
 
 def initialize(file):
     with transaction(file, True) as db:
-        db.executescript(SCHEMA)
+        db.executescript(SCHEMA + pairing.SCHEMA)
 
 
 def digest(value):
@@ -88,6 +89,10 @@ def call(server, route, data, auth):
             return login(server.file, data, route == "register")
         finally:
             server.logins.release()
+    if route in ("link/begin", "link/check", "link/finish", "link/cancel"):
+        return pairing.device(server.file, route[5:], data)
+    if not auth.startswith("Bearer "):
+        raise Failure(401)
     sid = digest(auth.removeprefix("Bearer "))
     with transaction(server.file, True) as db:
         session = db.execute("SELECT name FROM sessions WHERE digest=? AND expiry>?", (sid, time.time())).fetchone()
@@ -103,13 +108,10 @@ def call(server, route, data, auth):
             # Metadata only. Never fetch the URL or accept the private server's credentials.
             db.execute("UPDATE profiles SET personal=? WHERE name=?", (url, name))
             return {}
+        if route in ("link/preview", "link/approve", "link/deny"):
+            return pairing.browser(db, name, route[5:], data)
         if route == "device":
-            if db.execute("SELECT count(*) FROM devices WHERE owner=?", (name,)).fetchone()[0] >= 32:
-                raise Failure(409)
-            user = "d_" + secrets.token_hex(10)
-            token = storage.issue(db, user, name)
-            db.execute("INSERT INTO devices VALUES(?,?)", (user, name))
-            return {"user": user, "token": token}
+            return pairing.create_device(db, name)
         if route == "revoke":
             db.execute("DELETE FROM members WHERE login IN (SELECT login FROM devices WHERE owner=? AND login=?)",
                        (name, data.get("user")))
@@ -118,7 +120,9 @@ def call(server, route, data, auth):
             profile = db.execute("SELECT personal,plan,customer FROM profiles WHERE name=?", (name,)).fetchone()
             used, quota = storage.usage(db, name)
             devices = [r[0] for r in db.execute("SELECT login FROM devices WHERE owner=?", (name,))]
-            return {"name": name, "personal": profile["personal"], "plan": profile["plan"],
+            labels = {row["login"]: pairing.APPS.get(row["app"], "WebDAV") for row in db.execute(
+                "SELECT login,app FROM device_labels JOIN devices USING(login) WHERE owner=?", (name,))}
+            return {"labels": labels, "name": name, "personal": profile["personal"], "plan": profile["plan"],
                     "used": used, "quota": quota, "devices": devices, "billing": server.billing.enabled(),
                     "customer": bool(profile["customer"])}
     if route in ("checkout", "portal", "refresh"):

@@ -12,6 +12,7 @@ import secrets
 import sqlite3
 import tempfile
 import time
+import webbrowser
 from urllib.parse import quote, unquote, urlsplit
 import xml.etree.ElementTree as ET
 
@@ -36,16 +37,16 @@ def fingerprint(target):
 
 
 class Client:
-    def __init__(self, address, user, key):
+    def __init__(self, address, user, key, identity=None):
         p = urlsplit(address)
-        if not p.hostname or p.username is not None or p.query or p.fragment or p.path.rstrip("/") not in ("", "/dav"):
+        if any(c.isspace() or not c.isprintable() or c == chr(92) for c in address) or not p.hostname or p.username is not None or p.query or p.fragment or p.path.rstrip("/") not in ("", "/dav"):
             raise SyncError("Dirección de servidor no válida")
         local = p.hostname in ("localhost", "127.0.0.1", "::1")
         if p.scheme != "https" and not (p.scheme == "http" and local):
             raise SyncError("El servidor remoto debe usar HTTPS")
         self.connect = http.client.HTTPSConnection if p.scheme == "https" else http.client.HTTPConnection
         self.host = p.netloc
-        self.identity = json.dumps([p.scheme, p.netloc, user])
+        self.identity = json.dumps([p.scheme, p.netloc, identity or user])
         self.auth = "Basic " + base64.b64encode(f"{user}:{key}".encode()).decode()
 
     def request(self, method, path, headers=None, body=None, output=None):
@@ -195,14 +196,63 @@ class Client:
             db.execute("INSERT OR REPLACE INTO files VALUES(?,?,?)", (path, digest, tag))
 
 
+def pair(address, request_input=input, browser=webbrowser.open):
+    endpoint = Client(address, "", "")
+    parsed = urlsplit(address)
+    origin = parsed.scheme + "://" + parsed.netloc
+
+    def send(action, data):
+        conn = endpoint.connect(endpoint.host, timeout=15)
+        try:
+            conn.request("POST", "/cuenta/api/link/" + action, json.dumps(data),
+                         {"Content-Type": "application/json", "Origin": origin})
+            response = conn.getresponse()
+            if response.status != 200:
+                raise SyncError(f"Vinculación HTTP {response.status}")
+            reply = json.loads(response.read(4096))
+            if not isinstance(reply, dict):
+                raise SyncError("Respuesta no válida")
+            return reply
+        finally:
+            conn.close()
+
+    start = send("begin", {"app":"folder"})
+    code = start.get("user_code")
+    secret = start.get("device_code")
+    if not isinstance(code, str) or not code.isprintable() or len(code) != 11 or not secret:
+        raise SyncError("Código no válido")
+    verification = origin + "/cuenta/#vincular"
+    print("Introduce", code, "en", verification)
+    browser(verification)
+    private = {"device_code":secret}
+    while True:
+        request_input("Pulsa Intro cuando hayas confirmado el código en la web. ")
+        state = send("check", private)
+        if state.get("state") == "pending":
+            continue
+        name = state.get("name")
+        if state.get("state") != "approved" or not isinstance(name, str) or not name.isprintable():
+            raise SyncError("Vinculación rechazada")
+        if request_input(f"Conectar la carpeta con {name} en {origin} [s/N] ").lower() != "s":
+            send("cancel", private)
+            raise SyncError("Vinculación cancelada")
+        result = send("finish", {**private, "name":name})
+        if result.get("state") != "linked":
+            raise SyncError("No se pudo completar la vinculación")
+        return Client(address, result["user"], result["token"], identity="account:" + name)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("server")
-    parser.add_argument("user")
+    parser.add_argument("user", nargs="?")
     parser.add_argument("folder", type=Path)
     parser.add_argument("--watch", action="store_true")
     args = parser.parse_args()
-    client = Client(args.server, args.user, getpass.getpass("Clave del dispositivo: "))
+    if args.user:
+        client = Client(args.server, args.user, getpass.getpass("Clave del dispositivo: "))
+    else:
+        client = pair(args.server)
     while True:
         try:
             client.sync(args.folder)

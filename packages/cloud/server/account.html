@@ -23,13 +23,27 @@
 <section id="home" hidden>
 <h1 id="title"></h1>
 <p id="usage"></p><progress id="bar" max="1" value="0"></progress>
+<details id="pairing"><summary>Vincular una aplicación</summary>
+<form id="pair-form" method="post">
+<label>Código que aparece en tu aplicación<input id="code" placeholder="XXXXX-XXXXX" required maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+<small>Caduca a los cinco minutos. Usa solo un código que haya generado tu propio equipo.</small>
+<button>Revisar solicitud</button>
+</form>
+<div id="consent" hidden>
+<p id="request"></p>
+<p>El equipo podrá leer, modificar y borrar archivos de esta cuenta. Comprueba el código en tu pantalla. Rechaza la solicitud si alguien te ha enviado el código.</p>
+<button id="approve">Autorizar equipo</button>
+<button class="minor" id="deny">Rechazar</button>
+</div>
+<p role="status" id="pair-result"></p>
+</details>
 <details id="files"><summary>Mis archivos</summary>
 <p>Abre una carpeta o descarga un archivo. Las subidas desde el navegador solo crean archivos nuevos de hasta 64 MB.</p>
 <button class="minor" id="parent">Subir un nivel</button>
 <p id="location"></p><ul id="listing"></ul>
 <label>Subir archivo<input type="file" id="upload"></label>
 </details>
-<h2>Conectar una aplicación</h2>
+<h2>Dispositivos</h2>
 <p>Crea una clave por equipo y usa los datos en Cuentas. La contraseña de la web se queda aquí.</p>
 <button id="issue">Generar clave de dispositivo</button>
 <div id="credentials" hidden><p>Guarda la clave ahora. Solo se muestra una vez.</p><pre id="result"></pre><button id="hide" class="minor">Ocultar clave</button></div>
