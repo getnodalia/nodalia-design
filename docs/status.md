@@ -57,3 +57,8 @@ Totales en la última ejecución completa: 66 tests unitarios, 14 tests Rust y 5
 7. Componentes pendientes: combobox, submenús, tablas ordenables, notificaciones, acoplamiento.
 8. Fijar acciones de CI por SHA; crear el proyecto en SonarQube y activar CodeRabbit si se desea.
 9. Publicación de paquetes en un registro (solo con decisión explícita; hoy no hay publicación automática).
+
+
+## Nodalia Cloud · piloto de servidor privado
+
+Las pruebas locales de Python cubren el protocolo WebDAV, cuotas y revocación, dos carpetas independientes, rclone y facturación simulada. La prueba de navegador levanta una instancia efímera. Compose tiene una prueba de arranque y persistencia que necesita Docker. Sin validar aún el despliegue público, las plataformas de escritorio completas, el montaje FUSE, la coedición ni la facturación de producción. Sigue disponible la configuración sin cuenta.

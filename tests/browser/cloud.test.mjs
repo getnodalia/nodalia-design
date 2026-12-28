@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: MIT
+import assert from 'node:assert/strict';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright-core';
+
+const cwd = fileURLToPath(new URL('../../packages/cloud/server/', import.meta.url));
+
+test('Nodalia Cloud · local registration, device access and revocation', async t => {
+  const tmp = mkdtempSync(join(tmpdir(), 'nodalia-test-'));
+  t.after(() => rmSync(tmp, {recursive: true, force: true}));
+  const server = spawn('python3', ['-u', '-c', [
+    'import server, storage, sys',
+    'storage.initialize(sys.argv[1])',
+    'with server.Server(("127.0.0.1", 0), sys.argv[1], True) as s:',
+    '    print(s.origin)',
+    '    s.serve_forever()',
+  ].join('\n'), join(tmp, 'data.db')], { cwd, stdio: ['ignore', 'pipe', 'inherit'] });
+  t.after(() => server.kill());
+  const origin = await Promise.race([
+    new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.stdout.once('data', chunk => resolve(chunk.toString().trim()));
+    }),
+    sleep(10000, null, {ref:false}).then(() => { throw new Error('Cloud startup timeout'); }),
+  ]);
+  assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport: {width: 390, height: 840}});
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+  await page.goto(origin + '/cuenta/#crear');
+  await page.locator('#name').fill('prueba');
+  await page.locator('#password').fill('local-test-account');
+  await page.getByRole('button', {name:'Crear cuenta'}).click();
+  await page.getByText('Generar clave de dispositivo').click();
+  await page.locator('#credentials').waitFor();
+  const [, user, key] = (await page.locator('#result').textContent()).split('\n').map(s => s.split(': ')[1]);
+  const headers = {Authorization: 'Basic ' + Buffer.from(user + ':' + key).toString('base64')};
+  const url = origin + '/dav/informe.docx';
+  assert.equal((await fetch(url, {method:'PUT', headers, body:'prueba'})).status, 201);
+  assert.equal(await (await fetch(url, {headers})).text(), 'prueba');
+  assert.equal(await page.locator('#plans').isVisible(), false);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.getByText('Revocar').click();
+  await page.locator('#devices li').waitFor({state:'detached'});
+  assert.equal((await fetch(url, {headers})).status, 401);
+  await page.getByText('Cerrar sesión').click();
+  await page.locator('#auth').waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test('Nodalia Cloud · Python protocol and folder integration', () => {
+  execFileSync('python3', ['-m', 'unittest', '-v'], {cwd, stdio:'inherit', timeout:90000});
+});
+
+test('Nodalia Cloud · fresh Compose volume survives restart', t => {
+  if (spawnSync('docker', ['compose', 'version']).status !== 0) {
+    t.skip('Docker Compose v2 required for container integration');
+    return;
+  }
+  execFileSync('sh', ['test_docker.sh'], {cwd, stdio:'inherit', timeout:240000});
+});

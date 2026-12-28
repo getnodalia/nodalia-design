@@ -30,7 +30,10 @@ pub fn link_device(endpoint: &str, user: &str, key: &str) -> Result<Account> {
     }
     let linked = Account::new(Kind::WebDav, "Nodalia Cloud", endpoint, user);
     let backend = linked.connect(Some(key))?;
-    backend.stat(&CloudPath::root())?.filter(|e| e.is_dir).ok_or(Error::NotFound)?;
+    let root = backend.stat(&CloudPath::root())?;
+    if !root.is_some_and(|entry| entry.is_dir) {
+        return Err(Error::NotFound);
+    }
     let mut list = Accounts::load();
     if list.accounts.len() >= 32 {
         return Err(Error::Invalid("too many accounts".into()));
@@ -61,6 +64,7 @@ pub fn working_copy(app: &str) -> Result<Option<Mirror>> {
 #[test]
 fn rejects_unsafe_addresses_before_contacting_the_server() {
     for endpoint in ["http://cloud.test/dav", "https://a@b/dav", "file:///dav"] {
-        assert!(matches!(link_device(endpoint, "demo", "key"), Err(Error::Insecure)));
+        let result = link_device(endpoint, "demo", "key");
+        assert!(matches!(result, Err(Error::Insecure)));
     }
 }
