@@ -8,3 +8,10 @@ publish = false
 repository = "https://github.com/getnodalia/nodalia-design"
 
 [workspace]
+
+[features]
+# Enable only for a host using NodUI/epaint 0.37. Other toolkits stay dependency-free.
+color-emoji = ["dep:epaint"]
+
+[dependencies]
+epaint = { version = "0.37", default-features = false, features = ["color_fonts"], optional = true }

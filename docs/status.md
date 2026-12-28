@@ -57,3 +57,10 @@ Totales en la última ejecución completa: 66 tests unitarios, 14 tests Rust y 5
 7. Componentes pendientes: combobox, submenús, tablas ordenables, notificaciones, acoplamiento.
 8. Fijar acciones de CI por SHA; crear el proyecto en SonarQube y activar CodeRabbit si se desea.
 9. Publicación de paquetes en un registro (solo con decisión explícita; hoy no hay publicación automática).
+
+
+## Nodalia Emoji 1.0
+
+El adaptador Arco ofrece la función opcional `color-emoji` para NodUI 0.37. Activa el pintado de COLRv1 de epaint y añade Emoji delante de las otras fuentes de emojis. Los selectores de emojis pueden usar la familia `nodalia_arco::EMOJI_NAME` para presentar símbolos que también existen como texto. Las familias de documentos quedan intactas.
+
+GTK registra Arco Mono y Emoji en el mapa de Pango de la aplicación. La presentación en color depende del motor de texto instalado. Queda por comprobar en una sesión gráfica de GTK 4.20 y en las imágenes finales de cada plataforma.

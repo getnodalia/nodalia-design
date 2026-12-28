@@ -60,6 +60,8 @@ export function gtkValue(token) {
       // GTK knows no system-ui or -apple-system: the platform default closes the list instead.
       const usable = value.filter((f) => !/^(system-ui|-apple-system|ui-monospace|BlinkMacSystemFont|Segoe UI.*|sans-serif|monospace)$/.test(f));
       const generic = token.path.includes('mono') ? 'monospace' : 'sans-serif';
+      if (generic === 'monospace') usable.unshift('Nodalia Arco Mono');
+      usable.splice(1, 0, 'Nodalia Emoji');
       return [...usable.map((f) => (/\s/.test(f) ? `"${f}"` : f)), generic].join(', ');
     }
     default: throw new Error(`token ${token.path} has type ${token.type}`);

@@ -40,6 +40,22 @@ pub fn weight(name: &str) -> Option<usize> {
     }
 }
 
+/// Family name for emoji pickers, where even text-default symbols need colour.
+pub const EMOJI_NAME: &str = "Nodalia-Emoji";
+/// Redistribute the Unicode notice with the OFL when shipping the emoji font.
+pub const UNICODE_NOTICE: &str =
+    include_str!("../../../gtk/crate/fonts/nodalia-emoji/UNICODE-LICENSE.txt");
+
+#[cfg(feature = "color-emoji")]
+mod color;
+
+#[cfg(feature = "color-emoji")]
+#[doc(hidden)]
+pub use color::install_emoji;
+#[cfg(not(feature = "color-emoji"))]
+#[doc(hidden)]
+pub fn install_emoji<T>(_definitions: &mut T) {}
+
 /// Install once after assembling system and script fallbacks and before applying user choices.
 /// Pass the local egui import, a mutable definitions variable and UI or TECHNICAL.
 #[macro_export]
@@ -75,6 +91,7 @@ macro_rules! install {
             stack.retain(|entry| entry != name);
             stack.insert(0, name.to_owned());
         }
+        $crate::install_emoji(definitions);
     }};
 }
 
