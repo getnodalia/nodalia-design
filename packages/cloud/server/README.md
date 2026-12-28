@@ -1,0 +1,58 @@
+# Nodalia Cloud · alfa local
+
+Servidor propio para archivos de cualquier aplicación, con gestión web opcional. Funciona con Python 3.11 o posterior y SQLite. No necesita cuenta de Nodalia, DNS de Nodalia, Stripe ni servicios de terceros. La construcción del contenedor necesita una imagen base de Python. El servidor no envía telemetría.
+
+## Prueba local con Docker Compose
+
+Desde esta carpeta (`packages/cloud/server`):
+
+```sh
+docker compose up -d --build
+```
+
+Abre [Crear cuenta](http://127.0.0.1:8787/cuenta/#crear) en el mismo equipo. Guarda la contraseña en tu gestor. No hay recuperación por correo. El registro crea un espacio privado de 2 GB decimales. En la cuenta, genera una clave por equipo y copia el usuario de dispositivo y la clave. En Nodalia Launcher, entra en Cuentas, añade un servidor WebDAV y usa `http://127.0.0.1:8787/dav/` y esos dos datos. Se puede revocar el dispositivo sin cambiar la contraseña de la web. Las credenciales de otro servidor se introducen únicamente en el equipo. La dirección que decidas guardar en la web es una referencia, no activa sincronización ni traslada archivos.
+
+El volumen `files` conserva la base al ejecutar `docker compose down`. Haz copias y prueba la restauración antes de usar datos importantes. Para una copia consistente, detén el servicio y copia el volumen entero, con sus archivos auxiliares de SQLite. No uses `down -v` para actualizar. La base está en `/app/data/cloud.sqlite`, bajo UID 10001. La imagen no incluye claves ni los datos del directorio de trabajo.
+
+## Sin formulario ni cuenta comercial
+
+Para cerrar el registro quita `--registration` del comando en Compose y recrea el contenedor. Los usuarios existentes conservan su acceso. Otra opción es arrancar directamente con `python3 server.py serve` en la interfaz local. Desde la misma carpeta, el administrador puede aprovisionar credenciales WebDAV sin crear perfiles web. Con Compose, usa estos ejemplos con nombres nuevos:
+
+```sh
+docker compose exec cloud python server.py create laboratorio --gb 20
+docker compose exec cloud python server.py invite ana laboratorio
+docker compose exec cloud python server.py invite visitante laboratorio --read-only
+docker compose exec cloud python server.py quota laboratorio --gb 50
+docker compose exec cloud python server.py revoke visitante
+```
+
+Cada alta imprime una clave aleatoria una sola vez. Evita redirigirla a historiales, registros o chats. La invitación da acceso al espacio completo. Usa un espacio separado por equipo o proyecto. La revocación afecta a las peticiones siguientes. El cambio de cuota conserva los archivos. El límite se comprueba de nuevo en la transacción que guarda cada escritura.
+
+## Trabajar desde varias aplicaciones
+
+- En Nodalix, la propuesta en Ajustes y Archivador usa el montaje de rclone en `~/Nube/<nombre>`. Introduce la URL WebDAV y las credenciales de dispositivo. El fichero de configuración del montaje es privado para el usuario, con la clave ofuscada de forma reversible por rclone. El montaje requiere FUSE. No uses el cliente de carpeta sobre el montaje.
+- En otros equipos puedes usar el cliente independiente `sync.py` con una carpeta vacía dedicada. Genera una clave propia por equipo y sustituye USUARIO por el identificador de dispositivo que muestra la web. El programa solicita la clave sin mostrarla. Omite `--watch` para una sola pasada.
+
+```sh
+python3 sync.py http://127.0.0.1:8787 USUARIO "$HOME/Nodalia Cloud" --watch
+```
+
+Guarda tus documentos desde cualquier app en esa carpeta. Puedes elegirla como carpeta sincronizada del Launcher. El cliente compara versiones cada 30 segundos y mantiene el estado en `.nodalia`. No cambies ese directorio de equipo. La primera conexión requiere una carpeta vacía. No uses la carpeta de inicio ni el directorio de datos del servidor.
+
+El cliente conserva ambas versiones en un conflicto. No propaga borrados automáticamente, informa de ausencias para revisión y omite archivos ocultos, temporales y nombres no portables. No sincroniza permisos, enlaces ni metadatos especiales. No combines ediciones en paralelo sobre una base de datos viva, un perfil de navegador ni un proyecto abierto con escrituras relacionadas. Las transacciones son por archivo. Usa archivos de prueba. No hay coedición en directo, papelera ni historial en esta alfa. rclone y otros clientes que no usan precondiciones pueden sobrescribir cambios.
+
+## Límites del piloto
+
+El servicio escucha por defecto solo en el equipo anfitrión. No expongas directamente el servidor Python a Internet. Para pruebas privadas entre equipos usa un proxy HTTPS de confianza que conserve Host, Authorization, Destination y los métodos WebDAV, con límites por IP, tiempos y tamaño. Define CLOUD_ORIGIN con el origen exacto sin barra final (por ejemplo `https://nube.ejemplo.es`). En redes compartidas cierra el registro tras crear las cuentas. Falta limitar altas y reintentos por usuario y origen, recuperar cuentas, auditar el servicio y verificar el despliegue. Los archivos no se cifran de extremo a extremo. Utiliza almacenamiento cifrado en el anfitrión. Reserva espacio para la copia temporal, la base y su diario. El límite lógico de cada cuenta no limita el volumen físico. Un proceso por volumen.
+
+El modo de prueba de facturación está desactivado. Solo el operador de una instancia de pruebas debe configurar STRIPE_TEST_KEY, STRIPE_TEST_PLUS y STRIPE_TEST_PRO en el servidor, con claves de prueba y precios recurrentes de una cuenta aislada. El cliente no elige importes ni cuotas. Al volver del pago o abrir el panel se consulta la suscripción en Stripe. Esto no sustituye los webhooks ni la conciliación periódica necesarios antes de vender. No se admiten claves de producción. El alojamiento privado no necesita activar estas funciones.
+
+## Verificación
+
+```sh
+python3 -m unittest -v
+node --check app.js
+sh test_docker.sh
+```
+
+La prueba de rclone requiere ese ejecutable. El último comando necesita Docker Compose v2, el puerto 8787 libre y crea un proyecto efímero independiente. El protocolo es un subconjunto de WebDAV (Depth 0 y 1, GET y HEAD con rangos, PUT, MKCOL, MOVE y DELETE). Límite de 5000 entradas por carpeta, 100000 nodos por espacio y dos subidas concurrentes. No se ofrece LOCK.

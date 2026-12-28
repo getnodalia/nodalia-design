@@ -45,6 +45,7 @@
 pub mod account;
 pub mod backend;
 pub mod browser;
+pub mod device;
 pub mod folder;
 pub mod mirror;
 

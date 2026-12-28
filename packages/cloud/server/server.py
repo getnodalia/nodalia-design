@@ -12,6 +12,8 @@ from email.utils import formatdate
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote, unquote, urlsplit
 
+import accounts
+import billing
 import storage as store
 from storage import BLOCK, Failure
 
@@ -65,11 +67,16 @@ def listing(db, space, row, depth):
 
 
 class Server(ThreadingHTTPServer):
-    def __init__(self, addr, file):
+    def __init__(self, addr, file, registration=False, origin=None):
         self.file = file
+        accounts.initialize(file)
+        self.registration = registration
+        self.logins = threading.BoundedSemaphore(2)
         self.slots = threading.BoundedSemaphore(16)
         self.uploads = threading.BoundedSemaphore(2)
         super().__init__(addr, Handler)
+        self.origin = origin or f"http://127.0.0.1:{self.server_port}"
+        self.billing = billing.Billing(self.origin)
 
     def process_request(self, sock, addr):
         if not self.slots.acquire(False):
@@ -185,6 +192,10 @@ class Handler(BaseHTTPRequestHandler):
     def dispatch(self):
         if self.path == "/healthz" and self.command in ("HEAD", "GET"):
             return self.reply(200, body=b"ok\n")
+        if self.command == "POST":
+            return accounts.api(self)
+        if self.path.startswith("/cuenta/") and self.command in ("GET", "HEAD"):
+            return accounts.page(self)
         path = dav_path(self.path)
         if self.command == "OPTIONS":
             return self.reply(200, {"Allow": METHODS, "DAV": "1"})
@@ -240,7 +251,7 @@ class Handler(BaseHTTPRequestHandler):
         except (sqlite3.Error, OSError):
             self.reply(503)
 
-    do_GET = do_HEAD = do_PUT = do_MKCOL = do_MOVE = do_DELETE = do_OPTIONS = do_PROPFIND = handle_dav
+    do_POST = do_GET = do_HEAD = do_PUT = do_MKCOL = do_MOVE = do_DELETE = do_OPTIONS = do_PROPFIND = handle_dav
 
 
 def main():
@@ -249,6 +260,8 @@ def main():
     parser.add_argument("--db", default="data/cloud.sqlite")
     commands = parser.add_subparsers(dest="action", required=True)
     serve = commands.add_parser("serve")
+    serve.add_argument("--registration", action="store_true")
+    serve.add_argument("--origin")
     serve.add_argument("--bind", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8787)
     for name in ("create", "invite", "revoke", "quota"):
@@ -262,7 +275,12 @@ def main():
     args = parser.parse_args()
     store.initialize(args.db)
     if args.action == "serve":
-        with Server((args.bind, args.port), args.db) as server:
+        if args.origin:
+            url = urlsplit(args.origin)
+            if (not url.hostname or url.username is not None or url.path or url.query or url.fragment
+                    or not (url.scheme == "https" or (url.scheme == "http" and url.hostname in ("localhost", "127.0.0.1", "::1")))):
+                parser.error("Use an HTTPS origin without a path, or HTTP on loopback")
+        with Server((args.bind, args.port), args.db, args.registration, args.origin) as server:
             server.serve_forever()
         return
     token = None
