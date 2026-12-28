@@ -134,7 +134,7 @@ impl Pairing {
         Ok(())
     }
 
-    pub fn finish(self) -> Result<Account> {
+    fn exchange(self) -> Result<(String, String, String, String)> {
         let name = self.approved.ok_or(Error::Unauthorized)?;
         let data = post(
             &self.origin,
@@ -144,6 +144,11 @@ impl Pairing {
         let login = field(&data, "user", 22..=22)?;
         let key = field(&data, "token", 43..=43)?;
         let dav = format!("{}/dav", self.origin);
+        Ok((dav, login, key, name))
+    }
+
+    pub fn finish(self) -> Result<Account> {
+        let (dav, login, key, name) = self.exchange()?;
         device::link_named(&dav, &login, &key, &format!("Nodalia Cloud · {name}"))
     }
 }
@@ -176,4 +181,58 @@ mod tests {
         assert!(field(&json!({"name":"ok_user"}), "name", 3..=40).is_ok());
         assert!(field(&json!({}), "user", 22..=22).is_err());
     }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+#[test]
+fn desktop_round_trip() -> std::result::Result<(), Box<dyn std::error::Error>> {
+    use crate::{Backend, CloudPath, Precondition, WebDav};
+    use std::io::{BufRead, BufReader, Write};
+    use std::process::{Command, Stdio};
+
+    // Isolated browser session and database. Do not write to the real OS keychain.
+    let script = r#"
+from test_accounts import Accounts
+case = Accounts()
+case.setUp()
+try:
+    case.register()
+    print(case.app.origin, flush=True)
+    case.post("link/approve", {"code":input()})
+    print("ready", flush=True)
+    user = input()
+    case.post("revoke", {"user":user})
+finally:
+    case.doCleanups()
+"#;
+    let mut child = Command::new("python3")
+        .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../server"))
+        .args(["-c", script])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()?;
+    let mut lines = BufReader::new(child.stdout.take().ok_or("no output")?).lines();
+    let mut input = child.stdin.take().ok_or("no input")?;
+    let base = lines.next().ok_or("no server")??;
+    let mut link = Pairing::begin(&base, "letra")?;
+    link.check()?;
+    assert_eq!(link.approved(), None);
+    writeln!(input, "{}", link.code())?;
+    assert_eq!(lines.next().ok_or("no consent")??, "ready");
+    link.check()?;
+    assert_eq!(link.approved(), Some("demo"));
+    let (url, user, key, _) = link.exchange()?;
+    let dav = WebDav::new(&url, &CloudPath::root(), &user, Some(&key))?;
+    assert!(dav.stat(&CloudPath::root())?.is_some_and(|e| e.is_dir));
+    let path = CloudPath::parse("/Práctica 1.docx")?;
+    let bytes = b"desktop round trip";
+    let len = bytes.len() as u64;
+    dav.upload(&path, &mut &bytes[..], len, &Precondition::Absent)?;
+    assert_eq!(dav.list(&CloudPath::root())?[0].path, path);
+    let mut copy = Vec::new();
+    dav.download(&path, &mut copy)?;
+    assert_eq!(copy.as_slice(), bytes);
+    writeln!(input, "{user}")?;
+    assert!(child.wait()?.success());
+    Ok(())
 }

@@ -28,6 +28,7 @@ struct Panel {
     message: Option<String>,
     list: Accounts,
     choice: AppChoice,
+    refreshed: std::time::Instant,
 }
 
 impl Panel {
@@ -39,6 +40,7 @@ impl Panel {
             message: None,
             list: Accounts::load(),
             choice: AppChoice::load(app),
+            refreshed: std::time::Instant::now(),
         }
     }
 
@@ -86,7 +88,11 @@ impl Panel {
 
     fn custom_choice(&mut self, ui: &mut Ui, app: &str, w: &Words) {
         let mut choice = self.choice.clone();
-        let text = self.list.resolve(&choice).map_or(w.offline, |account| &account.name);
+        let text = match self.list.resolve(&choice) {
+            Some(account) if choice == AppChoice::Shared => format!("{} · {}", w.shared, account.name),
+            Some(account) => account.name.clone(),
+            None => w.offline.to_string(),
+        };
         egui::ComboBox::from_id_salt(("cloud-account", app))
             .selected_text(text)
             .show_ui(ui, |ui| {
@@ -112,8 +118,24 @@ impl Panel {
             ui.ctx().request_repaint_after(Duration::from_millis(250));
             return saved;
         }
+        // Pick up removals and default changes made in other running apps.
+        if self.refreshed.elapsed() >= Duration::from_secs(2) {
+            self.list = Accounts::load();
+            self.choice = AppChoice::load(app);
+            self.refreshed = std::time::Instant::now();
+        }
         if app != "launcher" {
             self.custom_choice(ui, app, w);
+        }
+        if let Some(account) = self.list.resolve(&self.choice) {
+            if account.user.starts_with("d_") && account.address.ends_with("/dav") {
+                if let Ok(base) = origin(&account.address) {
+                    ui.horizontal_wrapped(|ui| {
+                        destination(ui, w.files, &format!("{base}/cuenta/#archivos"));
+                        ui.weak(base);
+                    });
+                }
+            }
         }
         if let Some(grant) = &self.grant {
             let approved = grant.approved().is_some();

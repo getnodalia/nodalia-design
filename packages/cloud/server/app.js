@@ -56,6 +56,11 @@ async function show() {
   byId('auth').hidden = true;
   byId('home').hidden = false;
   byId('title').textContent = p.name;
+  if (location.hash === '#archivos') {
+    byId('files').open = true;
+    byId('files').querySelector('summary').focus();
+    history.replaceState(null,'','/cuenta/');
+  }
   if (location.hash === '#vincular') {
     byId('pairing').open = true;
     byId('code').focus();
@@ -90,7 +95,7 @@ byId('access').onsubmit = event => {
       byId('password').value = '';
       session = result.session;
       sessionStorage.setItem('session',session);
-      if (location.hash !== '#vincular') history.replaceState(null,'','/cuenta/');
+      if (!['#vincular', '#archivos'].includes(location.hash)) history.replaceState(null,'','/cuenta/');
       await show();
     } finally { byId('submit').disabled = false; }
   });
