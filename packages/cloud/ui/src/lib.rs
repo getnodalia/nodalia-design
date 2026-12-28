@@ -209,9 +209,27 @@ fn destination(ui: &mut Ui, label: &str, url: &str) {
 
 /// Show the same collapsed panel in each app. Returns true after an account is linked.
 pub fn preferences(ui: &mut Ui, app: &'static str, language: &str) -> bool {
+    preferences_with_catalog(ui, app, language, |source| source)
+}
+
+/// The host may have its own terminology, translation packs or pseudo-locale.
+/// Keep the suite translation if its catalog does not have this heading.
+pub fn preferences_with_catalog(
+    ui: &mut Ui,
+    app: &'static str,
+    language: &str,
+    translate: fn(&str) -> &str,
+) -> bool {
     let mut changed = false;
     let words = labels::for_language(language);
-    ui.collapsing(format!("{} · Nodalia Cloud", words.account), |ui| {
+    let source = "Account · Nodalia Cloud";
+    let translated = translate(source);
+    let title = if translated == source {
+        format!("{} · Nodalia Cloud", words.account)
+    } else {
+        translated.to_string()
+    };
+    ui.collapsing(title, |ui| {
         let id = ui.id().with(("account", app));
         let handle = ui.ctx().data_mut(|data| {
             data.get_temp_mut_or_insert_with::<Arc<Mutex<Panel>>>(id, || {
