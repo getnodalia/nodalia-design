@@ -11,4 +11,6 @@ Nodalia Design's typefaces, all under the SIL Open Font License 1.1.
 
 Arco files are copies of the ones in Foundation: change them there, then copy them here. Sora and Inter are the unmodified variable fonts from google/fonts. Reserved font names apply to them: do not rename or modify them.
 
-The engineering suite sets values in **IBM Plex Mono** Regular, OFL-1.1, from https://github.com/google/fonts/tree/main/ofl/ibmplexmono (fetched 2026-11-13; SHA-256 `6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46`). It lives inside the Rust crate, `packages/egui/crate/fonts/`, so a vendored copy of the crate carries it; see `docs/suites/engineering.md`. Reserved Font Name "Plex": unmodified file only.
+Pinned to [Foundation 1.250](https://github.com/getnodalia/foundation/commit/230b07dc968cd1d6dcfa50edc93f8310b3ea815a). Engineering values use **Nodalia Arco Mono** Regular from the same commit, SIL OFL 1.1.
+
+The compatibility export retains **IBM Plex Mono** Regular, OFL-1.1, from https://github.com/google/fonts/tree/main/ofl/ibmplexmono (fetched 2026-11-13; SHA-256 `6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46`). It lives inside the Rust crate, `packages/egui/crate/fonts/`, so a vendored copy of the crate carries it; see `docs/suites/engineering.md`. Reserved Font Name "Plex": unmodified file only.

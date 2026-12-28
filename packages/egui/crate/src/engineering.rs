@@ -76,6 +76,10 @@ const SANS: [(&str, &[u8], Option<&str>); 4] = [
     ("ndl-arco-tecnica-600", ARCO_SEMIBOLD, Some(SEMIBOLD)),
     ("ndl-arco-tecnica-700", ARCO_BOLD, Some(BOLD)),
 ];
+/// Fixed-width values, technical listings and keyboard input.
+pub const ARCO_MONO: &[u8] =
+    include_bytes!("../fonts/nodalia-arco-mono/NodaliaArcoMono-Regular.ttf");
+// Retain the public stack key used by existing clients.
 const MONO: &str = "ndl-plex-mono-400";
 
 fn family(name: Option<&str>) -> FontFamily {
@@ -83,7 +87,7 @@ fn family(name: Option<&str>) -> FontFamily {
 }
 
 /// Puts the suite's faces first in `fonts`: Nodalia Arco Técnica at 400 in Proportional and at 500, 600 and
-/// 700 in [`MEDIUM`], [`SEMIBOLD`] and [`BOLD`], and Plex Mono in Monospace. Whatever the
+/// 700 in [`MEDIUM`], [`SEMIBOLD`] and [`BOLD`], and Arco Mono in Monospace. Whatever the
 /// definitions already held (egui's faces, an app's script fallbacks) stays behind them, so a
 /// glyph Arco lacks still draws. Call it on the definitions an app builds, then `set_fonts`.
 pub fn add_fonts(fonts: &mut FontDefinitions) {
@@ -103,7 +107,7 @@ pub fn add_fonts(fonts: &mut FontDefinitions) {
     }
     fonts
         .font_data
-        .insert(MONO.to_owned(), Arc::new(FontData::from_static(PLEX_MONO)));
+        .insert(MONO.to_owned(), Arc::new(FontData::from_static(ARCO_MONO)));
     let mono = fonts.families.entry(FontFamily::Monospace).or_default();
     mono.retain(|f| f != MONO);
     mono.insert(0, MONO.to_owned());

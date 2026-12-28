@@ -38,6 +38,8 @@ fn arco_leads_every_family_and_keeps_what_was_there() {
         fonts.families[&FontFamily::Monospace][0],
         "ndl-plex-mono-400"
     );
+    let mono = &fonts.families[&FontFamily::Monospace][0];
+    assert_eq!(fonts.font_data[mono].bytes(), eng::ARCO_MONO);
 }
 
 #[test]
