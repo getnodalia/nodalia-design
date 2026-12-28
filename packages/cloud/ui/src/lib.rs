@@ -210,7 +210,8 @@ fn destination(ui: &mut Ui, label: &str, url: &str) {
 /// Show the same collapsed panel in each app. Returns true after an account is linked.
 pub fn preferences(ui: &mut Ui, app: &'static str, language: &str) -> bool {
     let mut changed = false;
-    ui.collapsing("Nodalia Cloud", |ui| {
+    let words = labels::for_language(language);
+    ui.collapsing(format!("{} · Nodalia Cloud", words.account), |ui| {
         let id = ui.id().with(("account", app));
         let handle = ui.ctx().data_mut(|data| {
             data.get_temp_mut_or_insert_with::<Arc<Mutex<Panel>>>(id, || {
@@ -218,7 +219,7 @@ pub fn preferences(ui: &mut Ui, app: &'static str, language: &str) -> bool {
             }).clone()
         });
         if let Ok(mut panel) = handle.try_lock() {
-            changed = panel.show(ui, app, &labels::for_language(language));
+            changed = panel.show(ui, app, &words);
         };
     });
     changed

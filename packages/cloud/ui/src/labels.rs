@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Shared terminology from the Nodalia Launcher catalogs.
 pub(super) struct Words {
+    pub account: &'static str,
     pub sign_in: &'static str,
     pub create: &'static str,
     pub next: &'static str,
@@ -20,6 +21,7 @@ pub(super) struct Words {
 pub(super) fn for_language(code: &str) -> Words {
     match code {
         "ar" => Words {
+            account: "الحساب",
             sign_in: "تسجيل الدخول",
             create: "إنشاء حساب",
             next: "متابعة",
@@ -36,6 +38,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "انتهت صلاحية الرمز.",
         },
         "bg" => Words {
+            account: "Профил",
             sign_in: "Вход",
             create: "Създаване на профил",
             next: "Продължете",
@@ -52,6 +55,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "Кодът е изтекъл.",
         },
         "bs" => Words {
+            account: "Račun",
             sign_in: "Prijavi se",
             create: "Kreiraj račun",
             next: "Nastavi",
@@ -68,6 +72,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "Kod je istekao.",
         },
         "cs" => Words {
+            account: "Účet",
             sign_in: "Přihlásit se",
             create: "Vytvořit účet",
             next: "Pokračovat",
@@ -84,6 +89,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "Platnost kódu vypršela.",
         },
         "da" => Words {
+            account: "Konto",
             sign_in: "Log ind",
             create: "Opret konto",
             next: "Fortsæt",
@@ -100,6 +106,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "Koden er udløbet.",
         },
         "de" => Words {
+            account: "Konto",
             sign_in: "Anmelden",
             create: "Konto erstellen",
             next: "Weitermachen",
@@ -116,6 +123,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "Der Code ist abgelaufen.",
         },
         "es" => Words {
+            account: "Cuenta",
             sign_in: "Iniciar sesión",
             create: "Crear cuenta",
             next: "Continuar",
@@ -132,6 +140,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "El código ha caducado.",
         },
         "fi" => Words {
+            account: "Tili",
             sign_in: "Kirjaudu sisään",
             create: "Luo tili",
             next: "Jatka",
@@ -148,6 +157,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "Koodi on vanhentunut.",
         },
         "fr" => Words {
+            account: "Compte",
             sign_in: "Se connecter",
             create: "Créer un compte",
             next: "Reprendre",
@@ -164,6 +174,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "Le code a expiré.",
         },
         "he" => Words {
+            account: "חשבון",
             sign_in: "כניסה",
             create: "יצירת חשבון",
             next: "המשך",
@@ -180,6 +191,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "תוקף הקוד פג.",
         },
         "hu" => Words {
+            account: "Fiók",
             sign_in: "Bejelentkezés",
             create: "Fiók létrehozása",
             next: "Folytatás",
@@ -196,6 +208,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "A kód lejárt.",
         },
         "id" => Words {
+            account: "Akun",
             sign_in: "Masuk",
             create: "Buat akun",
             next: "Lanjutkan",
@@ -212,6 +225,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "Kode kedaluwarsa.",
         },
         "it" => Words {
+            account: "Account",
             sign_in: "Accedi",
             create: "Crea account",
             next: "Continua",
@@ -228,6 +242,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "Il codice è scaduto.",
         },
         "ja" => Words {
+            account: "アカウント",
             sign_in: "ログイン",
             create: "アカウントを作成",
             next: "続ける",
@@ -244,6 +259,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "コードの有効期限が切れました。",
         },
         "ka" => Words {
+            account: "ანგარიში",
             sign_in: "შესვლა",
             create: "ანგარიშის შექმნა",
             next: "გაგრძელება",
@@ -260,6 +276,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "კოდის ვადა ამოიწურა.",
         },
         "ko" => Words {
+            account: "계정",
             sign_in: "로그인",
             create: "계정 만들기",
             next: "이어서 하기",
@@ -276,6 +293,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "코드가 만료되었습니다.",
         },
         "nb" => Words {
+            account: "Konto",
             sign_in: "Logg inn",
             create: "Opprett konto",
             next: "Fortsett",
@@ -292,6 +310,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "Koden har utløpt.",
         },
         "nl" => Words {
+            account: "Account",
             sign_in: "Aanmelden",
             create: "Account aanmaken",
             next: "Verdergaan",
@@ -308,6 +327,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "De code is verlopen.",
         },
         "pl" => Words {
+            account: "Konto",
             sign_in: "Zaloguj się",
             create: "Utwórz konto",
             next: "Kontynuuj",
@@ -324,6 +344,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "Kod wygasł.",
         },
         "pt-BR" => Words {
+            account: "Conta",
             sign_in: "Entrar",
             create: "Criar conta",
             next: "Continuar",
@@ -340,6 +361,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "O código expirou.",
         },
         "ro" => Words {
+            account: "Cont",
             sign_in: "Autentificare",
             create: "Creează un cont",
             next: "Continuă",
@@ -356,6 +378,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "Codul a expirat.",
         },
         "ru" => Words {
+            account: "Аккаунт",
             sign_in: "Войти",
             create: "Создать аккаунт",
             next: "Продолжить",
@@ -372,6 +395,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "Срок действия кода истёк.",
         },
         "sr" => Words {
+            account: "Налог",
             sign_in: "Пријави се",
             create: "Направи налог",
             next: "Настави",
@@ -388,6 +412,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "Код је истекао.",
         },
         "sv" => Words {
+            account: "Konto",
             sign_in: "Logga in",
             create: "Skapa konto",
             next: "Fortsätt",
@@ -404,6 +429,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "Koden har gått ut.",
         },
         "tr" => Words {
+            account: "Hesap",
             sign_in: "Oturum aç",
             create: "Hesap oluştur",
             next: "Devam et",
@@ -420,6 +446,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "Kodun süresi doldu.",
         },
         "uk" => Words {
+            account: "Обліковий запис",
             sign_in: "Увійти",
             create: "Створити обліковий запис",
             next: "Продовжити",
@@ -436,6 +463,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "Термін дії коду минув.",
         },
         "vi" => Words {
+            account: "Tài khoản",
             sign_in: "Đăng nhập",
             create: "Tạo tài khoản",
             next: "Tiếp tục",
@@ -452,6 +480,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "Mã đã hết hạn.",
         },
         "zh-CN" => Words {
+            account: "账户",
             sign_in: "登录",
             create: "创建账户",
             next: "继续",
@@ -468,6 +497,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "代码已过期。",
         },
         "zh-TW" => Words {
+            account: "帳戶",
             sign_in: "登入",
             create: "建立帳戶",
             next: "繼續",
@@ -484,6 +514,7 @@ pub(super) fn for_language(code: &str) -> Words {
             expired: "代碼已過期。",
         },
         _ => Words {
+            account: "Account",
             sign_in: "Sign in",
             create: "Create account",
             next: "Continue",
