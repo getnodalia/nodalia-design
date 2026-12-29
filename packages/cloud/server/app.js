@@ -27,6 +27,7 @@ const suite = {
   box: [["M4.05 3H19.95A1.8 1.8 0 0 1 21.75 4.8V6.7A1.8 1.8 0 0 1 19.95 8.5H4.05A1.8 1.8 0 0 1 2.25 6.7V4.8A1.8 1.8 0 0 1 4.05 3z","amber",0],["M4.3 10H19.7A0.8 0.8 0 0 1 20.5 10.8V18.2A2.8 2.8 0 0 1 17.7 21H6.3A2.8 2.8 0 0 1 3.5 18.2V10.8A0.8 0.8 0 0 1 4.3 10z","slate",0],["M9.5 13.75h5","paper",2]]
 };
 const shapes = {
+ lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
  close:'M6 6l12 12M6 18L18 6',plus:'M12 5v14M5 12h14',right:'M9 6l6 6-6 6',down:'M6 9l6 6 6-6',back:'M19 12H5l6-6m-6 6 6 6',
 };
 let markId = 0;
@@ -78,7 +79,7 @@ function initials(name) {
   return name.slice(0,2).toUpperCase();
 }
 let view='files', current=null, directory='/dav/', requestId=0, selected=null, review='', editing=null;
-const titles={files:'Mis archivos', sharing:'Compartidos', history:'Versiones',trashbox:'Papelera',pair:'Vincular aplicación',account:'Mi cuenta','personal-cloud':'Nube propia',plans:'Planes'};
+const titles={files:'Mis archivos', sharing:'Compartidos', history:'Versiones',trashbox:'Papelera',pair:'Vincular aplicación',account:'Mi cuenta','personal-cloud':'Integraciones',plans:'Planes'};
 function menu(open) {
   byId('menu').hidden=!open;
   byId('profile').setAttribute('aria-expanded',String(open));
@@ -92,6 +93,7 @@ function go(next) {
   if(next!=='account') hideKey();
   if(next!=='files'){requestId++;closePreview()}
   if(next!=='sharing') clearInvitation();
+  if(next!=='personal-cloud')integrations.leave();
   view=next;
   document.querySelectorAll('.view').forEach(n=>n.hidden=n.id!==view);
   document.querySelectorAll('nav button').forEach(b=>{
@@ -105,6 +107,7 @@ function go(next) {
     byId('empty').hidden=true;
     run(()=>browse(directory));
   }
+  if(next==='personal-cloud')integrations.home();
   if(next==='sharing')run(loadGrants);
   if(next==='history'||next==='trashbox')run(loadHistory);
   if(next==='pair')byId('code').focus();
@@ -163,6 +166,7 @@ async function api(action, data = {}) {
   return response.json();
 }
 function clearSession() {
+  integrations.reset();
   resetPair();
   menu(false);
   closePreview();
@@ -211,7 +215,8 @@ async function show() {
   byId('bar').value=Math.min(1,p.used/Math.max(1,p.quota));
   if(!byId('url').value)byId('url').value=p.personal;
   plans(p);
-  if(first&&!['#archivos','#vincular'].includes(location.hash))go('files');
+  integrations.profile(p);
+  if(first&&!['#archivos','#vincular'].includes(location.hash))go(integrations.returning()?'personal-cloud':'files');
   openSection();
   byId('devices').replaceChildren();
   for(const user of p.devices) {
@@ -257,17 +262,20 @@ byId('personal').onsubmit = event => {
   event.preventDefault();
   run(async () => {
     await api('personal',{url:byId('url').value});
-    byId('status').textContent = 'Dirección guardada.';
+    integrations.reference(byId('url').value.trim());
+    byId('status').textContent = byId('url').value.trim()?'Dirección guardada.':'Dirección eliminada.';
   });
 };
 byId('logout').onclick = () => run(async () => {
   try { await api('logout'); } finally { clearSession(); }
 });
 run(async () => {
+  integrations.init();
   registration = (await api('settings')).registration;
   form();
   if (session) {
     await show();
+    await integrations.complete();
     if (!byId('portal').hidden) {
       await api('refresh');
       await show();
@@ -416,6 +424,7 @@ async function preview(f,button) {
   byId('share-file').hidden=byId('discard').hidden=!!f.access||!f.tag;
   byId('open-text').hidden=true;
   byId('download').disabled=f.bytes>64000000;
+  byId('send-copy').hidden=!!f.access||!f.tag||f.bytes>64000000;
   if(matchMedia('(max-width:820px)').matches)byId('preview').scrollIntoView({block:'nearest'});
   if(!['txt','md'].includes(f.ext)||f.bytes>1000000||!f.tag)return;
   const r=await dav(f.href,'GET');

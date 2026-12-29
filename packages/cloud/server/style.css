@@ -238,3 +238,56 @@ main{grid-template-columns:minmax(0,1fr)}
 }
 
 @media(max-width:365px){.heading button i{display:none}.entry{font-size:13px}.entry>small{font-size:12px}.entry,.columns{grid-template-columns:minmax(0,1fr) 59px}}
+
+/* Account integrations */
+.provider-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:12px}
+.provider-card,.connected-row{display:flex;justify-content:flex-start;align-items:center;text-align:left;background:var(--panel);color:var(--text);border-radius:17px;padding:21px 19px;gap:16px;min-height:96px;width:100%}
+.provider-card:hover,.connected-row:hover{background:var(--hover);filter:none}
+.provider-card strong,.connected-row strong{display:block;font-weight:600;font-size:16px;letter-spacing:-.02em}
+.provider-card small,.connected-row small{margin-top:5px;line-height:1.35;overflow-wrap:anywhere}
+.provider-card>span:nth-child(2){min-width:0}
+.provider-card.configured small{color:var(--ok)}
+.provider-card i,.connected-row i{margin-left:auto;color:var(--secondary)}
+.provider-card i svg,.connected-row i svg{width:16px}
+.provider-icon{display:inline-grid;place-items:center;flex:none;width:52px;height:52px;border-radius:15px;background:var(--white)}
+.provider-icon svg{width:32px;height:32px}
+.connected-row{margin:-16px 0 32px;min-height:78px}
+#provider-stack{display:flex;padding-left:9px}
+#provider-stack .provider-icon{margin-left:-9px;width:35px;height:35px;border-radius:50%;box-shadow:0 0 0 2px var(--panel)}
+#provider-stack svg{width:22px;height:22px}
+.integration-note{margin-top:23px;display:flex;gap:10px;align-items:center;color:var(--secondary)}
+.integration-note svg{width:17px}
+#connection{max-width:740px}
+#connection .identity{gap:16px}
+#connection>.identity{margin:0 0 24px}
+#connection .provider-icon{background:var(--panel);width:62px;height:62px;border-radius:18px}
+#connection .provider-icon svg{width:39px;height:39px}
+#provider-name{font-size:23px;letter-spacing:-.04em;margin-bottom:3px;outline:none}
+#connection h3{margin:0 0 8px;letter-spacing:-.015em;font-size:16px}
+#connection p{font-size:14px;max-width:64ch}
+#online-panel,#folder-panel,#personal{padding:21px 23px;margin:12px 0;background:var(--panel);border-radius:16px;max-width:none}
+#connection button.light,#connection input{background:var(--white)}
+#personal small{margin-top:12px}
+.provider-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:16px}
+.provider-actions button{white-space:normal}
+.provider-actions button.remove{color:var(--red)}
+#connection-status:not(:empty){margin-top:16px;font-size:14px;color:var(--text);background:var(--soft);border-radius:12px;padding:14px 18px;max-width:740px}
+#provider-files{margin:20px 0}
+#provider-files li{display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-height:60px}
+#provider-files li>.identity{min-width:min(165px,100%);flex:1}
+#provider-files .identity strong{font-size:14px}
+#provider-files .link{text-align:left;overflow-wrap:anywhere}
+#provider-files .row{flex-wrap:wrap}
+@media(min-width:1340px){.provider-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){
+  .provider-grid{gap:8px}
+  .provider-card,.connected-row{padding:12px;min-height:74px;gap:12px}
+  .provider-card strong{font-size:15px}
+  .provider-card small{margin-top:2px}
+  .provider-icon{width:44px;height:44px;border-radius:13px}
+  .provider-icon svg{width:28px;height:28px}
+  #provider-stack .provider-icon:nth-child(n+3){display:none}
+  #online-panel,#folder-panel,#personal{padding:17px}
+  .provider-actions button{padding:9px 12px}
+  #personal-cloud .heading{flex-wrap:wrap}
+}

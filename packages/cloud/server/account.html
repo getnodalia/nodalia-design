@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nodalia Cloud</title>
 <link rel="stylesheet" href="/cuenta/style.css">
+<script src="/cuenta/integrations.js" defer></script>
 <script src="/cuenta/app.js" defer></script>
 <main>
 <p id="status" role="status" aria-live="polite"></p>
@@ -62,7 +63,7 @@
 <button data-go="trashbox"><i data-icon="trash"></i>Papelera</button>
 <div class="divider"></div>
 <button data-go="account"><i data-icon="user"></i>Mi cuenta</button>
-<button data-go="personal-cloud"><i data-icon="server"></i>Nube propia</button>
+<button data-go="personal-cloud"><i data-icon="layers"></i>Integraciones</button>
 </nav>
 <div class="space">
 <div><i data-icon="cloud"></i>Almacenamiento</div>
@@ -79,7 +80,7 @@
 <div class="identity"><span class="avatar"></span><div><strong id="username"></strong><small id="planname"></small></div></div>
 <button data-go="account"><i data-icon="user"></i>Mi cuenta</button>
 <button data-go="pair"><i data-icon="laptop"></i>Vincular una aplicación</button>
-<button data-go="personal-cloud"><i data-icon="server"></i>Usar mi propia nube</button>
+<button data-go="personal-cloud"><i data-icon="layers"></i>Integraciones</button>
 <button data-go="plans"><i data-icon="card"></i>Planes y suscripción</button>
 <div class="divider"></div>
 <button id="logout"><i data-icon="exit"></i>Cerrar sesión</button>
@@ -99,6 +100,7 @@
 <div id="paper"></div><h2 id="filename"></h2><p id="fileinfo"></p>
 <button id="open-text">Abrir</button>
 <button id="download" class="light"><i data-icon="download"></i>Descargar</button>
+<button id="send-copy" class="light"><i data-icon="cloud"></i>Enviar una copia</button>
 <button id="share-file" class="light"><i data-icon="people"></i>Compartir</button>
 <button id="discard" class="link">A la papelera</button>
 </section>
@@ -126,6 +128,7 @@
 <section class="view" id="account" hidden>
 <h1>Mi cuenta</h1>
 <div class="panel row"><div class="identity"><span class="avatar"></span><div><strong id="owner"></strong><small id="summary"></small></div></div><button data-go="plans" class="light">Ver planes</button></div>
+<button type="button" class="connected-row" data-go="personal-cloud"><span id="provider-stack"></span><span><strong>Integraciones</strong><small>Conecta tus otras nubes</small></span><i data-icon="right"></i></button>
 <div class="row"><h2>Dispositivos</h2><button data-go="pair"><i data-icon="plus"></i>Vincular aplicación</button></div>
 <ul id="devices"></ul>
 <details><summary>Conectar otro cliente WebDAV</summary>
@@ -149,9 +152,28 @@
 <p role="status" id="pair-result"></p>
 </section>
 <section class="view" id="personal-cloud" hidden>
-<h1>Usar mi propia nube</h1>
-<p>Guarda una dirección WebDAV de referencia. Introduce las credenciales solo en tu equipo. Tus archivos se quedarán donde están.</p>
-<form id="personal" class="panel"><label>Dirección privada del servidor<input id="url" type="url" placeholder="https://nube.ejemplo.es/dav/" maxlength="1024"></label><button>Guardar dirección</button></form>
+<div class="row heading"><h1>Integraciones</h1><button id="integration-back" hidden class="light"><i data-icon="back"></i>Volver</button></div>
+<p id="integrations-intro">Elige dónde están tus archivos. Tú decides qué copiar y cuándo hacerlo.</p>
+<div id="integrations-index">
+<div class="provider-grid" id="providers"></div>
+<div class="integration-note"><i data-icon="lock"></i><small>Las copias son independientes. Desconectar un servicio conserva los archivos de ambos lados.</small></div>
+</div>
+<section id="connection" aria-labelledby="provider-name" hidden>
+<div class="identity"><span id="provider-mark"></span><div><h2 id="provider-name" tabindex="-1"></h2><small id="provider-mode"></small></div></div>
+<div id="online-panel" hidden>
+<p id="provider-scope"></p><div class="provider-actions" id="online-actions"></div>
+</div>
+<div id="folder-panel">
+<h3>Carpeta sincronizada</h3><p id="folder-help"></p>
+<div class="provider-actions" id="folder-actions"></div>
+</div>
+<form id="personal" hidden><label>Dirección privada del servidor<input id="url" type="url" placeholder="https://nube.ejemplo.es/dav/" maxlength="1024"></label><small>Es una referencia para el Launcher. Solo se guardará la dirección. Introduce las credenciales en tu equipo.</small><button>Guardar dirección</button></form>
+<div id="provider-files" hidden>
+<div class="row"><h3 id="provider-list-title"></h3><button class="link" id="end-list">Cerrar lista</button></div>
+<ul id="remote-list"></ul><button class="light" id="more" hidden>Ver más</button>
+</div>
+</section>
+<p role="status" id="connection-status"></p>
 </section>
 <section class="view" id="plans" hidden>
 <h1>Planes de almacenamiento</h1><p>Elige cuánto espacio necesitas. Todas las aplicaciones siguen siendo gratuitas.</p>

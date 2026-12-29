@@ -15,6 +15,7 @@ from urllib.parse import quote, unquote, urlsplit
 import accounts
 import recovery
 import billing
+import integrations
 import storage as store
 from storage import BLOCK, Failure
 
@@ -82,6 +83,7 @@ class Server(ThreadingHTTPServer):
         super().__init__(addr, Handler)
         self.origin = origin or f"http://127.0.0.1:{self.server_port}"
         self.billing = billing.Billing(self.origin)
+        self.links = integrations.Links(self)
 
     def process_request(self, sock, addr):
         if not self.slots.acquire(False):

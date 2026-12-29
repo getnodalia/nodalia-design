@@ -8,6 +8,8 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import integrations
+import providers
 import pairing
 import recovery
 import storage
@@ -32,7 +34,7 @@ ROOT = Path(__file__).parent
 
 def initialize(file):
     with transaction(file, True) as db:
-        db.executescript(SCHEMA + pairing.SCHEMA)
+        db.executescript(SCHEMA + pairing.SCHEMA + integrations.SCHEMA)
 
 
 def digest(value):
@@ -127,9 +129,12 @@ def call(server, route, data, auth):
             devices = [r[0] for r in db.execute("SELECT login FROM devices WHERE owner=?", (name,))]
             labels = {row["login"]: pairing.APPS.get(row["app"], "WebDAV") for row in db.execute(
                 "SELECT login,app FROM device_labels JOIN devices USING(login) WHERE owner=?", (name,))}
-            return {"labels": labels, "name": name, "personal": profile["personal"], "plan": profile["plan"],
+            return {"providers": server.links.status(db, name), "labels": labels, "name": name, "personal": profile["personal"], "plan": profile["plan"],
                     "used": used, "quota": quota, "devices": devices, "billing": server.billing.enabled(),
                     "customer": bool(profile["customer"])}
+    # No provider request is made while the SQLite writer lock is held.
+    if route.startswith("integrations/"):
+        return server.links.call(name, sid, route[13:], data)
     if route in ("checkout", "portal", "refresh"):
         return server.billing.run(server.file, name, route, data)
     raise Failure(404)
@@ -150,9 +155,13 @@ def page(h):
     paths = {"/cuenta/": ("account.html", "text/html; charset=utf-8"),
              "/cuenta/app.js": ("app.js", "text/javascript; charset=utf-8"),
              "/cuenta/style.css": ("style.css", "text/css; charset=utf-8")}
-    if h.path not in paths:
+    paths["/cuenta/integrations.js"] = ("integrations.js", "text/javascript; charset=utf-8")
+    route = h.path
+    if route.partition("?")[0] in {"/cuenta/connect/" + k for k in providers.PROVIDERS}:
+        route = "/cuenta/"
+    if route not in paths:
         raise Failure(404)
-    file, mime = paths[h.path]
+    file, mime = paths[route]
     return h.reply(200, {"Content-Type": mime, "Referrer-Policy": "no-referrer",
                          "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"},
                    (ROOT / file).read_bytes())
@@ -164,7 +173,8 @@ def api(h):
     if h.headers.get("Origin") != h.server.origin or h.headers.get("Transfer-Encoding"):
         raise Failure(403)
     length = int(h.headers.get("Content-Length", "0"))
-    if not 0 < length <= 4096:
+    maximum = 16384 if h.path.startswith("/cuenta/api/integrations/") else 4096
+    if not 0 < length <= maximum:
         raise Failure(413)
     data = json.loads(h.rfile.read(length))
     if not isinstance(data, dict) or not all(isinstance(v, str) for v in data.values()):
