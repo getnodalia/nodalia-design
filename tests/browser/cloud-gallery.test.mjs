@@ -86,7 +86,7 @@ test('Cloud account screens and conditional web editing on an isolated instance'
     if(url.pathname==='/cuenta/api/profile'){
       const response=await route.fetch();
       const p=await response.json();
-      return route.fulfill({response,json:{...p,billing:true,used:638000000}});
+      return route.fulfill({response,json:{...p,billing:true,used:638000000,devices:['demo-001','demo-002','demo-003'],labels:{'demo-001':'Nodalia Launcher','demo-002':'Letra','demo-003':'Nodalix'}}});
     }
     await route.continue();
   });
@@ -107,11 +107,18 @@ test('Cloud account screens and conditional web editing on an isolated instance'
   await page.goto(origin+'/cuenta/#crear');
   await page.locator('#submit:enabled').waitFor();
   await capture('Registro');
+  await page.locator('#switch').click();
+  await page.getByRole('button',{name:'Iniciar sesión',exact:true}).waitFor();
+  await capture('Acceso');
   await page.locator('#name').fill('atlas');
   await page.locator('#password').fill('temporary-preview-only');
   await page.locator('#submit').click();
+  await page.locator('#home').waitFor();
   await select();
   await capture('Archivos');
+  await page.emulateMedia({colorScheme:'dark'});
+  await capture('Oscuro');
+  await page.emulateMedia({colorScheme:'light'});
   await page.locator('#open-text').click();
   await page.locator('#content').press('Control+End');
   await page.keyboard.type(' ');
@@ -137,6 +144,8 @@ test('Cloud account screens and conditional web editing on an isolated instance'
   await capture('Menu');
   await page.locator('#menu [data-go="plans"]').click();
   await capture('Planes');
+  await go('account');
+  await capture('Cuenta');
   await go('personal-cloud');
   await capture('NubePropia');
   await go('files');
