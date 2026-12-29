@@ -19,6 +19,6 @@ pub fn preview(ui: &mut Ui, ext: &str) {
     }
     let mut b=Browser { visible:true, account:Some(Account::new(nodalia_cloud::Kind::WebDav,"Atlas","https://atlas.example.org/dav","atlas")), dir, listing:Some(listing), selected, ..Default::default() };
     let mut unused = |_:&str,_:&[u8],_:Option<Remote>| Ok(());
-    let mut mode = if ext.is_empty() { Mode::Browse } else { Mode::Open(&mut unused,true) };
+    let mut mode: Mode<'_> = if ext.is_empty() { Mode::Browse } else { Mode::Open(&mut unused,true) };
     b.dialog(ui,egui::Id::new("visual-test"),ext,&words::get("es"),&mut mode);
 }

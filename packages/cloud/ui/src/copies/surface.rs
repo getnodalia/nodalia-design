@@ -20,7 +20,7 @@ fn art(ui: &Ui, rect: Rect, key: &str) {
 }
 
 // Nodalia's split n. The lower node expands into a small bank of cloud.
-fn mark(ui: &Ui, size: f32) {
+fn mark(ui: &mut Ui, size: f32) {
     let (r, _) = ui.allocate_exact_size(vec2(size, size), Sense::HOVER);
     let at = |x, y| r.min + vec2(x,y) * (size / 48.0);
     let p = ui.painter();
@@ -194,7 +194,7 @@ impl Browser {
                         let (r,_) = ui.allocate_exact_size(vec2(19.,19.),Sense::HOVER);
                         art(ui,r,"search");
                         if ui.add(egui::TextEdit::singleline(&mut self.query).char_limit(200).frame(Frame::NONE)
-                            .hint_text(w.search).desired_width(ui.available_width())).changed() { self.selected=None; }
+                            .hint_text(w.search).desired_width(ui.available_width())).accessible_name(w.search).changed() { self.selected=None; }
                     });
                 });
                 let q = self.query.trim().to_lowercase();

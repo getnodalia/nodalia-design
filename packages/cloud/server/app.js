@@ -3,27 +3,41 @@ const byId = id => document.getElementById(id);
 let session = sessionStorage.getItem('session') || '';
 let registration = false;
 const messages = {404:'No se encuentra el archivo, usuario o permiso.',414:'El nombre es demasiado largo para compartirlo.',412:'El archivo ya existe o ha cambiado. Actualiza la lista antes de continuar.',413:'El navegador admite archivos de hasta 64 MB.',507:'No queda espacio suficiente.',400:'Revisa los datos del formulario.',401:'Comprueba tus credenciales o vuelve a iniciar sesión.',403:'Esta función está desactivada en este servidor.',409:'El nombre ya existe o hay una operación pendiente.',429:'Espera unos segundos antes de volver a intentarlo.'};
-const shapes = {
- brand:'M1.8 19Q12 -10 22.2 19M6 19Q12 2.5 18 19',
- folder:'M2 7V5a1 1 0 0 1 1-1h6l2 3h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM2 10h20',
- cloud:'M6 19a5 5 0 0 1-1-9.9A7 7 0 0 1 18.7 10a4.5 4.5 0 0 1-.7 9Z',
- user:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0',
- people:'M13 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM2 20a7 6 0 0 1 14 0M16 5q6 3 0 6M18 14q4 1 4 6',
- server:'M3 4H21V10H3ZM3 14H21V20H3ZM6 7h1M6 17h1',
- laptop:'M4 17V5h16v12M2 18h20l-1 2H3Z',
- card:'M2 5h20v14H2ZM2 10h20M6 15h3',
- exit:'M10 4H4v16h6M10 12h12m-5-5 5 5-5 5',
- plus:'M12 5v14M5 12h14',right:'M9 6l6 6-6 6',down:'M6 9l6 6 6-6',back:'M19 12H5l6-6m-6 6 6 6',
- clock:'M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2',
- file:'M5 2h9l5 5v15H5ZM14 2v6h5M9 13h6M9 17h5',
- trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
- refresh:'M3 11a9 9 0 0 1 15-6l3 3m0-5v5h-5M21 13a9 9 0 0 1-15 6l-3-3m0 5v-5h5',
- search:'M18 11a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',
- upload:'M4 15v5h16v-5M12 15V3L7 8m5-5 5 5',download:'M4 15v5h16v-5M12 3v12l-5-5m5 5 5-5',
- info:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 11v5m0-9v.5',
- layers:'M2 8l10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5',
- box:'M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10'
+// Local vector paths from packages/icons/suite. All names resolve to static artwork.
+const suite = {
+  folder: [["M5 3.5h3.7c.7 0 1.3.3 1.8.8l1.3 1.4H18a3 3 0 0 1 3 3v8H3V5.5a2 2 0 0 1 2-2z","blue",0],["M4.1 9.75h15.8a2 2 0 0 1 2 2.2l-.7 6.3a2.8 2.8 0 0 1-2.8 2.5H5.6a2.8 2.8 0 0 1-2.8-2.5l-.7-6.3a2 2 0 0 1 2-2.2z","sky",0]],
+  search: [["M3.5 10a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0z","slate",2.9],["M16.5 16.5l4 4","cyan",3.6]],
+  cloud: [["M7 20a5.25 5.25 0 0 1-.6-10.45A6.75 6.75 0 0 1 19.3 10.9 4.6 4.6 0 0 1 17.75 20z","sky",0],["M14.25 6a3.75 3.75 0 1 0 7.5 0a3.75 3.75 0 1 0 -7.5 0z","amber",0]],
+  user: [["M3.5 19.75A7.25 7.25 0 0 1 10.75 13.5h2.5a7.25 7.25 0 0 1 7.25 6.25 2 2 0 0 1-2 2.25h-13a2 2 0 0 1-2-2.25z","slate",0],["M7 7a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z","blue",0]],
+  people: [["M3 8.6a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0z","amber",0],["M1.75 19.25v-1.5a4.5 4.5 0 0 1 4.5-4.5h1.5v7H2.75a1 1 0 0 1-1-1z","amber",0],["M15.6 8.6a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0z","sky",0],["M22.25 19.25v-1.5a4.5 4.5 0 0 0-4.5-4.5h-1.5v7h5a1 1 0 0 0 1-1z","sky",0],["M8.25 6.5a3.75 3.75 0 1 0 7.5 0a3.75 3.75 0 1 0 -7.5 0z","teal",0],["M6.5 19.9v-1.4a5.5 5.5 0 0 1 11 0v1.4a1.6 1.6 0 0 1-1.6 1.6H8.1a1.6 1.6 0 0 1-1.6-1.6z","teal",0]],
+  server: [["M12 8v4M5.5 16v-1.5a2.5 2.5 0 0 1 2.5-2.5h8a2.5 2.5 0 0 1 2.5 2.5V16","slate",2.2],["M10.3 2.25H13.7A1.8 1.8 0 0 1 15.5 4.05V6.7A1.8 1.8 0 0 1 13.7 8.5H10.3A1.8 1.8 0 0 1 8.5 6.7V4.05A1.8 1.8 0 0 1 10.3 2.25z","teal",0],["M4.05 15.5H6.95A1.8 1.8 0 0 1 8.75 17.3V19.95A1.8 1.8 0 0 1 6.95 21.75H4.05A1.8 1.8 0 0 1 2.25 19.95V17.3A1.8 1.8 0 0 1 4.05 15.5zM17.05 15.5H19.95A1.8 1.8 0 0 1 21.75 17.3V19.95A1.8 1.8 0 0 1 19.95 21.75H17.05A1.8 1.8 0 0 1 15.25 19.95V17.3A1.8 1.8 0 0 1 17.05 15.5z","slate",0]],
+  exit: [["M12.5 3.5H6.75a3.25 3.25 0 0 0-3.25 3.25v10.5a3.25 3.25 0 0 0 3.25 3.25h5.75","slate",2.8],["M10.25 12h10M16.5 7.75L20.75 12l-4.25 4.25","coral",2.8]],
+  clock: [["M4.1 8.2A8.75 8.75 0 1 1 3.25 12M3.5 3.7v4.7h4.7","slate",2.7],["M12 7.75V12l3 2","blue",2.5]],
+  file: [["M6.25 2h5.5a1 1 0 0 1 1 1v4.5a3 3 0 0 0 3 3h4a1 1 0 0 1 1 1V19a3 3 0 0 1-3 3H6.25a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3z","blue",0],["M7.25 14h9.5M7.25 18h6","paper",1.6],["M14.25 3.1c0-.9 1-1.3 1.7-.7l4.3 4.9c.6.7.2 1.7-.7 1.7h-3.8a1.5 1.5 0 0 1-1.5-1.5z","sky",0]],
+  trash: [["M4.75 9h14.5l-.9 10.2A2.8 2.8 0 0 1 15.6 21.75H8.4a2.8 2.8 0 0 1-2.8-2.55z","slate",0],["M9.75 12.75l.25 5M14.25 12.75l-.25 5","paper",1.6],["M9.5 1.9h5c.6 0 1.1.3 1.4.8l.5 1.05h3.35a1.5 1.5 0 0 1 1.5 1.5v.75a1.5 1.5 0 0 1-1.5 1.5H4.25A1.5 1.5 0 0 1 2.75 6v-.75a1.5 1.5 0 0 1 1.5-1.5H7.6l.5-1.05c.3-.5.8-.8 1.4-.8z","coral",0]],
+  refresh: [["M20 12.5a8 8 0 1 1-2.6-6.4","slate",2.8],["M20.5 2.75v6h-6","green",2.8]],
+  upload: [["M3.5 15.5V18A2.5 2.5 0 0 0 6 20.5h12a2.5 2.5 0 0 0 2.5-2.5v-2.5","slate",2.7],["M12 15.5V4M7.75 8L12 3.75 16.25 8","blue",2.7]],
+  download: [["M3.5 14.5v3a3.25 3.25 0 0 0 3.25 3.25h10.5a3.25 3.25 0 0 0 3.25-3.25v-3","slate",2.9],["M10.5 3.5a1.5 1.5 0 0 1 3 0v5.75h2.6c1 0 1.5 1.2.8 1.9l-4 4.2a1.25 1.25 0 0 1-1.8 0l-4-4.2c-.7-.7-.2-1.9.8-1.9h2.6z","cyan",0]],
+  info: [["M2.25 12a9.75 9.75 0 1 0 19.5 0a9.75 9.75 0 1 0 -19.5 0z","slate",0],["M12 11.75v5","blue",2.8],["M10.4 7.4a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0z","blue",0]],
+  layers: [["M11.361 12.078A1.4 1.4 0 0 1 12.639 12.078L20.188 15.949A0.9 0.9 0 0 1 20.188 17.551L12.639 21.422A1.4 1.4 0 0 1 11.361 21.422L3.812 17.551A0.9 0.9 0 0 1 3.812 15.949z","lilac",0],["M11.361 7.578A1.4 1.4 0 0 1 12.639 7.578L20.188 11.449A0.9 0.9 0 0 1 20.188 13.051L12.639 16.922A1.4 1.4 0 0 1 11.361 16.922L3.812 13.051A0.9 0.9 0 0 1 3.812 11.449z","violet",0],["M11.336 2.607A1.4 1.4 0 0 1 12.664 2.607L20.278 6.708A0.9 0.9 0 0 1 20.278 8.292L12.664 12.393A1.4 1.4 0 0 1 11.336 12.393L3.722 8.292A0.9 0.9 0 0 1 3.722 6.708z","coral",0]],
+  xlsx: [["M3.05 10H6.95A0.8 0.8 0 0 1 7.75 10.8V14.2A0.8 0.8 0 0 1 6.95 15H3.05A0.8 0.8 0 0 1 2.25 14.2V10.8A0.8 0.8 0 0 1 3.05 10z","mint",0],["M10.05 10H13.95A0.8 0.8 0 0 1 14.75 10.8V14.2A0.8 0.8 0 0 1 13.95 15H10.05A0.8 0.8 0 0 1 9.25 14.2V10.8A0.8 0.8 0 0 1 10.05 10z","mint",0],["M17.05 10H20.95A0.8 0.8 0 0 1 21.75 10.8V14.2A0.8 0.8 0 0 1 20.95 15H17.05A0.8 0.8 0 0 1 16.25 14.2V10.8A0.8 0.8 0 0 1 17.05 10z","mint",0],["M3.05 16.5H6.95A0.8 0.8 0 0 1 7.75 17.3V20.7A0.8 0.8 0 0 1 6.95 21.5H4.45A2.2 2.2 0 0 1 2.25 19.3V17.3A0.8 0.8 0 0 1 3.05 16.5z","mint",0],["M10.05 16.5H13.95A0.8 0.8 0 0 1 14.75 17.3V20.7A0.8 0.8 0 0 1 13.95 21.5H10.05A0.8 0.8 0 0 1 9.25 20.7V17.3A0.8 0.8 0 0 1 10.05 16.5z","mint",0],["M17.05 16.5H20.95A0.8 0.8 0 0 1 21.75 17.3V19.3A2.2 2.2 0 0 1 19.55 21.5H17.05A0.8 0.8 0 0 1 16.25 20.7V17.3A0.8 0.8 0 0 1 17.05 16.5z","mint",0],["M4.85 2.75H19.15A2.6 2.6 0 0 1 21.75 5.35V7.7A0.8 0.8 0 0 1 20.95 8.5H3.05A0.8 0.8 0 0 1 2.25 7.7V5.35A2.6 2.6 0 0 1 4.85 2.75z","green",0]],
+  pptx: [["M5.25 2.75H18.75A3 3 0 0 1 21.75 5.75V13.75A3 3 0 0 1 18.75 16.75H5.25A3 3 0 0 1 2.25 13.75V5.75A3 3 0 0 1 5.25 2.75z","slate",0],["M12 16.75v3M8 21h8","slate",2.6],["M9.25 7.76A1.1 1.1 0 0 1 10.88 6.797L14.498 8.786A1.1 1.1 0 0 1 14.498 10.714L10.88 12.703A1.1 1.1 0 0 1 9.25 11.74z","coral",0]],
+  laptop: [["M3.05 10H20.95A0.8 0.8 0 0 1 21.75 10.8V17.55A3.2 3.2 0 0 1 18.55 20.75H5.45A3.2 3.2 0 0 1 2.25 17.55V10.8A0.8 0.8 0 0 1 3.05 10z","steel",0],["M5.25 3.25H18.75A3 3 0 0 1 21.75 6.25V7.7A0.8 0.8 0 0 1 20.95 8.5H3.05A0.8 0.8 0 0 1 2.25 7.7V6.25A3 3 0 0 1 5.25 3.25z","blue",0],["M4.85 5.9a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0zM7.85 5.9a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0z","paper",0]],
+  card: [["M5.75 2h10A2.75 2.75 0 0 1 18.5 4.75V20.9c0 .7-.8 1.1-1.4.7L15 20.2l-2.2 1.4a1 1 0 0 1-1.1 0L9.5 20.2l-2.2 1.4a1 1 0 0 1-1.1 0L4.3 20.4A3 3 0 0 1 3 18V4.75A2.75 2.75 0 0 1 5.75 2z","slate",0],["M7 6.75h7.5M7 10.5h3.5","paper",1.6],["M10.75 15.25a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0z","amber",0],["M18 13.3a2.4 2.4 0 1 0 0 3.9M13.4 14.6h3M13.4 16.1h3","paper",1.2]],
+  box: [["M4.05 3H19.95A1.8 1.8 0 0 1 21.75 4.8V6.7A1.8 1.8 0 0 1 19.95 8.5H4.05A1.8 1.8 0 0 1 2.25 6.7V4.8A1.8 1.8 0 0 1 4.05 3z","amber",0],["M4.3 10H19.7A0.8 0.8 0 0 1 20.5 10.8V18.2A2.8 2.8 0 0 1 17.7 21H6.3A2.8 2.8 0 0 1 3.5 18.2V10.8A0.8 0.8 0 0 1 4.3 10z","slate",0],["M9.5 13.75h5","paper",2]]
 };
+const shapes = {
+ plus:'M12 5v14M5 12h14',right:'M9 6l6 6-6 6',down:'M6 9l6 6 6-6',back:'M19 12H5l6-6m-6 6 6 6',
+};
+function drawing(name, tint) {
+  if(name==='brand')return '<svg viewBox="0 0 48 48" class="nodalia"><path d="M2 46V2h14v1A21 21 0 0 1 44 22v3H30v-3a7 7 0 0 0-14 0v24Z" fill="currentColor"/><circle cx="25" cy="40" r="6" fill="#51b7dc"/><circle cx="33" cy="37" r="9" fill="#6292f8"/><circle cx="41" cy="40" r="6" fill="#8f7afa"/></svg>';
+  if(!Object.hasOwn(suite,name))return '<svg viewBox="0 0 24 24"><path d="'+shapes[name]+'"/></svg>';
+  const svg=suite[name].map(([d,token,w])=>{
+    const color='var(--icon-'+(tint && token==='blue'?tint:token)+')';
+    return '<path d="'+d+'" '+(w?'stroke="'+color+'" stroke-width="'+w+'" fill="none"':'fill="'+color+'"')+'/>';
+  });
+  return '<svg viewBox="0 0 24 24" class="nodalia">'+svg.join('')+'</svg>';
+}
 function el(tag, text, cls) {
   const node=document.createElement(tag);
   if(text!==undefined) node.textContent=text;
@@ -33,7 +47,7 @@ function el(tag, text, cls) {
 function icon(name, node=el('i')) {
   node.dataset.icon=name;
   node.setAttribute('aria-hidden','true');
-  node.innerHTML='<svg viewBox="0 0 24 24"><path d="'+shapes[name]+'"/></svg>';
+  node.innerHTML=drawing(name);
   return node;
 }
 document.querySelectorAll('i[data-icon]').forEach(n=>icon(n.dataset.icon,n));
@@ -259,14 +273,9 @@ async function dav(path,method,body,tag) {
 function fileMark(ext) {
   const mark=el('span',undefined,'file-icon');
   mark.setAttribute('aria-hidden','true');
-  const colors={docx:'#4564d4',xlsx:'#16936b',pptx:'#d87337',pdf:'#d94c58',trama:'#8554ce',txt:'#547192',md:'#5178d4',dxf:'#087e9e'};
-  const color=Object.hasOwn(colors,ext)?colors[ext]:'#526791';
-  const art=ext==='xlsx'?'<path d="M7 17h16v13H7zM7 21h16M7 26h16M14 17v13"/>':
-    ext==='pptx'?'<path d="M8 16h14v11H8zM15 27v4M11 31h8"/>':
-    ext==='trama'?'<path d="M15 15l9 5-9 5-9-5zM6 24l9 5 9-5"/>':
-    '<path d="M8 17h14M8 22h14M8 27h9"/>';
-  mark.innerHTML='<svg viewBox="0 0 30 36">'+(ext==='folder'?'<path d="M0 9q0-3 3-3h8l4 4h12q3 0 3 3v14q0 3-3 3H3q-3 0-3-3Z" fill="#418ae2"/><rect y="12" width="30" height="18" rx="3" fill="#72b4ff"/>':
-    '<path fill="'+color+'" d="M2 4Q2 1 5 1h13l10 10v21q0 3-3 3H5q-3 0-3-3Z"/><path fill="#fff" opacity=".55" d="M18 1v7q0 3 3 3h7Z"/><g stroke="white" fill="none" stroke-width="1.5" stroke-linecap="round">'+art+'</g>')+'</svg>';
+  const types={folder:'folder',xlsx:'xlsx',pptx:'pptx',trama:'layers'};
+  const tints={pdf:'red',txt:'slate',dxf:'teal'};
+  mark.innerHTML=drawing(Object.hasOwn(types,ext)?types[ext]:'file',Object.hasOwn(tints,ext)?tints[ext]:null);
   return mark;
 }
 function filter() {
