@@ -119,6 +119,8 @@ impl Browser {
                 // Nested scrolling keeps actions reachable at high zoom or in a short window.
                 let room = (ui.ctx().content_rect().height() - 62.).max(96.);
                 ui.set_width((ui.ctx().content_rect().width() - 78.).clamp(220.,800.));
+                // A modal starts with the default window height even on a large screen.
+                ui.set_max_height(room);
                 egui::ScrollArea::vertical().max_height(room).auto_shrink([false,true])
                     .show(ui, |ui| {
                         ui.add_enabled_ui(self.pending.is_none(), |ui| self.surface(ui,ext,w,mode)).inner
