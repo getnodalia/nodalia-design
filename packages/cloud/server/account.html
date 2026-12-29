@@ -2,28 +2,136 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cuenta · Nodalia</title>
+<title>Nodalia Cloud</title>
 <link rel="stylesheet" href="/cuenta/style.css">
 <script src="/cuenta/app.js" defer></script>
 <main>
-<header><svg viewBox="0 0 42 32" width="38" aria-hidden="true"><path d="M3 28 Q21 -19 39 28 M10 28 Q21 0 32 28" fill="none" stroke="currentColor" stroke-width="3"/></svg>Nodalia <span>Cuenta</span></header>
 <p id="status" role="status" aria-live="polite"></p>
 <section id="auth">
+<div class="landscape">
+<div class="brand"><i data-icon="brand"></i>Nodalia <span>Cloud</span></div>
+<svg viewBox="0 0 540 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x2="0.22" y2="1"><stop stop-color="#c5ddff"/><stop offset=".48" stop-color="#eae6fc"/><stop offset=".70" stop-color="#ffd9bd"/><stop offset="1" stop-color="#a1bffa"/></linearGradient>
+<linearGradient id="peak" x2="0.4" y2="1"><stop stop-color="#9faae0"/><stop offset="1" stop-color="#dfd5f1"/></linearGradient>
+<linearGradient id="ridge" x2="1" y2="0.3"><stop stop-color="#4c68c6"/><stop offset="1" stop-color="#8499e3"/></linearGradient>
+<linearGradient id="front" x2=".85" y2="1"><stop stop-color="#364a9d"/><stop offset="1" stop-color="#182769"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ffffde"/><stop offset="1" stop-color="#fff3cd" stop-opacity="0"/></radialGradient>
+</defs>
+<path fill="url(#sky)" d="M0 0h540v640H0z"/>
+<circle cx="385" cy="374" r="143" fill="url(#glow)"/><circle cx="385" cy="374" r="49" fill="#ffffec"/>
+<g fill="#fff" opacity=".54">
+<path d="M-20 305q38-6 55-16t49-4q18-22 49-7 5 5 11 7t96 12z"/>
+<path d="M338 242q56-8 71-15t34-1q34-30 65-10l48 7v12z"/>
+<path d="M170 346l75-8 13-6q16-10 36 2l20 1 43 7z"/></g>
+<path fill="url(#peak)" d="M0 364l60-18 25 6 50-17 63 35 33 4 51 24 40 6 12 7 28-11 20 2 58-26 20 1 80-50v313H0z"/>
+<path fill="#f3e3ed" d="M135 335l63 35 33 4 51 24-63-22-9 4-27-12-10 4-17-14 3 12z"/>
+<path fill="#8496d8" d="M0 386l51 10 54 28 59 5 39-16 13 3 21-7 70 27 82-25 43 2 38-23 42-7 28-12v269H0z"/>
+<path fill="#bbc2ec" d="M0 426q104-1 135 9t121 1q106-10 212-6l-74 29H0z"/>
+<path fill="url(#ridge)" d="M0 387q74 7 150 56t119 34q21-2 95-28l83-14 93-26v231H0z"/>
+<path fill="#4559ac" d="M0 455q118 8 175 36t108 11c86-24 150-26 189-49l68-22v209H0z"/>
+<path fill="url(#front)" d="M0 475q146 21 242 87c57-23 76-5 156-37q84-37 142-40v155H0z"/>
+<path d="M-10 316C137 315 227 277 199 235S104 268 215 266Q284 265 352 176" fill="none" stroke="#7186c9" stroke-dasharray="6 6" stroke-width="2"/>
+<g transform="translate(321 124) rotate(-12)">
+<path d="M-58 31L112-7 15 105 0 54Z" fill="#fcfcff"/><path d="M-6 50l118-57L8 62l-19 28Z" fill="#8096e7"/><path d="M-11 90L8 62l21 8Z" fill="#4258ae"/><path d="M8 62l104-69-57 95z" fill="#ebf1ff"/>
+</g></svg>
+<div class="motto">Tus archivos, contigo.</div>
+</div>
+<div class="form-area">
+<div class="eyebrow">Cuenta Nodalia</div>
 <h1 id="heading">Iniciar sesión</h1>
-<p>La cuenta es opcional. Puedes trabajar en tu equipo o conectar tu propio servidor desde las aplicaciones sin registrarte aquí.</p>
+<p id="intro"></p>
 <form id="access" method="post">
-<label>Usuario<input id="name" required autocomplete="username" minlength="3" maxlength="40" autocapitalize="none" spellcheck="false"></label>
-<small>Empieza por una letra minúscula. Puedes usar números, guiones y guiones bajos.</small>
-<label>Contraseña<input id="password" required type="password" autocomplete="current-password" minlength="12" maxlength="256"></label>
-<small id="hint" hidden>Usa al menos 12 caracteres. Guarda la contraseña en tu gestor. Esta versión no ofrece recuperación por correo.</small>
+<label>Usuario<input id="name" required autocomplete="username" minlength="3" maxlength="40" autocapitalize="none" spellcheck="false" placeholder="Tu nombre de usuario"></label>
+<small id="syntax">Empieza por una letra minúscula. Puedes usar números y guiones.</small>
+<label>Contraseña<input id="password" required type="password" autocomplete="current-password" minlength="12" maxlength="256" placeholder="Al menos 12 caracteres"></label>
+<small id="hint" hidden>Guárdala en tu gestor. Todavía no hay recuperación por correo.</small>
 <button id="submit" disabled>Iniciar sesión</button>
 </form>
 <a id="switch" hidden href="#crear">Crear cuenta</a>
+<p class="local-note"><i data-icon="server"></i>También puedes usar las apps sin cuenta o conectar tu propio servidor.</p>
+</div>
 </section>
 <section id="home" hidden>
-<h1 id="title"></h1>
-<p id="usage"></p><progress id="bar" max="1" value="0"></progress>
-<details id="pairing"><summary>Vincular una aplicación</summary>
+<aside>
+<div class="brand"><i data-icon="brand"></i>Nodalia <span>Cloud</span></div>
+<nav aria-label="Nube">
+<button data-go="files"><i data-icon="folder"></i>Mis archivos</button>
+<button data-go="sharing"><i data-icon="people"></i>Compartidos</button>
+<button data-go="history"><i data-icon="clock"></i>Versiones</button>
+<button data-go="trashbox"><i data-icon="trash"></i>Papelera</button>
+<div class="divider"></div>
+<button data-go="account"><i data-icon="user"></i>Mi cuenta</button>
+<button data-go="personal-cloud"><i data-icon="server"></i>Nube propia</button>
+</nav>
+<div class="space">
+<div><i data-icon="cloud"></i>Almacenamiento</div>
+<progress id="bar" max="1" value="0"></progress><small id="usage"></small>
+<button data-go="plans" class="link">Ver planes</button>
+</div>
+</aside>
+<div class="work">
+<header>
+<div class="crumb"><i data-icon="cloud"></i> Mi nube <i data-icon="right"></i><b id="crumb"></b></div>
+<div class="user-wrap">
+<button id="profile" aria-expanded="false" aria-controls="menu"><span class="avatar"></span><b id="title"></b><i data-icon="down"></i></button>
+<div id="menu" hidden>
+<div class="identity"><span class="avatar"></span><div><strong id="username"></strong><small id="planname"></small></div></div>
+<button data-go="account"><i data-icon="user"></i>Mi cuenta</button>
+<button data-go="pair"><i data-icon="laptop"></i>Vincular una aplicación</button>
+<button data-go="personal-cloud"><i data-icon="server"></i>Usar mi propia nube</button>
+<button data-go="plans"><i data-icon="card"></i>Planes y suscripción</button>
+<div class="divider"></div>
+<button id="logout"><i data-icon="exit"></i>Cerrar sesión</button>
+</div>
+</div>
+</header>
+<section class="view" id="files">
+<div class="row heading"><h1>Mis archivos</h1><label class="primary upload"><i data-icon="upload"></i>Subir archivo<input type="file" id="upload"></label></div>
+<div class="row toolbar"><div><button id="parent" class="light" aria-label="Subir un nivel"><i data-icon="back"></i></button><span id="location"></span></div>
+<label class="search"><i data-icon="search"></i><input id="query" type="search" placeholder="Buscar en esta carpeta" aria-label="Buscar en esta carpeta"></label></div>
+<div class="explorer">
+<div class="list"><div class="columns"><span>Nombre</span><span>Modificado</span><span>Tamaño</span></div><ul id="listing"></ul></div>
+<section id="preview" hidden>
+<div id="paper"></div><h2 id="filename"></h2><p id="fileinfo"></p>
+<button id="open-text">Abrir</button>
+<button id="download" class="light"><i data-icon="download"></i>Descargar</button>
+<button id="share-file" class="light"><i data-icon="people"></i>Compartir</button>
+<button id="discard" class="link">A la papelera</button>
+</section>
+</div>
+</section>
+<section class="view" id="sharing" hidden>
+<div class="row heading"><h1>Compartidos</h1><button class="light" id="reload-shares"><i data-icon="refresh"></i>Actualizar</button></div>
+<p>Invita desde Mis archivos o acepta una invitación para verla en tus dispositivos.</p>
+<form id="invite" hidden>
+<div class="identity"><i data-icon="file"></i><div><small>Compartir archivo</small><strong id="source"></strong></div></div>
+<div class="fields"><label>Usuario de este servidor<input id="guest" placeholder="Nombre de usuario" required maxlength="40" autocapitalize="none" autocomplete="off"></label>
+<label>Permiso<select id="role"><option value="read">Solo lectura</option><option value="edit">Puede editar</option></select></label>
+<button>Enviar invitación</button></div>
+</form>
+<h2>Personas con acceso e invitaciones</h2><ul id="grants"></ul>
+</section>
+<section class="view" id="history" hidden>
+<div class="row heading"><h1>Historial de versiones</h1><button class="light" id="reload-history"><i data-icon="refresh"></i>Actualizar</button></div>
+<p>Hasta 20 versiones por ruta durante un máximo de 30 días. Las más antiguas pueden desaparecer antes si se llena el espacio de recuperación.</p>
+<ul id="versions"></ul></section>
+<section class="view" id="trashbox" hidden>
+<div class="row heading"><h1>Papelera</h1><button class="light" id="reload-trash"><i data-icon="refresh"></i>Actualizar</button></div>
+<p>Recupera los archivos borrados en su ubicación original. Se conservan hasta 30 días si queda espacio de recuperación.</p><ul id="trash"></ul>
+</section>
+<section class="view" id="account" hidden>
+<h1>Mi cuenta</h1>
+<div class="panel row"><div class="identity"><span class="avatar"></span><div><strong id="owner"></strong><small id="summary"></small></div></div><button data-go="plans" class="light">Ver planes</button></div>
+<div class="row"><h2>Dispositivos</h2><button data-go="pair"><i data-icon="plus"></i>Vincular aplicación</button></div>
+<ul id="devices"></ul>
+<details><summary>Conectar otro cliente WebDAV</summary>
+<p>Genera una clave independiente para cada dispositivo. Puedes revocarla cuando quieras.</p>
+<button id="issue" class="light">Generar clave de dispositivo</button>
+<div id="credentials" hidden><p>Guarda la clave ahora. Solo se muestra una vez.</p><pre id="result"></pre><button id="hide" class="link">Ocultar clave</button></div></details>
+</section>
+<section class="view" id="pair" hidden>
+<h1>Vincular una aplicación</h1>
 <form id="pair-form" method="post">
 <label>Código que aparece en tu aplicación<input id="code" placeholder="XXXXX-XXXXX" required maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
 <small>Caduca a los cinco minutos. Usa solo un código que haya generado tu propio equipo.</small>
@@ -36,44 +144,24 @@
 <button class="minor" id="deny">Rechazar</button>
 </div>
 <p role="status" id="pair-result"></p>
-</details>
-<details id="files"><summary>Mis archivos</summary>
-<p>Abre una carpeta o descarga un archivo. Las subidas desde el navegador solo crean archivos nuevos de hasta 64 MB.</p>
-<button class="minor" id="parent">Subir un nivel</button>
-<p id="location"></p><ul id="listing"></ul>
-<label>Subir archivo<input type="file" id="upload"></label>
-</details>
-<details id="sharing"><summary>Compartidos</summary>
-<p>Elige «Compartir» junto a un archivo. Cuando aceptes una invitación, el archivo aparecerá en la raíz de tu nube y en los dispositivos que sincronices.</p>
-<form id="invite" hidden>
-<p id="source"></p>
-<label>Usuario de este servidor<input id="guest" required maxlength="40" autocapitalize="none" autocomplete="off"></label>
-<label>Permiso<select id="role"><option value="read">Solo lectura</option><option value="edit">Puede editar</option></select></label>
-<button>Enviar invitación</button>
-</form>
-<button class="minor" id="reload-shares">Actualizar invitaciones</button>
-<ul id="grants"></ul>
-</details>
-<details id="recovery"><summary>Historial de versiones y papelera</summary>
-<p>Se guardan hasta 20 versiones por ruta durante un máximo de 30 días. Las copias más antiguas pueden desaparecer antes si se llena el espacio de recuperación.</p>
-<button class="minor" id="reload-history">Actualizar historial</button>
-<h2>Versiones anteriores</h2><ul id="versions"></ul>
-<h2>Papelera</h2><ul id="trash"></ul>
-</details>
-<h2>Dispositivos</h2>
-<p>Puedes revocar el acceso de cada dispositivo. Para otros clientes WebDAV, genera una clave manual.</p>
-<button id="issue">Generar clave de dispositivo</button>
-<div id="credentials" hidden><p>Guarda la clave ahora. Solo se muestra una vez.</p><pre id="result"></pre><button id="hide" class="minor">Ocultar clave</button></div>
-<ul id="devices"></ul>
-<details><summary>Usar mi propia nube</summary>
-<p>Guarda la dirección WebDAV como referencia. Las credenciales se introducen solo en el equipo. Esto no mueve tus archivos.</p>
-<form id="personal"><label>Dirección privada del servidor<input id="url" type="url" placeholder="https://nube.ejemplo.es/dav/" maxlength="1024"></label><button>Guardar dirección</button></form>
-</details>
-<details id="plans" hidden><summary>Gestionar suscripción</summary>
-<p>Modo de pruebas de Stripe. No se realizan cobros reales. Consulta el precio en la página de pago antes de confirmar.</p>
-<div id="offers"><button data-plan="plus">Plus · 100 GB</button> <button data-plan="pro">Pro · 200 GB</button></div>
-<button id="portal">Gestionar en Stripe</button>
-</details>
-<button class="minor" id="logout">Cerrar sesión</button>
 </section>
+<section class="view" id="personal-cloud" hidden>
+<h1>Usar mi propia nube</h1>
+<p>Guarda una dirección WebDAV de referencia. Introduce las credenciales solo en tu equipo. Tus archivos se quedarán donde están.</p>
+<form id="personal" class="panel"><label>Dirección privada del servidor<input id="url" type="url" placeholder="https://nube.ejemplo.es/dav/" maxlength="1024"></label><button>Guardar dirección</button></form>
+</section>
+<section class="view" id="plans" hidden>
+<h1>Planes de almacenamiento</h1><p>Elige cuánto espacio necesitas. Todas las aplicaciones siguen siendo gratuitas.</p>
+<div id="offers"></div>
+<button id="portal">Gestionar en Stripe</button>
+<p class="notice"><i data-icon="info"></i>Modo de prueba. Los precios son orientativos y no se realizan cobros reales.</p>
+<div class="panel row"><div class="identity"><i data-icon="server"></i><div><strong>¿Prefieres alojar tus archivos?</strong><small>Usa tu servidor sin contratar un plan.</small></div></div><button class="light" data-go="personal-cloud">Configurar mi nube</button></div>
+</section>
+</div>
+</section>
+<dialog id="editor">
+<form method="dialog" class="row"><h2 id="edit-name"></h2><button class="light">Cerrar</button></form>
+<textarea id="content" aria-label="Contenido del archivo" spellcheck="true"></textarea>
+<div class="row"><small id="saved" role="status"></small><button id="save">Guardar</button></div>
+</dialog>
 </main></html>

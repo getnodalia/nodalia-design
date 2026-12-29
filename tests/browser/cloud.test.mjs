@@ -40,6 +40,8 @@ test('Nodalia Cloud · local registration, device access and revocation', async 
   await page.locator('#name').fill('prueba');
   await page.locator('#password').fill('local-test-account');
   await page.getByRole('button', {name:'Crear cuenta'}).click();
+  await page.locator('nav [data-go="account"]').click();
+  await page.locator('#account summary').click();
   await page.getByText('Generar clave de dispositivo').click();
   await page.locator('#credentials').waitFor();
   const [, user, key] = (await page.locator('#result').textContent()).split('\n').map(s => s.split(': ')[1]);
@@ -50,7 +52,7 @@ test('Nodalia Cloud · local registration, device access and revocation', async 
   assert.equal(await page.locator('#plans').isVisible(), false);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.goto(origin + '/cuenta/#archivos');
-  await page.locator('#files[open]').waitFor();
+  await page.locator('#files').waitFor();
   await page.getByRole('button', {name:'informe.docx'}).waitFor();
   await page.locator('#upload').setInputFiles({
     name:'otro.xlsx', mimeType:'application/octet-stream', buffer:Buffer.from('desde la web')
@@ -60,17 +62,24 @@ test('Nodalia Cloud · local registration, device access and revocation', async 
   page.on('dialog', dialog => dialog.accept());
   const tag = (await fetch(url, {method:'HEAD', headers})).headers.get('ETag');
   assert.equal((await fetch(url, {method:'PUT', headers:{...headers, 'If-Match':tag}, body:'cambio'})).status, 204);
-  await page.locator('#recovery summary').click();
+  await page.locator('nav [data-go="history"]').click();
   await page.locator('#versions').getByText('Restaurar', {exact:true}).waitFor();
   const restored = page.waitForResponse(r => r.url().endsWith('/archive/list') && r.status() === 200);
   await page.locator('#versions').getByText('Restaurar', {exact:true}).click();
   await restored;
   assert.equal(await (await fetch(url, {headers})).text(), 'prueba');
-  const row = page.locator('#listing li').filter({hasText:'otro.xlsx'});
-  await row.getByText('A la papelera').click();
+  const row = page.getByRole('button', {name:'otro.xlsx',exact:true});
+  await page.locator('nav [data-go="files"]').click();
+  await row.click();
+  const deleted = page.waitForResponse(r => r.url().endsWith('/archive/trash') && r.status() === 200);
+  await page.locator('#discard').click();
+  await deleted;
+  await page.locator('nav [data-go="trashbox"]').click();
   await page.locator('#trash').getByText('Restaurar', {exact:true}).waitFor();
   assert.equal((await fetch(origin + '/dav/otro.xlsx', {headers})).status, 404);
   await page.locator('#trash').getByText('Restaurar', {exact:true}).click();
+  await page.locator('#trash').getByText('Papelera vacía').waitFor();
+  await page.locator('nav [data-go="files"]').click();
   await row.waitFor();
   assert.equal(await (await fetch(origin + '/dav/otro.xlsx', {headers})).text(), 'desde la web');
   const guest = await browser.newPage();
@@ -80,20 +89,22 @@ test('Nodalia Cloud · local registration, device access and revocation', async 
   await guest.locator('#password').fill('local-test-account-2');
   await guest.getByRole('button', {name:'Crear cuenta'}).click();
   await guest.locator('#home').waitFor();
-  await row.getByText('Compartir', {exact:true}).click();
+  await row.click();
+  await page.locator('#share-file').click();
   await page.locator('#guest').fill('colega');
   await page.locator('#role').selectOption('edit');
   await page.getByText('Enviar invitación').click();
   await page.locator('#grants li').waitFor();
-  await guest.locator('#sharing summary').click();
+  await guest.locator('nav [data-go="sharing"]').click();
   await guest.getByText('Aceptar', {exact:true}).click();
   await guest.locator('#grants').getByText('Salir', {exact:true}).waitFor();
-  await guest.locator('#files summary').click();
+  await guest.locator('nav [data-go="files"]').click();
   await guest.locator('#listing').getByText(/otro.xlsx/).waitFor();
   await page.getByText('Retirar acceso').click();
   await page.locator('#grants li').waitFor({state:'detached'});
   await guest.close();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.locator('nav [data-go="account"]').click();
   await page.getByRole('button', {name:'Revocar', exact:true}).click();
   await page.locator('#devices li').waitFor({state:'detached'});
   assert.equal((await fetch(url, {headers})).status, 401);
@@ -107,7 +118,7 @@ test('Nodalia Cloud · local registration, device access and revocation', async 
   const challenge = await link('begin', {app:'launcher'});
   const device = {device_code:challenge.device_code};
   await page.goto(origin + '/cuenta/#vincular');
-  await page.locator('#pairing[open]').waitFor();
+  await page.locator('#pair').waitFor();
   await page.locator('#code').fill(challenge.user_code);
   await page.getByText('Revisar solicitud').click();
   await page.locator('#approve').waitFor();
@@ -120,6 +131,7 @@ test('Nodalia Cloud · local registration, device access and revocation', async 
   const auth = 'Basic ' + Buffer.from(grant.user + ':' + grant.token).toString('base64');
   assert.equal((await fetch(url, {headers:{Authorization:auth}})).status, 200);
   assert.equal((await page.content()).includes(grant.token), false);
+  await page.locator('#profile').click();
   await page.getByText('Cerrar sesión').click();
   await page.locator('#auth').waitFor();
   assert.deepEqual(errors, []);

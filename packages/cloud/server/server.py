@@ -123,7 +123,9 @@ class Handler(BaseHTTPRequestHandler):
         scheme, _, auth = self.headers.get("Authorization", "").partition(" ")
         if scheme == "Bearer" and self.command in ("PROPFIND", "GET", "PUT"):
             if self.command == "PUT" and self.headers.get("If-None-Match") != "*":
-                raise Failure(412)
+                # A browser edit always compares the strong validator from the loaded text.
+                if not re.fullmatch(r'"[a-f0-9]{32}"', self.headers.get("If-Match", "")):
+                    raise Failure(412)
             return accounts.workspace(self.server.file, self.headers["Authorization"])
         if scheme.lower() != "basic":
             raise Failure(401)
@@ -213,6 +215,10 @@ class Handler(BaseHTTPRequestHandler):
             viewer = self.authorize(db, write)
             space, target = recovery.resolve(db, viewer, path, self.command, self.headers)
             row = store.get(db, space, target)
+            if (self.command == "PUT" and self.headers.get("Authorization", "").startswith("Bearer ")
+                    and self.headers.get("If-None-Match") != "*"
+                    and not target.lower().endswith((".txt", ".md"))):
+                raise Failure(403)
             if not write:
                 if not row:
                     raise Failure(404)
@@ -228,6 +234,8 @@ class Handler(BaseHTTPRequestHandler):
                 store.condition(row, self.headers)
                 used, quota = store.usage(db, space)
                 limit = max(0, quota - used + (row["size"] if row else 0))
+                if self.headers.get("Authorization", "").startswith("Bearer "):
+                    limit = min(limit, 64_000_000 if not row else 1_000_000)
         dest = None
         if self.command == "MOVE":
             url = urlsplit(self.headers.get("Destination", ""))

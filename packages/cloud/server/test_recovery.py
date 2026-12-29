@@ -150,3 +150,15 @@ class Recovery(unittest.TestCase):
         with storage.transaction(self.file, True) as db:
             db.execute("UPDATE snapshots SET created=0")
         self.assertFalse(self.post("archive/list")["items"])
+
+    def test_browser_conditional_text_only(self):
+        for path in ("example.txt", "notes.md", "binary.docx"):
+            tag, _ = self.dav("PUT", path, 201, b"initial")
+            token = "Bearer " + self.session
+            self.dav("PUT", path, 412, b"new", token, **{"If-Match":"*"})
+            if path.endswith(".docx"):
+                self.dav("PUT", path, 403, b"new", token, **{"If-Match":tag})
+                continue
+            self.dav("PUT", path, 204, b"new", token, **{"If-Match":tag})
+            self.dav("PUT", path, 412, b"stale", token, **{"If-Match":tag})
+            self.assertEqual(self.dav("GET", path, 200)[1], b"new")
