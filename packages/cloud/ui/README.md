@@ -9,4 +9,12 @@ nodalia_cloud_ui::preferences(ui, "letra", "es");
 
 El primer argumento es el Ui de la aplicación. El segundo identifica la aplicación en el servidor y en las preferencias y debe ser una constante de la aplicación. El tercero es el idioma de la interfaz. El componente usa los controles nativos, las traducciones compartidas de Nodalia Launcher y los colores del tema activo. No hay peticiones de red antes de pulsar «Iniciar sesión».
 
-La dirección del servidor es editable. El enlace de registro, la autorización y la conexión WebDAV utilizan el mismo origen. Una instalación privada no necesita contactar con el dominio de Nodalia. Las credenciales se escriben solo en el llavero. La selección de cuenta se guarda en la configuración de cada aplicación. Con «Sin conexión» se desactiva el uso de la nube en esa aplicación. Los archivos ya abiertos y las carpetas del usuario permanecen en su sitio. Los botones de abrir y guardar de cada editor conservan su comportamiento. Para sincronizar archivos utiliza una carpeta montada en Nodalix o el cliente de carpeta del servidor.
+La dirección del servidor es editable. El enlace de registro, la autorización y la conexión WebDAV utilizan el mismo origen. Una instalación privada no necesita contactar con el dominio de Nodalia. Las credenciales se escriben solo en el llavero. La selección de cuenta se guarda en la configuración de cada aplicación. Con «Sin conexión» se desactiva el uso de la nube en esa aplicación. Los archivos ya abiertos y las carpetas del usuario permanecen en su sitio. Los archivos locales se siguen guardando como antes.
+
+## Documentos vinculados
+
+Usa `copies::open_document` para ofrecer tanto una copia independiente como edición directa. Vincula el valor `Remote` solo después de abrir correctamente un documento nuevo sin ruta local. Conserva un `copies::Saves` por sesión y usa el identificador estable del documento. Descarta los vínculos cuando se cierre el documento o adquiera una ruta local.
+
+Para guardar, usa `is_bound` en la función de guardado de la aplicación o `shortcut` en la ventana activa. Pasa los bytes y la revisión actual a `save`. Consulta `poll` en la interfaz y marca el documento como guardado solo si el identificador y la revisión coinciden. El servidor debe emitir etiquetas fuertes y respetar If-Match. Si falla la comprobación, ofrece guardar una copia con otro nombre.
+
+Para importación y exportación independientes usa `open_copy` y `save_copy`. Las transferencias están limitadas a 64 MB. Para archivos mayores puedes usar una carpeta montada en Nodalix o el cliente de carpeta del servidor.

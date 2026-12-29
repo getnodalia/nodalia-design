@@ -43,6 +43,11 @@ impl Binding {
 }
 
 impl Saves {
+    /// For hosts which already route menu commands and shortcuts to one save handler.
+    pub fn is_bound(&self, id: u64) -> bool {
+        self.0.contains_key(&id)
+    }
+
     pub fn bind(&mut self, id: u64, remote: Remote) {
         self.0.insert(id, Binding { remote, pending: None, queued: None });
     }
