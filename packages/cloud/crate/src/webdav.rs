@@ -436,6 +436,11 @@ impl Backend for WebDav {
                 etag: Some(etag),
             });
         }
+        // A later stat might identify a different writer's bytes. Never adopt its
+        // validator for a chain of conditional saves.
+        if matches!(when, Precondition::Matches(_)) {
+            return Err(Error::Conflict);
+        }
         self.stat(path)?.ok_or(Error::NotFound)
     }
 

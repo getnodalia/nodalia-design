@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 pub(super) struct Labels {
+    pub edit: &'static str,
     pub open: &'static str,
     pub save: &'static str,
     pub name: &'static str,
@@ -44,5 +45,13 @@ pub(super) fn get(code: &str) -> Labels {
         _ => ["Open a copy", "Save a copy", "File name", "Refresh", "Copy saved", "The file exists or changed. Refresh or choose another name.", "No compatible files"],
     };
     let cancel = crate::labels::for_language(code).cancel;
-    Labels { open, save, name, refresh, saved, conflict, empty, cancel }
+    let edit = match code {
+        "es" => "Editar en la nube",
+        "de" => "In der Cloud bearbeiten",
+        "fr" => "Modifier dans le cloud",
+        "it" => "Modifica nel cloud",
+        "pt-BR" | "pt-br" => "Editar na nuvem",
+        _ => "Edit in cloud",
+    };
+    Labels { edit, open, save, name, refresh, saved, conflict, empty, cancel }
 }

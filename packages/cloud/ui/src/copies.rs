@@ -7,13 +7,15 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 mod words;
+mod saves;
+pub use saves::{Remote, Saves};
 use words::Labels;
 
-type Import<'a> = dyn FnMut(&str, &[u8]) -> std::result::Result<(), String> + 'a;
+type Import<'a> = dyn FnMut(&str, &[u8], Option<Remote>) -> std::result::Result<(), String> + 'a;
 type Export<'a> = dyn FnMut(&str) -> std::result::Result<Vec<u8>, String> + 'a;
 
 enum Mode<'a> {
-    Open(&'a mut Import<'a>),
+    Open(&'a mut Import<'a>, bool),
     Save(&'a mut Export<'a>),
 }
 
@@ -25,7 +27,7 @@ enum Request {
 
 enum Reply {
     Listed(CloudPath, Vec<Entry>),
-    Ready(CloudPath, Vec<u8>),
+    Ready(CloudPath, Vec<u8>, Option<String>),
     Saved(CloudPath),
 }
 
@@ -39,8 +41,8 @@ fn perform(app: &str, account: Account, request: Request) -> Result<Reply> {
             Ok(Reply::Listed(dir, rows))
         }
         Request::Fetch(path) => {
-            let data = copies::download(backend.as_ref(), &path)?;
-            Ok(Reply::Ready(path, data))
+            let (data, tag) = copies::download_version(backend.as_ref(), &path)?;
+            Ok(Reply::Ready(path, data, tag))
         }
         Request::Create(path, data) => {
             copies::upload_new(backend.as_ref(), &path, &data)?;
@@ -57,7 +59,7 @@ struct Browser {
     listing: Option<Vec<Entry>>,
     name: String,
     note: String,
-    ready: Option<(CloudPath, Vec<u8>)>,
+    ready: Option<(CloudPath, Vec<u8>, Option<String>)>,
     pending: Option<mpsc::Receiver<Result<Reply>>>,
 }
 
@@ -88,7 +90,7 @@ impl Browser {
                 self.dir = dir;
                 self.listing = Some(rows);
             }
-            Ok(Reply::Ready(path, data)) => self.ready = Some((path, data)),
+            Ok(Reply::Ready(path, data, tag)) => self.ready = Some((path, data, tag)),
             Ok(Reply::Saved(path)) => {
                 self.note = format!("{} · {path}", w.saved);
                 self.name.clear();
@@ -111,15 +113,19 @@ impl Browser {
         if !self.note.is_empty() {
             ui.label(&self.note);
         }
-        if let Some((path, data)) = &self.ready {
+        if let Some((path, data, tag)) = &self.ready {
             ui.label(path.name());
-            if ui.button(w.open).clicked() {
+            let edit = matches!(&mode, Mode::Open(_, true)) && tag.is_some() && ui.button(w.edit).clicked();
+            if edit || ui.button(w.open).clicked() {
                 if copies::selected(app).as_ref() != Some(account) {
                     *self = Self::default();
                     return false;
                 }
-                if let Mode::Open(import) = mode {
-                    let result = import(path.name(), data);
+                if let Mode::Open(import, _) = mode {
+                    let remote = tag.as_ref().filter(|_| edit).map(|mark| Remote {
+                        path: path.clone(), account: account.clone(), tag: mark.clone(),
+                    });
+                    let result = import(path.name(), data, remote);
                     self.ready = None;
                     self.listing = None;
                     match result {
@@ -230,7 +236,17 @@ pub fn open_copy(
     ext: &str,
     mut import: impl FnMut(&str, &[u8]) -> std::result::Result<(), String>,
 ) -> bool {
-    panel(ui, app, lang, ext, Mode::Open(&mut import))
+    panel(ui, app, lang, ext, Mode::Open(&mut |name, bytes, _| import(name, bytes), false))
+}
+
+pub fn open_document(
+    ui: &mut Ui,
+    app: &'static str,
+    lang: &str,
+    ext: &str,
+    mut import: impl FnMut(&str, &[u8], Option<Remote>) -> std::result::Result<(), String>,
+) -> bool {
+    panel(ui, app, lang, ext, Mode::Open(&mut import, true))
 }
 
 pub fn save_copy(

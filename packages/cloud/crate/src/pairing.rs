@@ -232,13 +232,18 @@ finally:
     let mut copy = Vec::new();
     dav.download(&path, &mut copy)?;
     assert_eq!(copy.as_slice(), bytes);
-    use crate::copies::{destination, download, upload_new};
+    use crate::copies::{destination, download, download_version, update, upload_new};
     let root = CloudPath::root();
     for ext in ["docx", "xlsx", "pptx"] {
         let doc = destination(&root, "Medición", ext)?;
         upload_new(&dav, &doc, bytes)?;
         assert_eq!(upload_new(&dav, &doc, b"other"), Err(Error::Conflict));
-        assert_eq!(download(&dav, &doc)?.as_slice(), bytes);
+        let (_, tag) = download_version(&dav, &doc)?;
+        let tag = tag.ok_or("missing validator")?;
+        let next = update(&dav, &doc, &tag, b"saved")?;
+        assert_eq!(update(&dav, &doc, &tag, bytes), Err(Error::Conflict));
+        assert_eq!(download(&dav, &doc)?.as_slice(), b"saved");
+        update(&dav, &doc, &next, bytes)?;
     }
     writeln!(input, "{user}")?;
     assert!(child.wait()?.success());

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Explicit document copies. No local paths, writes to existing files or implicit sync.
+//! Explicit copies and conditional document saves. No implicit sync.
 use crate::{secrets, Account, Accounts, Backend, CloudPath, Error, Kind, Precondition, Result};
 use std::io::{self, Write};
 use std::sync::Arc;
@@ -63,6 +63,22 @@ impl Write for Buffer {
 }
 
 pub fn download(backend: &dyn Backend, path: &CloudPath) -> Result<Vec<u8>> {
+    download_version(backend, path).map(|(bytes, _)| bytes)
+}
+
+fn strong(tag: &str) -> bool {
+    tag.len() > 2
+        && tag.starts_with('"')
+        && tag.ends_with('"')
+        && tag.as_bytes()[1..tag.len() - 1]
+            .iter()
+            .all(|b| matches!(b, b'!' | b'#'..=b'~'))
+}
+
+pub fn download_version(
+    backend: &dyn Backend,
+    path: &CloudPath,
+) -> Result<(Vec<u8>, Option<String>)> {
     let info = backend.stat(path)?.ok_or(Error::NotFound)?;
     if info.is_dir || info.size > MAX_BYTES as u64 {
         return Err(Error::Invalid("not a document of up to 64 MB".into()));
@@ -72,7 +88,22 @@ pub fn download(backend: &dyn Backend, path: &CloudPath) -> Result<Vec<u8>> {
     if file.size != buffer.0.len() as u64 || info.size != file.size {
         return Err(Error::Conflict);
     }
-    Ok(buffer.0)
+    Ok((buffer.0, file.etag.filter(|tag| strong(tag))))
+}
+
+pub fn update(
+    backend: &dyn Backend,
+    path: &CloudPath,
+    tag: &str,
+    mut bytes: &[u8],
+) -> Result<String> {
+    if !strong(tag) || bytes.is_empty() || bytes.len() > MAX_BYTES {
+        return Err(Error::Invalid("invalid version or size".into()));
+    }
+    let size = bytes.len() as u64;
+    let guard = Precondition::Matches(tag.to_owned());
+    let saved = backend.upload(path, &mut bytes, size, &guard)?;
+    saved.etag.filter(|tag| strong(tag)).ok_or(Error::Conflict)
 }
 
 pub fn upload_new(backend: &dyn Backend, path: &CloudPath, mut bytes: &[u8]) -> Result<()> {
