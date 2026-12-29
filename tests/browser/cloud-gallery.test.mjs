@@ -30,6 +30,8 @@ with storage.transaction(file,True) as db:
             recovery.share(db,who,"accept",result)
     for folder in ("Diseños","Referencias"):
         storage.change(db,"atlas",folder,"MKCOL",{})
+    storage.change(db,"atlas","Diseños/Ala 04","MKCOL",{})
+    write("Diseños/Ala 04/Larguero.dxf",bytes(74000),1)
     write("Boceto inicial.dxf",bytes(342000),6)
     storage.change(db,"atlas","Boceto inicial.dxf","DELETE",{})
     write("Ensayo antiguo.pdf",bytes(1050000),5)
@@ -119,6 +121,26 @@ test('Cloud account screens and conditional web editing on an isolated instance'
   await page.locator('#home').waitFor();
   await select();
   await capture('Archivos');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#preview').isVisible(),false);
+  assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Notas de vuelo.txt');
+  await page.keyboard.press('Control+f');
+  assert.equal(await page.evaluate(()=>document.activeElement?.id),'query');
+  await page.keyboard.type('calculo');
+  assert.deepEqual(await page.locator('#listing li:visible button').evaluateAll(items=>items.map(b=>b.ariaLabel)),['Cálculo de cargas.xlsx']);
+  await page.locator('#query').fill('sin resultado');
+  await page.locator('#clear-search').waitFor();
+  await capture('Busqueda');
+  await page.locator('#clear-search').click();
+  assert.equal(await page.locator('#query').inputValue(),'');
+  await page.getByRole('button',{name:'Diseños',exact:true}).click();
+  await page.getByRole('button',{name:'Ala 04',exact:true}).click();
+  await page.getByRole('button',{name:'Larguero.dxf',exact:true}).click();
+  await page.locator('#close-preview').waitFor();
+  await capture('Carpeta');
+  await page.locator('#close-preview').click();
+  await page.locator('#location button').first().click();
+  await select();
   await page.emulateMedia({colorScheme:'dark'});
   await capture('Oscuro');
   await page.emulateMedia({colorScheme:'light'});

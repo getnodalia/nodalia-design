@@ -27,10 +27,22 @@ const suite = {
   box: [["M4.05 3H19.95A1.8 1.8 0 0 1 21.75 4.8V6.7A1.8 1.8 0 0 1 19.95 8.5H4.05A1.8 1.8 0 0 1 2.25 6.7V4.8A1.8 1.8 0 0 1 4.05 3z","amber",0],["M4.3 10H19.7A0.8 0.8 0 0 1 20.5 10.8V18.2A2.8 2.8 0 0 1 17.7 21H6.3A2.8 2.8 0 0 1 3.5 18.2V10.8A0.8 0.8 0 0 1 4.3 10z","slate",0],["M9.5 13.75h5","paper",2]]
 };
 const shapes = {
- plus:'M12 5v14M5 12h14',right:'M9 6l6 6-6 6',down:'M6 9l6 6 6-6',back:'M19 12H5l6-6m-6 6 6 6',
+ close:'M6 6l12 12M6 18L18 6',plus:'M12 5v14M5 12h14',right:'M9 6l6 6-6 6',down:'M6 9l6 6 6-6',back:'M19 12H5l6-6m-6 6 6 6',
 };
+let markId = 0;
 function drawing(name, tint) {
-  if(name==='brand')return '<svg viewBox="0 0 48 48" class="nodalia"><path d="M2 46V2h14v1A21 21 0 0 1 44 22v3H30v-3a7 7 0 0 0-14 0v24Z" fill="currentColor"/><circle cx="25" cy="40" r="6" fill="#51b7dc"/><circle cx="33" cy="37" r="9" fill="#6292f8"/><circle cx="41" cy="40" r="6" fill="#8f7afa"/></svg>';
+  if(name==='brand') {
+    // The Arco n from assets/nodalia-mark.svg. The cloud replaces only its lower node.
+    const id='cloud-node-'+(++markId);
+    return `<svg viewBox="0 0 590 590" class="nodalia" aria-hidden="true">
+      <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0.35">
+        <stop stop-color="#46c7dd"/><stop offset="1" stop-color="#8269fa"/>
+      </linearGradient></defs>
+      <g transform="translate(-45 566) scale(1 -1)">
+        <path fill="currentColor" d="M217 0H51V535H217V490Q232 503 248.0 516.0Q264 529 286.0 537.5Q308 546 343 546Q408 546 458.5 513.5Q509 481 538.0 423.5Q567 366 567 292V209H401V292Q401 343 384.5 376.0Q368 409 343 409Q315 409 289.0 405.5Q263 402 243.5 396.0Q224 390 217 383Z"/>
+        <path fill="url(#${id})" d="M388 0Q319 0 319 59Q319 119 389 119Q413 167 467 167Q534 167 551 103Q621 104 621 52Q621 0 554 0Z"/>
+      </g></svg>`;
+  }
   if(!Object.hasOwn(suite,name))return '<svg viewBox="0 0 24 24"><path d="'+shapes[name]+'"/></svg>';
   const svg=suite[name].map(([d,token,w])=>{
     const color='var(--icon-'+(tint && token==='blue'?tint:token)+')';
@@ -73,12 +85,12 @@ function menu(open) {
 }
 byId('profile').onclick=()=>menu(byId('menu').hidden);
 document.addEventListener('click',e=>{if(!e.target.closest('.user-wrap'))menu(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!byId('menu').hidden){menu(false);byId('profile').focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!byId('menu').hidden){e.preventDefault();menu(false);byId('profile').focus()}});
 function go(next) {
   menu(false);
   if(!session || !Object.hasOwn(titles,next)) return;
   if(next!=='account') hideKey();
-  if(next!=='files')closePreview();
+  if(next!=='files'){requestId++;closePreview()}
   if(next!=='sharing') clearInvitation();
   view=next;
   document.querySelectorAll('.view').forEach(n=>n.hidden=n.id!==view);
@@ -87,7 +99,12 @@ function go(next) {
     else b.removeAttribute('aria-current');
   });
   byId('crumb').textContent=titles[next];
-  if(next==='files'){byId('listing').replaceChildren();run(()=>browse(directory))}
+  if(next==='files'){
+    closePreview();
+    byId('listing').replaceChildren();
+    byId('empty').hidden=true;
+    run(()=>browse(directory));
+  }
   if(next==='sharing')run(loadGrants);
   if(next==='history'||next==='trashbox')run(loadHistory);
   if(next==='pair')byId('code').focus();
@@ -273,17 +290,72 @@ async function dav(path,method,body,tag) {
 function fileMark(ext) {
   const mark=el('span',undefined,'file-icon');
   mark.setAttribute('aria-hidden','true');
-  const types={folder:'folder',xlsx:'xlsx',pptx:'pptx',trama:'layers'};
-  const tints={pdf:'red',txt:'slate',dxf:'teal'};
+  const types={folder:'folder',xlsx:'xlsx',ods:'xlsx',csv:'xlsx',pptx:'pptx',odp:'pptx',trama:'layers'};
+
+  const tints={pdf:'red',txt:'slate',md:'slate',dxf:'teal'};
   mark.innerHTML=drawing(Object.hasOwn(types,ext)?types[ext]:'file',Object.hasOwn(tints,ext)?tints[ext]:null);
   return mark;
 }
+function normalized(text) {
+  // Keep ñ distinct while matching stressed vowels with an ordinary keyboard.
+  return text.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0301\u0308]/g,'').normalize('NFC');
+}
 function filter() {
-  const q=byId('query').value.toLocaleLowerCase().trim();
-  for(const row of byId('listing').children)row.hidden=!row.dataset.name.includes(q);
-  if(current&&!current.name.toLocaleLowerCase().includes(q))closePreview();
+  const q=normalized(byId('query').value.trim());
+  let matches=0;
+  for(const row of byId('listing').children) {
+    row.hidden=!row.dataset.name.includes(q);
+    if(!row.hidden)matches++;
+  }
+  if(current&&!normalized(current.name).includes(q))closePreview();
+  byId('empty').hidden=matches!==0;
+  byId('empty-message').textContent=matches?'':q?'No hay coincidencias en esta carpeta.':'Carpeta vacía';
+  byId('clear-search').hidden=!q;
 }
 byId('query').oninput=filter;
+byId('clear-search').onclick=()=>{
+  byId('query').value='';
+  filter();
+  byId('query').focus();
+};
+function dismissPreview() {
+  const row=byId('listing').querySelector('[aria-pressed=true]');
+  closePreview();
+  row?.focus();
+}
+byId('close-preview').onclick=dismissPreview;
+document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||view!=='files'||byId('home').hidden||editor.open||!byId('menu').hidden)return;
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='f'){
+    e.preventDefault();
+    byId('query').focus();
+    byId('query').select();
+  } else if(e.key==='Escape' && current && !(e.target===byId('query')&&e.target.value)){
+    e.preventDefault();
+    dismissPreview();
+  }
+});
+function breadcrumb(path) {
+  const destination=byId('location');
+  destination.replaceChildren();
+  const segments=path.slice(5).split('/').filter(Boolean);
+  let link='/dav/';
+  for(let n=0;n<=segments.length;n++){
+    if(n) {
+      destination.append(icon('right'));
+      link+=segments[n-1]+'/';
+    }
+    const label=n?decodeURIComponent(segments[n-1]):'Todos los archivos';
+    if(n===segments.length) {
+      destination.append(el('span',label));
+    } else {
+      const target=link;
+      const button=el('button',label,'link');
+      button.onclick=()=>run(()=>browse(target));
+      destination.append(button);
+    }
+  }
+}
 function closePreview() {
   current=null;
   byId('preview').hidden=true;
@@ -302,7 +374,7 @@ async function browse(path) {
   if(path!==directory)byId('query').value='';
   directory=path;
   byId('parent').hidden=path==='/dav/';
-  byId('location').textContent=path==='/dav/'?'Todos los archivos':decodeURIComponent(path.slice(5,-1)).split('/').join('  /  ');
+  breadcrumb(path);
   const listing=byId('listing'), entries=[];
   closePreview();
   listing.replaceChildren();
@@ -321,7 +393,7 @@ async function browse(path) {
   entries.sort((a,b)=>Number(b.folder)-Number(a.folder)||a.name.localeCompare(b.name,'es'));
   for(const f of entries) {
     const row=el('li'),button=el('button',undefined,'entry'),label=el('span');
-    row.dataset.name=f.name.toLocaleLowerCase();
+    row.dataset.name=normalized(f.name);
     label.append(fileMark(f.ext),el('span',f.name));
     if(f.access)label.append(icon('people'));
     button.append(label,el('small',f.date),el('small',f.folder?'—':size(f.bytes)));
@@ -331,7 +403,6 @@ async function browse(path) {
     row.append(button);
     listing.append(row);
   }
-  if(!entries.length)listing.textContent='Carpeta vacía';
   filter();
 }
 async function preview(f,button) {
@@ -375,8 +446,10 @@ byId('download').onclick=()=>run(async()=>{
   const f=current;
   if(!f||f.bytes>64000000)throw new Error('413');
   const download=await dav(f.href,'GET');
+  if(f.tag&&download.headers.get('ETag')!==f.tag)throw new Error('412');
   if(Number(download.headers.get('Content-Length'))>64000000)throw new Error('413');
   const blob=await download.blob();
+  if(blob.size!==f.bytes)throw new Error('412');
   if(current!==f)return;
   const a=el('a');
   a.href=URL.createObjectURL(blob);

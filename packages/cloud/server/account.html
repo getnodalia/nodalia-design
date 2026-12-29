@@ -88,11 +88,14 @@
 </header>
 <section class="view" id="files">
 <div class="row heading"><h1>Mis archivos</h1><label class="primary upload"><i data-icon="upload"></i>Subir archivo<input type="file" id="upload"></label></div>
-<div class="row toolbar"><div><button id="parent" class="light" aria-label="Subir un nivel"><i data-icon="back"></i></button><span id="location"></span></div>
-<label class="search"><i data-icon="search"></i><input id="query" type="search" placeholder="Buscar en esta carpeta" aria-label="Buscar en esta carpeta"></label></div>
+<div class="row toolbar"><div><button id="parent" class="light" aria-label="Subir un nivel"><i data-icon="back"></i></button><div id="location" role="group" aria-label="Ruta de la carpeta"></div></div>
+<label class="search"><i data-icon="search"></i><input id="query" type="search" aria-controls="listing" placeholder="Buscar en esta carpeta" aria-label="Buscar en esta carpeta"></label></div>
 <div class="explorer">
-<div class="list"><div class="columns"><span>Nombre</span><span>Modificado</span><span>Tamaño</span></div><ul id="listing"></ul></div>
-<section id="preview" hidden>
+<div class="list"><div class="columns"><span>Nombre</span><span>Modificado</span><span>Tamaño</span></div><ul id="listing"></ul>
+<div id="empty" hidden><i data-icon="folder"></i><p role="status" id="empty-message"></p>
+<button type="button" class="link" id="clear-search">Borrar búsqueda</button></div></div>
+<section id="preview" aria-labelledby="filename" hidden>
+<button id="close-preview" class="light" aria-label="Cerrar detalles"><i data-icon="close"></i></button>
 <div id="paper"></div><h2 id="filename"></h2><p id="fileinfo"></p>
 <button id="open-text">Abrir</button>
 <button id="download" class="light"><i data-icon="download"></i>Descargar</button>

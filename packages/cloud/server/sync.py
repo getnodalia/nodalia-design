@@ -7,6 +7,7 @@ import hashlib
 import http.client
 import json
 import os
+import ntpath
 from pathlib import Path, PureWindowsPath
 import secrets
 import sqlite3
@@ -23,9 +24,17 @@ class SyncError(Exception):
     pass
 
 
+def reserved(name):
+    # Check Windows names even on a Mac/Linux client sharing the same folder.
+    # Python 3.13 added ntpath.isreserved and 3.15 removed Path.is_reserved.
+    if hasattr(ntpath, "isreserved"):
+        return ntpath.isreserved(name)
+    return PureWindowsPath(name).is_reserved()
+
+
 def safe(name):
     return bool(name and not name.startswith((".", "~")) and not name.endswith((" ", ".", "~"))
-                and not PureWindowsPath(name).is_reserved()
+                and not reserved(name)
                 and all(c.isprintable() and c not in '/\\:*?"<>|' for c in name))
 
 

@@ -7,6 +7,14 @@ from sync import Client, SyncError, safe
 class Sync(unittest.TestCase):
     setUp = test_cloud.Cloud.setUp
 
+    def test_portable_names(self):
+        for name in ("con.TXT", "Com1.csv", "LPT9", "PRN", "AUX.png", "x.", "x ", "a|b"):
+            with self.subTest(name=name):
+                self.assertFalse(safe(name))
+        for name in ("Revisión 2.xlsx", "Nube", "Contactos.txt", "COM10", "Plan de vuelo.pdf"):
+            with self.subTest(name=name):
+                self.assertTrue(safe(name))
+
     def test_two_computers(self):
         a = Client(self.url, "ana", self.keys["ana"])
         b = Client(self.url, "writer", self.keys["writer"])
