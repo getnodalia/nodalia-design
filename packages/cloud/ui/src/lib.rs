@@ -232,7 +232,7 @@ pub fn preferences_with_catalog(
     };
     copies::browse(ui,app,language);
     ui.collapsing(title, |ui| {
-        let id = ui.id().with(("account", app));
+        let id = ui.scope_id().with(("account", app));
         let handle = ui.ctx().data_mut(|data| {
             data.get_temp_mut_or_insert_with::<Arc<Mutex<Panel>>>(id, || {
                 Arc::new(Mutex::new(Panel::new(app)))

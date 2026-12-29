@@ -7,6 +7,7 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 mod words;
+mod brand;
 mod surface;
 #[cfg(feature="visual-fixtures")]
 pub mod fixture;
@@ -115,7 +116,13 @@ impl Browser {
     fn dialog(&mut self, ui:&Ui, id:egui::Id, ext:&str, w:&Labels, mode:&mut Mode<'_>) -> Option<Request> {
         let dialog=egui::Modal::new(id.with("selector")).frame(surface::frame(ui))
             .backdrop_color(egui::Color32::from_black_alpha(65)).show(ui.ctx(),|ui| {
-                ui.add_enabled_ui(self.pending.is_none(), |ui| self.surface(ui,ext,w,mode)).inner
+                // Nested scrolling keeps actions reachable at high zoom or in a short window.
+                let room = (ui.ctx().content_rect().height() - 62.).max(96.);
+                ui.set_width((ui.ctx().content_rect().width() - 78.).clamp(220.,800.));
+                egui::ScrollArea::vertical().max_height(room).auto_shrink([false,true])
+                    .show(ui, |ui| {
+                        ui.add_enabled_ui(self.pending.is_none(), |ui| self.surface(ui,ext,w,mode)).inner
+                    }).inner
             });
         if dialog.should_close() && self.pending.is_none() { self.visible=false; }
         dialog.inner
@@ -161,8 +168,12 @@ impl Browser {
 }
 
 fn panel(ui: &mut Ui, app: &'static str, lang: &str, ext: &str, mut mode: Mode<'_>) -> bool {
+    #[cfg(feature = "visual-fixtures")]
+    if fixture::show_if_installed(ui, app, ext, lang, &mode) {
+        return false;
+    }
     let saving = matches!(&mode, Mode::Save(_));
-    let id = ui.id().with(("cloud-copies", app, ext, saving));
+    let id = ui.scope_id().with(("cloud-copies", app, ext, saving));
     let state = ui.ctx().data_mut(|data| {
         data.get_temp_mut_or_insert_with::<Arc<Mutex<Browser>>>(id, || {
             Arc::new(Mutex::new(Browser::default()))

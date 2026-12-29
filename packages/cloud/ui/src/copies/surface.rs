@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 //! Native NodUI surface. No platform window chrome or nested group borders.
 use super::*;
+use super::brand::mark;
 use egui::{vec2, Align, Align2, Button, Color32 as C, FontId, Frame, Layout, Rect, RichText, Sense, Stroke};
 use nodalia_theme::icons::suite;
 
@@ -19,23 +20,25 @@ fn art(ui: &Ui, rect: Rect, key: &str) {
     }
 }
 
-// Nodalia's split n. The lower node expands into a small bank of cloud.
-fn mark(ui: &mut Ui, size: f32) {
-    let (r, _) = ui.allocate_exact_size(vec2(size, size), Sense::HOVER);
-    let at = |x, y| r.min + vec2(x,y) * (size / 48.0);
-    let p = ui.painter();
-    let ink = if ui.visuals().dark_mode { C::WHITE } else { C::from_rgb(22,28,47) };
-    p.rect_filled(Rect::from_min_max(at(2.,2.),at(16.,46.)), 1, ink);
-    let mut points = Vec::new();
-    for i in 0..=32 {
-        let t = std::f32::consts::PI * (1.0 + i as f32 / 32.0);
-        points.push(at(23.0 + 14.0*t.cos(),22.0 + 14.0*t.sin()));
+// Match stressed vowels from a plain keyboard without conflating "año" and "ano".
+fn search_key(text: &str) -> String {
+    let mut key = String::with_capacity(text.len());
+    for ch in text.chars().flat_map(char::to_lowercase) {
+        match ch {
+            'á' => key.push('a'),
+            'é' => key.push('e'),
+            'í' => key.push('i'),
+            'ó' => key.push('o'),
+            'ú' | 'ü' => key.push('u'),
+            '\u{301}' | '\u{308}' => {}
+            '\u{303}' if key.ends_with('n') => {
+                key.pop();
+                key.push('ñ');
+            }
+            _ => key.push(ch),
+        }
     }
-    points.push(at(37.,25.));
-    p.add(egui::Shape::line(points,Stroke::new(size * 0.29,ink)));
-    for (x,y,radius,fill) in [(25.,40.,6.,[81,183,220]),(33.,37.,9.,[98,146,248]),(41.,40.,6.,[143,122,250])] {
-        p.circle_filled(at(x,y),size*radius/48., C::from_rgb(fill[0],fill[1],fill[2]));
-    }
+    key
 }
 
 pub(super) fn launch(ui: &mut Ui, title: &str) -> bool {
@@ -50,6 +53,9 @@ fn icon_key(entry: &Entry) -> &'static str {
     match entry.name().rsplit('.').next().unwrap_or_default().to_ascii_lowercase().as_str() {
         "xlsx" | "ods" | "csv" => "table",
         "pptx" | "odp" => "present",
+        "trama" => "layers",
+        "dxf" => "ruler",
+        "md" | "txt" => "file-text",
         "png" | "jpeg" | "jpg" | "svg" => "image",
         _ => "file",
     }
@@ -92,9 +98,9 @@ impl Browser {
         let entry = self.listing.as_ref()?.iter().find(|e| self.selected.as_ref()==Some(&e.path));
         if let Some(file) = entry {
             if wide {
-                ui.add_space(13.);
-                let (r, _) = ui.allocate_exact_size(vec2(78.,78.), Sense::HOVER);
-                art(ui,r,icon_key(file));
+                let (r, _) = ui.allocate_exact_size(vec2(100.,100.), Sense::HOVER);
+                ui.painter().rect_filled(r, 18, colors(ui).2);
+                art(ui, Rect::from_center_size(r.center(),vec2(67.,67.)), icon_key(file));
                 ui.add_space(7.);
             }
             ui.add(egui::Label::new(RichText::new(file.name()).strong()).truncate()).on_hover_text(file.name());
@@ -113,7 +119,9 @@ impl Browser {
             if primary(ui,w.enter) { return Some(Request::Browse(dir.path.clone())); }
         } else if let Mode::Save(export) = mode {
             let field = ui.label(w.name);
-            ui.add(egui::TextEdit::singleline(&mut self.name).char_limit(255).desired_width(ui.available_width())).labelled_by(field.id);
+            let name = ui.add(egui::TextEdit::singleline(&mut self.name).char_limit(255)
+                .hint_text(format!(".{ext}")).desired_width(ui.available_width())).labelled_by(field.id);
+            if name.changed() { self.note.clear(); }
             let path = copies::destination(&self.dir,&self.name,ext);
             if ui.add_enabled_ui(path.is_ok(), |ui| primary(ui,w.save)).inner {
                 if let Ok(path) = path {
@@ -149,17 +157,22 @@ impl Browser {
     pub(super) fn surface(&mut self, ui: &mut Ui, ext: &str, w: &Labels, mode: &mut Mode<'_>) -> Option<Request> {
         let area = ui.ctx().content_rect().size();
         let width = (area.x - 78.).clamp(220.,800.);
-        let height = (area.y - 234.).clamp(132.,365.);
         let wide = width >= 580.;
+        let reserve = if wide { 218. } else { 360. };
+        let height = (area.y - reserve).clamp(154., 365.);
+        let show_art = wide && height >= 304.;
         let (_, soft, _, accent) = colors(ui);
         ui.set_width(width);
         ui.spacing_mut().item_spacing = vec2(9.,6.);
         ui.horizontal(|ui| {
-            mark(ui,29.);
-            ui.label(RichText::new("Nodalia").strong().size(21.));
-            ui.label(RichText::new("Cloud").color(accent).size(21.));
+            let compact = width < 345.;
+            mark(ui, if compact { 23. } else { 30. });
+            if !compact {
+                ui.label(RichText::new("Nodalia").strong().size(21.));
+            }
+            ui.label(RichText::new("Cloud").color(accent).size(if compact { 18. } else { 21. }));
             ui.with_layout(Layout::right_to_left(Align::Center),|ui| {
-                if ui.add(Button::new(w.cancel).frame(false)).clicked() { self.visible=false; }
+                if ui.add(Button::new(w.cancel).frame(false).truncate()).on_hover_text(w.cancel).clicked() { self.visible=false; }
                 if wide {
                     if let Some(a) = &self.account {
                         ui.add(egui::Label::new(RichText::new(&a.name).strong()).truncate()).on_hover_text(&a.address);
@@ -193,18 +206,27 @@ impl Browser {
                     ui.horizontal(|ui| {
                         let (r,_) = ui.allocate_exact_size(vec2(19.,19.),Sense::HOVER);
                         art(ui,r,"search");
-                        if ui.add(egui::TextEdit::singleline(&mut self.query).char_limit(200).frame(Frame::NONE)
-                            .hint_text(w.search).desired_width(ui.available_width())).accessible_name(w.search).changed() { self.selected=None; }
+                        let search = ui.add(egui::TextEdit::singleline(&mut self.query)
+                            .char_limit(200).frame(Frame::NONE)
+                            .hint_text(w.search).desired_width(ui.available_width())).accessible_name(w.search);
+                        if ui.is_enabled() && ui.input_mut(|input|
+                            input.consume_key(egui::Modifiers::COMMAND, egui::Key::F)) {
+                            search.request_focus();
+                        }
+                        if search.changed() {
+                            let q = search_key(self.query.trim());
+                            self.selected = self.selected.take().filter(|p| search_key(p.name()).contains(&q));
+                        }
                     });
                 });
-                let q = self.query.trim().to_lowercase();
+                let q = search_key(self.query.trim());
                 let mut found = false;
                 ui.spacing_mut().item_spacing.y=2.;
                 egui::ScrollArea::vertical().max_height(height-51.).auto_shrink([false,false]).show(ui,|ui| {
                     if let Some(entries) = &self.listing {
                         for file in entries {
                             if !file.is_dir && !ext.is_empty() && !copies::supported(&file.path,ext) { continue; }
-                            if !q.is_empty() && !file.name().to_lowercase().contains(&q) { continue; }
+                            if !q.is_empty() && !search_key(file.name()).contains(&q) { continue; }
                             found=true;
                             if row(ui,file,self.selected.as_ref()==Some(&file.path)) {
                                 if file.is_dir { next=Some(Request::Browse(file.path.clone())); }
@@ -222,7 +244,7 @@ impl Browser {
                     ui.set_min_height(height-30.);
                     ui.vertical_centered(|ui| {
                         ui.add_space(6.);
-                        if let Some(req)=self.actions(ui,w,mode,ext,true) { next=Some(req); }
+                        if let Some(req)=self.actions(ui,w,mode,ext,show_art) { next=Some(req); }
                     });
                 });
             }
@@ -233,7 +255,7 @@ impl Browser {
         ui.add_space(4.);
         ui.horizontal_wrapped(|ui| {
             if self.pending.is_some() { ui.spinner(); }
-            if !self.note.is_empty() { ui.label(&self.note); }
+            if !self.note.is_empty() { ui.add(egui::Label::new(self.note.as_str()).wrap()); }
             else if let Some(a) = &self.account {
                 let (r,_) = ui.allocate_exact_size(vec2(16.,16.),Sense::HOVER);
                 art(ui,r,"lock");
@@ -251,4 +273,25 @@ impl Browser {
 
 pub(super) fn frame(ui:&Ui) -> Frame {
     Frame::popup(ui.style()).stroke(Stroke::NONE).corner_radius(20).fill(colors(ui).0).inner_margin(22)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn search_keeps_enye_and_handles_decomposed_filenames() {
+        assert_eq!(search_key("CÁLCULO"), "calculo");
+        assert_eq!(search_key("Ca\u{301}lculo"), "calculo");
+        assert_eq!(search_key("Disen\u{303}o"), search_key("Diseño"));
+        assert_ne!(search_key("AÑO"), search_key("ano"));
+    }
+
+    #[test]
+    fn the_selector_only_uses_known_suite_art() {
+        for name in ["file", "file-text", "folder", "present", "table", "image",
+                     "layers", "ruler", "search", "lock", "upload"] {
+            assert!(suite::get(name).is_some(), "{name}");
+        }
+    }
 }
