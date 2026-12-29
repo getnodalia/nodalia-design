@@ -12,6 +12,7 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
 
 mod labels;
+pub mod copies;
 use labels::Words;
 
 enum Step {

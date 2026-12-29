@@ -41,6 +41,14 @@ Guarda tus documentos desde cualquier app en esa carpeta. Puedes elegirla como c
 
 El panel web permite recorrer carpetas, descargar y añadir archivos de hasta 64 MB. Para archivos mayores usa WebDAV. El cliente conserva ambas versiones en un conflicto. No propaga borrados automáticamente, informa de ausencias para revisión y omite archivos ocultos, temporales y nombres no portables. No sincroniza permisos, enlaces ni metadatos especiales. No combines ediciones en paralelo sobre una base de datos viva, un perfil de navegador ni un proyecto abierto con escrituras relacionadas. Las transacciones son por archivo. Usa archivos de prueba. No hay coedición en directo, papelera ni historial en esta alfa. rclone y otros clientes que no usan precondiciones pueden sobrescribir cambios.
 
+## Abrir y guardar copias desde las aplicaciones
+
+En las ramas de escritorio de Letra, Celdas y Lámina que incluyen el selector, vincula una cuenta WebDAV en Preferencias o en el Launcher. Elige la cuenta que vas a usar en esa aplicación. Los controles de copia solo se muestran con una cuenta WebDAV seleccionada.
+
+En Archivo → Abrir, despliega «Abrir una copia», comprueba el servidor y navega por sus carpetas. Elige un documento y, al terminar la descarga, confirma la apertura. La copia se abre sin una ruta de escritura local. En Archivo → Guardar como, despliega «Guardar una copia», elige una carpeta y escribe un nombre nuevo. Se envía una copia del documento actual en DOCX, XLSX o PPTX según la aplicación. La operación conserva la ruta de guardado y el estado de cambios del documento de origen. Guardar o pulsar Ctrl+S no actualiza la copia remota.
+
+El límite de esta vía es de 64 MB por archivo. Para formatos distintos, proyectos mayores o sincronización continua usa una carpeta. Se solicita al servidor que rechace la escritura si el destino ya existe mediante `If-None-Match: *`. Si usas otro servidor comprueba que respeta esta condición. No hay fusión de cambios. Las copias abiertas desde la nube que requieran contraseña deben descargarse y abrirse desde el disco.
+
 ## Límites del piloto
 
 El servicio escucha por defecto solo en el equipo anfitrión. No expongas directamente el servidor Python a Internet. Para pruebas privadas entre equipos usa un proxy HTTPS de confianza que conserve Host, Authorization, Destination y los métodos WebDAV, con límites por IP, tiempos y tamaño. Define CLOUD_ORIGIN con el origen exacto sin barra final (por ejemplo `https://nube.ejemplo.es`). En redes compartidas cierra el registro tras crear las cuentas. Falta limitar altas y reintentos por usuario y origen, recuperar cuentas, auditar el servicio y verificar el despliegue. Los archivos no se cifran de extremo a extremo. Utiliza almacenamiento cifrado en el anfitrión. Reserva espacio para la copia temporal, la base y su diario. El límite lógico de cada cuenta no limita el volumen físico. Un proceso por volumen.
