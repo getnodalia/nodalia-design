@@ -272,6 +272,11 @@ main{grid-template-columns:minmax(0,1fr)}
 .provider-actions button{white-space:normal}
 .provider-actions button.remove{color:var(--red)}
 #connection-status:not(:empty){margin-top:16px;font-size:14px;color:var(--text);background:var(--soft);border-radius:12px;padding:14px 18px;max-width:740px}
+#copy-dialog{width:min(440px,92vw)}
+#copy-dialog h2,#copy-dialog p{overflow-wrap:anywhere}
+#copy-dialog p{margin:8px 0 20px}
+#copy-dialog .provider-actions{justify-content:flex-end;margin-top:22px}
+#connection #copy-dialog input,#connection #copy-dialog button.light{background:var(--panel)}
 #provider-files{margin:20px 0}
 #provider-files li{display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-height:60px}
 #provider-files li>.identity{min-width:min(165px,100%);flex:1}

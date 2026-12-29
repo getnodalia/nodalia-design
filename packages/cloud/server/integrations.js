@@ -40,6 +40,8 @@ const integrations = (() => {
     byId('provider-stack').replaceChildren(...['google','dropbox','icloud','onedrive'].map(mark));
     byId('integration-back').onclick=()=>{if(active)home();else go('files')};
     byId('end-list').onclick=closeList;
+    byId('cancel-copy').onclick=()=>byId('copy-dialog').close('cancel');
+    byId('copy-name').oninput=event=>event.target.setCustomValidity('');
     byId('send-copy').onclick=()=>{
       if(!current||current.access||!current.tag)return;
       sending=current;
@@ -56,6 +58,7 @@ const integrations = (() => {
     byId('providers').replaceChildren();
   }
   function closeList(){
+    if(byId('copy-dialog').open)byId('copy-dialog').close('cancel');
     byId('provider-files').hidden=true;
     byId('remote-list').replaceChildren();
     byId('more').onclick=null;
@@ -323,17 +326,51 @@ const integrations = (() => {
   function chooseFile(valid){
     const input=el('input');
     input.type='file';
+    input.hidden=true;
+    // Keep the control attached until the system picker has returned the selection.
+    const bar=byId('folder-actions');
+    bar.querySelector('input[type=file]')?.remove();
+    bar.append(input);
+    input.oncancel=()=>input.remove();
     input.onchange=()=>{
       const f=input.files[0];
+      input.remove();
       if(valid()&&f)perform(ok=>importFile(f,ok));
     };
-    input.click();
+    try{input.click()}catch(error){input.remove();throw error}
+  }
+  function copyName(file,destination,importing){
+    const dialog=byId('copy-dialog'),field=byId('copy-name');
+    byId('copy-title').textContent=(importing?'Importar a ':'Enviar a ')+destination;
+    byId('copy-context').textContent=file.name+' · '+size(file.size??file.bytes);
+    byId('confirm-copy').textContent=importing?'Importar':'Enviar copia';
+    field.value=file.name;
+    field.setCustomValidity('');
+    byId('copy-form').onsubmit=event=>{
+      const name=field.value.trim();
+      if(!name||['.','..'].includes(name)||/[\\/\x00-\x1f]/.test(name)||new TextEncoder().encode(name).length>255){
+        event.preventDefault();
+        field.setCustomValidity('Elige un nombre más corto y sin barras.');
+        field.reportValidity();
+      }
+    };
+    dialog.returnValue='cancel';
+    return new Promise(resolve=>{
+      dialog.onclose=()=>{
+        const result=dialog.returnValue==='copy'?field.value.trim():'';
+        dialog.onclose=null;
+        byId('copy-context').textContent=field.value='';
+        resolve(result);
+      };
+      dialog.showModal();
+      field.focus();
+      field.setSelectionRange(0,field.value.lastIndexOf('.')>0?field.value.lastIndexOf('.'):field.value.length);
+    });
   }
   async function importFile(file,valid){
     if(file.size>64000000)throw new Error('413');
-    const name=prompt('Nombre de la copia en Mis archivos',file.name)?.trim();
+    const name=await copyName(file,'Mis archivos',true);
     if(!name||!valid())return;
-    if(/[\\/\x00-\x1f]/.test(name)||['.','..'].includes(name))throw new Error('400');
     if(file.key)await api('integrations/import',{provider:active,binding:links[active].binding,key:file.key,name});
     else await dav('/dav/'+encodeURIComponent(name),'PUT',file);
     if(!valid())return;
@@ -345,7 +382,7 @@ const integrations = (() => {
   async function sendRemote(valid){
     const f=sending,provider=active,binding=links[active].binding;
     if(provider==='google'&&f.bytes>5000000)return 'Para más de 5 MB, guarda la copia en la carpeta sincronizada.';
-    const name=prompt('Nombre de la copia en '+sources[provider][0],f.name)?.trim();
+    const name=await copyName(f,sources[provider][0],false);
     if(!name||!valid())return;
     await api('integrations/export',{provider,binding,path:f.path,tag:f.tag,name});
     if(valid()){sending=null;home();message('Copia enviada a '+sources[provider][0]+'.')}

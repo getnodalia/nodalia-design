@@ -168,6 +168,17 @@
 <div class="provider-actions" id="folder-actions"></div>
 </div>
 <form id="personal" hidden><label>Dirección privada del servidor<input id="url" type="url" placeholder="https://nube.ejemplo.es/dav/" maxlength="1024"></label><small>Es una referencia para el Launcher. Solo se guardará la dirección. Introduce las credenciales en tu equipo.</small><button>Guardar dirección</button></form>
+<dialog id="copy-dialog" aria-labelledby="copy-title" aria-describedby="copy-context">
+<form id="copy-form" method="dialog">
+<h2 id="copy-title"></h2>
+<p id="copy-context"></p>
+<label>Nombre de la copia<input id="copy-name" required maxlength="255" spellcheck="false" autocomplete="off"></label>
+<div class="provider-actions">
+<button type="button" class="light" id="cancel-copy">Cancelar</button>
+<button type="submit" value="copy" id="confirm-copy">Importar</button>
+</div>
+</form>
+</dialog>
 <div id="provider-files" hidden>
 <div class="row"><h3 id="provider-list-title"></h3><button class="link" id="end-list">Cerrar lista</button></div>
 <ul id="remote-list"></ul><button class="light" id="more" hidden>Ver más</button>
