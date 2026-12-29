@@ -2,7 +2,7 @@
 const byId = id => document.getElementById(id);
 let session = sessionStorage.getItem('session') || '';
 let registration = false;
-const messages = {412:'Ya existe un archivo con ese nombre. Cámbialo antes de subirlo.',413:'El navegador admite archivos de hasta 64 MB.',507:'No queda espacio suficiente.',400:'Revisa los datos del formulario.',401:'Comprueba tus credenciales o vuelve a iniciar sesión.',403:'Esta función está desactivada en este servidor.',409:'El nombre ya existe o hay una operación pendiente.',429:'Espera unos segundos antes de volver a intentarlo.'};
+const messages = {404:'No se encuentra el archivo, usuario o permiso.',414:'El nombre es demasiado largo para compartirlo.',412:'El archivo ya existe o ha cambiado. Actualiza la lista antes de continuar.',413:'El navegador admite archivos de hasta 64 MB.',507:'No queda espacio suficiente.',400:'Revisa los datos del formulario.',401:'Comprueba tus credenciales o vuelve a iniciar sesión.',403:'Esta función está desactivada en este servidor.',409:'El nombre ya existe o hay una operación pendiente.',429:'Espera unos segundos antes de volver a intentarlo.'};
 function run(task) {
   byId('status').textContent = '';
   task().catch(error => {
@@ -26,6 +26,10 @@ function clearSession() {
   byId('url').value = '';
   byId('files').open = false;
   byId('listing').replaceChildren();
+  for (const id of ['grants','versions','trash']) byId(id).replaceChildren();
+  for (const id of ['sharing','recovery']) byId(id).open = false;
+  clearInvitation();
+  byId('location').textContent = '';
   byId('upload').value = '';
   directory = '/dav/';
   sessionStorage.removeItem('session');
@@ -187,6 +191,26 @@ async function browse(path) {
       setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     });
     row.append(button);
+    const access = entry.getElementsByTagNameNS('urn:nodalia','access')[0]?.textContent;
+    const tag = entry.getElementsByTagNameNS('DAV:', 'getetag')[0]?.textContent;
+    const source = decodeURIComponent(href.slice(5).replace(/\/$/, ''));
+    if (access) {
+      row.append(access === 'edit' ? 'Compartido · Edición' : 'Compartido · Lectura');
+    } else if (tag && !folder) {
+      action(row, 'Compartir', async () => {
+        clearInvitation();
+        selected = {path:source, tag};
+        byId('source').textContent = source;
+        byId('sharing').open = true;
+        byId('invite').hidden = false;
+        byId('guest').focus();
+      });
+      action(row, 'A la papelera', async () => {
+        if (!confirm('¿Mover «' + source + '» a la papelera? Se revocarán los permisos compartidos.')) return;
+        await api('archive/trash', {path:source, tag});
+        await refreshFiles(opening);
+      });
+    }
     listing.append(row);
   }
   if (!listing.childElementCount) listing.textContent = 'Carpeta vacía';
@@ -203,6 +227,7 @@ byId('upload').onchange = event => run(async () => {
   const target = directory;
   await dav(target + encodeURIComponent(file.name), 'PUT', file);
   await browse(target);
+  await show();
 });
 
 let review = '';
@@ -243,3 +268,101 @@ for (const action of ['approve', 'deny']) {
 window.addEventListener('focus', () => {
   if (session && !byId('home').hidden && !byId('url').matches(':focus')) run(show);
 });
+
+let selected = null;
+function clearInvitation() {
+  selected = null;
+  byId('source').textContent = '';
+  byId('invite').reset();
+  byId('invite').hidden = true;
+}
+function action(row, label, work) {
+  const button = document.createElement('button');
+  button.className = 'minor';
+  button.textContent = label;
+  const opening = session;
+  button.onclick = () => run(async () => {
+    if (!opening || opening !== session) return;
+    button.disabled = true;
+    try { await work(); } finally { button.disabled = false; }
+  });
+  row.append(button);
+}
+async function refreshFiles(opening) {
+  if (!opening || opening !== session) return;
+  await Promise.all([show(), browse(directory), loadGrants(), loadHistory()]);
+}
+async function loadGrants() {
+  if (!byId('sharing').open || !session) return;
+  const opening = session;
+  const {shares} = await api('share/list');
+  if (opening !== session) return;
+  const list = byId('grants');
+  list.replaceChildren();
+  for (const item of shares) {
+    const row = document.createElement('li');
+    const incoming = item.guest === byId('title').textContent;
+    const person = incoming ? 'De ' + item.owner : 'Para ' + item.guest;
+    const role = item.role === 'edit' ? 'Edición' : 'Solo lectura';
+    row.textContent = [item.path, person, role, item.accepted ? 'Activo' : 'Pendiente'].join(' · ');
+    if (incoming && !item.accepted) {
+      action(row, 'Aceptar', async () => {
+        await api('share/accept', {id:item.id});
+        await refreshFiles(opening);
+      });
+    }
+    action(row, incoming ? (item.accepted ? 'Salir' : 'Rechazar') : 'Retirar acceso', async () => {
+      if (!confirm('¿Finalizar el acceso a «' + item.path + '»?')) return;
+      await api('share/remove', {id:item.id});
+      await refreshFiles(opening);
+    });
+    list.append(row);
+  }
+  if (!shares.length) list.textContent = 'Sin archivos compartidos';
+}
+byId('invite').onsubmit = event => {
+  event.preventDefault();
+  const opening = session;
+  const target = selected;
+  if (!target) return;
+  run(async () => {
+    await api('share/invite', {...target, guest:byId('guest').value.trim(), role:byId('role').value});
+    if (session !== opening || target !== selected) return;
+    clearInvitation();
+    await loadGrants();
+  });
+};
+async function loadHistory() {
+  if (!byId('recovery').open || !session) return;
+  const opening = session;
+  const {items} = await api('archive/list');
+  if (opening !== session) return;
+  const versions = byId('versions'), trash = byId('trash');
+  versions.replaceChildren();
+  trash.replaceChildren();
+  for (const item of items) {
+    const row = document.createElement('li');
+    const deleted = item.kind === 'trash';
+    const date = new Date(item.created * 1000).toLocaleString('es');
+    row.textContent = [item.path, date, item.size.toLocaleString('es') + ' B'].join(' · ');
+    if (!deleted || !item.tag) {
+      action(row, 'Restaurar', async () => {
+        if (item.tag && !confirm('¿Restaurar «' + item.path + '»? La versión actual pasará al historial.')) return;
+        await api('archive/restore', {id:item.id, tag:item.tag || ''});
+        await refreshFiles(opening);
+      });
+    } else {
+      row.append('La ruta está ocupada');
+    }
+    action(row, 'Eliminar definitivamente', async () => {
+      if (!confirm('¿Eliminar esta copia de «' + item.path + '» para siempre?')) return;
+      await api('archive/purge', {id:item.id});
+      await loadHistory();
+    });
+    (deleted ? trash : versions).append(row);
+  }
+  if (!versions.childElementCount) versions.textContent = 'Sin versiones anteriores';
+  if (!trash.childElementCount) trash.textContent = 'Papelera vacía';
+}
+byId('sharing').ontoggle = byId('reload-shares').onclick = () => run(loadGrants);
+byId('recovery').ontoggle = byId('reload-history').onclick = () => run(loadHistory);

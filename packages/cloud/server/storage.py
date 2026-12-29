@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Nodalia Cloud. Paths are database keys, never host filenames."""
+import recovery
 import contextlib
 import hashlib
 import re
@@ -50,7 +51,7 @@ def initialize(file):
     Path(file).parent.mkdir(parents=True, exist_ok=True)
     with contextlib.closing(sqlite3.connect(file)) as db:
         db.execute("PRAGMA journal_mode=WAL")
-        db.executescript(SCHEMA)
+        db.executescript(SCHEMA + recovery.SCHEMA)
 
 
 def issue(db, login, space=None, quota=2_000_000_000, readonly=False):
@@ -116,7 +117,7 @@ def condition(row, headers):
 def subtree(db, space, path):
     # Literal comparisons, including names with percent signs and underscores.
     return db.execute(
-        "SELECT id,path FROM nodes WHERE space=? AND (path=? OR substr(path,1,length(?)+1)=?||'/')",
+        "SELECT * FROM nodes WHERE space=? AND (path=? OR substr(path,1,length(?)+1)=?||'/')",
         (space, path, path, path),
     ).fetchall()
 
@@ -142,6 +143,8 @@ def change(db, space, path, method, headers, body=None, dest=None):
         if used + size - (row["size"] if row else 0) > quota:
             raise Failure(507)
         if row:
+            recovery.capture(db, row, "version")
+            recovery.trim(db, space)
             db.execute("DELETE FROM nodes WHERE id=?", (row["id"],))
         node, tag = insert(db, space, path, False, size)
         body.seek(0)
@@ -151,17 +154,25 @@ def change(db, space, path, method, headers, body=None, dest=None):
     if not row:
         raise Failure(404)
     if method == "DELETE":
-        db.executemany("DELETE FROM nodes WHERE id=?", [(r["id"],) for r in subtree(db, space, path)])
+        children = recovery.capture(db, row, "trash")
+        recovery.revoke_tree(db, space, path)
+        db.executemany("DELETE FROM nodes WHERE id=?", [(r["id"],) for r in children])
+        recovery.trim(db, space)
         return 204, {}
     if method != "MOVE" or not dest or dest == path or dest.startswith(path + "/"):
         raise Failure(409)
+    recovery.resolve(db, space, dest, "MOVE", {})
     target = get(db, space, dest)
     if target:
         if headers.get("Overwrite", "F") != "T":
             raise Failure(412)
         if target["folder"] or row["folder"]:
             raise Failure(409)
+        recovery.capture(db, target, "version")
+        recovery.trim(db, space)
+        recovery.revoke_tree(db, space, dest)
         db.execute("DELETE FROM nodes WHERE id=?", (target["id"],))
+    recovery.revoke_tree(db, space, path)
     parent_exists(db, space, dest)
     for child in subtree(db, space, path):
         new = dest + child["path"][len(path):]

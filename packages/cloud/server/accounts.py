@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import pairing
+import recovery
 import storage
 from storage import Failure, transaction
 
@@ -99,6 +100,10 @@ def call(server, route, data, auth):
         if not session:
             raise Failure(401)
         name = session["name"]
+        if route.startswith("archive/"):
+            return recovery.archive(db, name, route[8:], data)
+        if route.startswith("share/"):
+            return recovery.share(db, name, route[6:], data)
         if route == "logout":
             db.execute("DELETE FROM sessions WHERE digest=?", (sid,))
             return {}

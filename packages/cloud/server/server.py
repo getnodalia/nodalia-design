@@ -13,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote, unquote, urlsplit
 
 import accounts
+import recovery
 import billing
 import storage as store
 from storage import BLOCK, Failure
@@ -46,6 +47,8 @@ def listing(db, space, row, depth):
     if depth == "1" and row["folder"]:
         rows.extend(db.execute("SELECT * FROM nodes WHERE space=? AND parent=? AND path<>'' ORDER BY path",
                                (space, row["path"])))
+        if not row["path"]:
+            rows.extend(recovery.incoming(db, space))
     used, quota = store.usage(db, space)
     out = ['<?xml version="1.0" encoding="utf-8"?><D:multistatus xmlns:D="DAV:">']
     for node in rows:
@@ -53,10 +56,12 @@ def listing(db, space, row, depth):
         if node["folder"] and node["path"]:
             href += "/"
         kind = "<D:collection/>" if node["folder"] else ""
+        access = node["access"] if "access" in node.keys() else ""
         out.append(
             f'<D:response><D:href>{href}</D:href><D:propstat><D:prop>'
             f'<D:resourcetype>{kind}</D:resourcetype>'
             f'<D:getcontentlength>{node["size"]}</D:getcontentlength>'
+            f'<N:access xmlns:N="urn:nodalia">{access}</N:access>'
             f'<D:getetag>{node["tag"]}</D:getetag>'
             f'<D:getlastmodified>{formatdate(node["changed"], usegmt=True)}</D:getlastmodified>'
             f'<D:quota-used-bytes>{used}</D:quota-used-bytes>'
@@ -205,8 +210,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {"Allow": METHODS, "DAV": "1"})
         write = self.command in ("PUT", "DELETE", "MOVE", "MKCOL")
         with store.transaction(self.server.file) as db:
-            space = self.authorize(db, write)
-            row = store.get(db, space, path)
+            viewer = self.authorize(db, write)
+            space, target = recovery.resolve(db, viewer, path, self.command, self.headers)
+            row = store.get(db, space, target)
             if not write:
                 if not row:
                     raise Failure(404)
@@ -215,7 +221,7 @@ class Handler(BaseHTTPRequestHandler):
                     if self.headers.get("Content-Length") or self.headers.get("Transfer-Encoding"):
                         with tempfile.SpooledTemporaryFile(max_size=65536) as request:
                             self.receive(request, 65536)
-                    body = listing(db, space, row, self.headers.get("Depth", "1"))
+                    body = listing(db, viewer, dict(row, path=path), self.headers.get("Depth", "1"))
                     return self.reply(207, {"Content-Type": "application/xml; charset=utf-8"}, body)
                 return self.download(db, row)
             if self.command == "PUT":
@@ -238,9 +244,11 @@ class Handler(BaseHTTPRequestHandler):
                 self.receive(body, limit)
             # Authenticate and check quota and ETags again under the writer lock.
             with store.transaction(self.server.file, True) as db:
-                if self.authorize(db, True) != space:
+                if self.authorize(db, True) != viewer:
                     raise Failure(403)
-                status, headers = store.change(db, space, path, self.command, self.headers, body, dest)
+                if recovery.resolve(db, viewer, path, self.command, self.headers) != (space, target):
+                    raise Failure(403)
+                status, headers = store.change(db, space, target, self.command, self.headers, body, dest)
             self.reply(status, headers)
 
     def handle_dav(self):

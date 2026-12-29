@@ -43,6 +43,23 @@
 <p id="location"></p><ul id="listing"></ul>
 <label>Subir archivo<input type="file" id="upload"></label>
 </details>
+<details id="sharing"><summary>Compartidos</summary>
+<p>Elige «Compartir» junto a un archivo. Cuando aceptes una invitación, el archivo aparecerá en la raíz de tu nube y en los dispositivos que sincronices.</p>
+<form id="invite" hidden>
+<p id="source"></p>
+<label>Usuario de este servidor<input id="guest" required maxlength="40" autocapitalize="none" autocomplete="off"></label>
+<label>Permiso<select id="role"><option value="read">Solo lectura</option><option value="edit">Puede editar</option></select></label>
+<button>Enviar invitación</button>
+</form>
+<button class="minor" id="reload-shares">Actualizar invitaciones</button>
+<ul id="grants"></ul>
+</details>
+<details id="recovery"><summary>Historial de versiones y papelera</summary>
+<p>Se guardan hasta 20 versiones por ruta durante un máximo de 30 días. Las copias más antiguas pueden desaparecer antes si se llena el espacio de recuperación.</p>
+<button class="minor" id="reload-history">Actualizar historial</button>
+<h2>Versiones anteriores</h2><ul id="versions"></ul>
+<h2>Papelera</h2><ul id="trash"></ul>
+</details>
 <h2>Dispositivos</h2>
 <p>Puedes revocar el acceso de cada dispositivo. Para otros clientes WebDAV, genera una clave manual.</p>
 <button id="issue">Generar clave de dispositivo</button>
