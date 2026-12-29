@@ -230,6 +230,7 @@ pub fn preferences_with_catalog(
     } else {
         translated.to_string()
     };
+    copies::browse(ui,app,language);
     ui.collapsing(title, |ui| {
         let id = ui.id().with(("account", app));
         let handle = ui.ctx().data_mut(|data| {

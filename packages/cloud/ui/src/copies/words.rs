@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: MIT
 pub(super) struct Labels {
+    pub files: &'static str,
+    pub enter: &'static str,
+    pub download: &'static str,
+    pub search: &'static str,
+    pub no_version: &'static str,
     pub edit: &'static str,
     pub open: &'static str,
     pub save: &'static str,
@@ -53,5 +58,39 @@ pub(super) fn get(code: &str) -> Labels {
         "pt-BR" | "pt-br" => "Editar na nuvem",
         _ => "Edit in cloud",
     };
-    Labels { edit, open, save, name, refresh, saved, conflict, empty, cancel }
+    let files = crate::labels::for_language(code).files;
+    let [enter,download,search] = match code {
+        "es" => ["Abrir carpeta","Descargar copia","Buscar en esta carpeta"],
+        "ar" => ["فتح المجلد","تنزيل نسخة","البحث في المجلد"],
+        "bg" => ["Отвори папката","Изтегли копие","Търси в папката"],
+        "bs" => ["Otvori mapu","Preuzmi kopiju","Pretraži mapu"],
+        "cs" => ["Otevřít složku","Stáhnout kopii","Hledat ve složce"],
+        "da" => ["Åbn mappe","Hent kopi","Søg i denne mappe"],
+        "de" => ["Ordner öffnen","Kopie herunterladen","In diesem Ordner suchen"],
+        "fi" => ["Avaa kansio","Lataa kopio","Hae kansiosta"],
+        "fr" => ["Ouvrir le dossier","Télécharger une copie","Rechercher dans ce dossier"],
+        "he" => ["פתיחת תיקייה","הורדת עותק","חיפוש בתיקייה"],
+        "hu" => ["Mappa megnyitása","Másolat letöltése","Keresés a mappában"],
+        "id" => ["Buka folder","Unduh salinan","Cari di folder ini"],
+        "it" => ["Apri cartella","Scarica copia","Cerca nella cartella"],
+        "ja" => ["フォルダーを開く","コピーをダウンロード","フォルダーを検索"],
+        "ka" => ["საქაღალდის გახსნა","ასლის ჩამოტვირთვა","ძებნა საქაღალდეში"],
+        "ko" => ["폴더 열기","사본 다운로드","폴더 검색"],
+        "nb" => ["Åpne mappe","Last ned kopi","Søk i mappen"],
+        "nl" => ["Map openen","Kopie downloaden","In map zoeken"],
+        "pl" => ["Otwórz folder","Pobierz kopię","Szukaj w folderze"],
+        "pt-BR" | "pt-br" => ["Abrir pasta","Baixar cópia","Pesquisar nesta pasta"],
+        "ro" => ["Deschide dosarul","Descarcă o copie","Caută în dosar"],
+        "ru" => ["Открыть папку","Скачать копию","Поиск в папке"],
+        "sr" => ["Отвори фасциклу","Преузми копију","Претражи фасциклу"],
+        "sv" => ["Öppna mapp","Hämta kopia","Sök i mappen"],
+        "tr" => ["Klasörü aç","Kopyayı indir","Klasörde ara"],
+        "uk" => ["Відкрити теку","Завантажити копію","Пошук у теці"],
+        "vi" => ["Mở thư mục","Tải bản sao","Tìm trong thư mục"],
+        "zh-CN" | "zh-hans" => ["打开文件夹","下载副本","搜索此文件夹"],
+        "zh-TW" | "zh-hant" => ["開啟資料夾","下載副本","搜尋此資料夾"],
+        _ => ["Open folder","Download a copy","Search this folder"],
+    };
+    let no_version=if code=="es" { "El servidor no indica la versión. Puedes abrir una copia." } else { "No version tag from the server. Open a copy instead." };
+    Labels { files,enter,download,search,no_version,edit, open, save, name, refresh, saved, conflict, empty, cancel }
 }

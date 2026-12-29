@@ -7,6 +7,9 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 mod words;
+mod surface;
+#[cfg(feature="visual-fixtures")]
+pub mod fixture;
 mod saves;
 pub use saves::{Remote, Saves};
 use words::Labels;
@@ -15,6 +18,7 @@ type Import<'a> = dyn FnMut(&str, &[u8], Option<Remote>) -> std::result::Result<
 type Export<'a> = dyn FnMut(&str) -> std::result::Result<Vec<u8>, String> + 'a;
 
 enum Mode<'a> {
+    Browse,
     Open(&'a mut Import<'a>, bool),
     Save(&'a mut Export<'a>),
 }
@@ -29,6 +33,7 @@ enum Reply {
     Listed(CloudPath, Vec<Entry>),
     Ready(CloudPath, Vec<u8>, Option<String>),
     Saved(CloudPath),
+    Downloaded(CloudPath),
 }
 
 fn perform(app: &str, account: Account, request: Request) -> Result<Reply> {
@@ -53,6 +58,10 @@ fn perform(app: &str, account: Account, request: Request) -> Result<Reply> {
 
 #[derive(Default)]
 struct Browser {
+    visible: bool,
+    query: String,
+    edit: bool,
+    selected: Option<CloudPath>,
     account: Option<Account>,
     checked: Option<Instant>,
     dir: CloudPath,
@@ -87,10 +96,13 @@ impl Browser {
         self.pending = None;
         match result {
             Ok(Reply::Listed(dir, rows)) => {
+                if dir != self.dir { self.query.clear(); }
+                self.selected=None;
                 self.dir = dir;
                 self.listing = Some(rows);
             }
             Ok(Reply::Ready(path, data, tag)) => self.ready = Some((path, data, tag)),
+            Ok(Reply::Downloaded(path)) => self.note=format!("{} · {path}",w.saved),
             Ok(Reply::Saved(path)) => {
                 self.note = format!("{} · {path}", w.saved);
                 self.name.clear();
@@ -100,112 +112,57 @@ impl Browser {
         }
     }
 
-    fn show(&mut self, ui: &mut Ui, app: &'static str, ext: &str, w: &Labels, mode: Mode<'_>) -> bool {
-        self.poll(w);
-        let Some(account) = &self.account else { return false };
-        ui.weak(format!("{} · {}", account.name, account.address));
-        ui.label(self.dir.to_string());
-        if self.pending.is_some() {
-            ui.spinner();
-            ui.ctx().request_repaint_after(Duration::from_millis(250));
+    fn dialog(&mut self, ui:&Ui, id:egui::Id, ext:&str, w:&Labels, mode:&mut Mode<'_>) -> Option<Request> {
+        let dialog=egui::Modal::new(id.with("selector")).frame(surface::frame(ui))
+            .backdrop_color(egui::Color32::from_black_alpha(65)).show(ui.ctx(),|ui| {
+                ui.add_enabled_ui(self.pending.is_none(), |ui| self.surface(ui,ext,w,mode)).inner
+            });
+        if dialog.should_close() && self.pending.is_none() { self.visible=false; }
+        dialog.inner
+    }
+
+    fn finish(&mut self, app:&str, mode:&mut Mode<'_>, w:&Labels) -> bool {
+        let Some((path,data,tag))=self.ready.take() else { return false };
+        let Some(account)=self.account.clone() else { return false };
+        if copies::selected(app).as_ref()!=Some(&account) {
+            *self=Self::default();
             return false;
         }
-        if !self.note.is_empty() {
-            ui.label(&self.note);
-        }
-        if let Some((path, data, tag)) = &self.ready {
-            ui.label(path.name());
-            let edit = matches!(&mode, Mode::Open(_, true)) && tag.is_some() && ui.button(w.edit).clicked();
-            if edit || ui.button(w.open).clicked() {
-                if copies::selected(app).as_ref() != Some(account) {
-                    *self = Self::default();
+        if let Mode::Open(import,_) = mode {
+            let remote=if self.edit {
+                let Some(tag)=tag else { self.note=w.no_version.into(); return false };
+                Some(Remote { path:path.clone(),account,tag })
+            } else { None };
+            match import(path.name(), &data, remote) {
+                Ok(()) => { self.visible=false; return true; }
+                Err(error) => self.note=error,
+            }
+        } else if matches!(mode,Mode::Browse) {
+            // The server does not supply a local path. Never overwrite an existing destination.
+            if let Some(target)=rfd::FileDialog::new().set_title(w.download).save_file() {
+                if copies::selected(app).as_ref()!=Some(&account) {
+                    *self=Self::default();
                     return false;
                 }
-                if let Mode::Open(import, _) = mode {
-                    let remote = tag.as_ref().filter(|_| edit).map(|mark| Remote {
-                        path: path.clone(), account: account.clone(), tag: mark.clone(),
-                    });
-                    let result = import(path.name(), data, remote);
-                    self.ready = None;
-                    self.listing = None;
-                    match result {
-                        Ok(()) => return true,
-                        Err(error) => self.note = error,
-                    }
-                }
-            } else if ui.button(w.cancel).clicked() {
-                self.ready = None;
+                let (tx,rx)=mpsc::channel();
+                self.pending=Some(rx);
+                let _ = std::thread::Builder::new().name("nodalia-download".into()).spawn(move || {
+                    use std::io::Write;
+                    let result=std::fs::OpenOptions::new().write(true).create_new(true).open(target)
+                        .and_then(|mut file| file.write_all(&data))
+                        .map(|_| Reply::Downloaded(path))
+                        .map_err(|e| Error::Invalid(e.to_string()));
+                    let _=tx.send(result);
+                });
             }
-            return false;
-        }
-        let mut next = None;
-        ui.horizontal_wrapped(|ui| {
-            if let Some(parent) = self.dir.parent() {
-                if ui.button("↑ ..").clicked() {
-                    next = Some(Request::Browse(parent));
-                }
-            }
-            if ui.button(w.refresh).clicked() {
-                next = Some(Request::Browse(self.dir.clone()));
-            }
-        });
-        let Some(entries) = &self.listing else {
-            if self.note.is_empty() || next.is_some() {
-                self.start(ui, app, Request::Browse(self.dir.clone()));
-            }
-            return false;
-        };
-        let saving = matches!(&mode, Mode::Save(_));
-        let mut found = false;
-        egui::ScrollArea::vertical().max_height(170.0).show(ui, |ui| {
-            for entry in entries {
-                if entry.is_dir {
-                    found = true;
-                    if ui.link(format!("{}/", entry.name())).clicked() {
-                        next = Some(Request::Browse(entry.path.clone()));
-                    }
-                } else if copies::supported(&entry.path, ext) {
-                    found = true;
-                    if saving {
-                        ui.weak(entry.name());
-                    } else if ui.add_enabled(entry.size <= copies::MAX_BYTES as u64, egui::Button::new(entry.name())).clicked() {
-                        next = Some(Request::Fetch(entry.path.clone()));
-                    }
-                }
-            }
-            if !found {
-                ui.weak(w.empty);
-            }
-        });
-        if let Mode::Save(export) = mode {
-            let field = ui.label(format!("{} (.{ext})", w.name));
-            ui.add(egui::TextEdit::singleline(&mut self.name).char_limit(255)).labelled_by(field.id);
-            let path = copies::destination(&self.dir, &self.name, ext);
-            if ui.add_enabled(path.is_ok(), egui::Button::new(w.save)).clicked() {
-                if let Ok(path) = path {
-                    if entries.iter().any(|entry| entry.path == path) {
-                        self.note = w.conflict.into();
-                    } else {
-                        match export(path.name()) {
-                            Ok(data) => next = Some(Request::Create(path, data)),
-                            Err(error) => self.note = error,
-                        }
-                    }
-                    ui.ctx().request_repaint();
-                }
-            }
-        }
-        ui.weak(format!(".{ext} · 64 MB"));
-        if let Some(action) = next {
-            self.start(ui, app, action);
         }
         false
     }
 }
 
-fn panel(ui: &mut Ui, app: &'static str, lang: &str, ext: &str, mode: Mode<'_>) -> bool {
+fn panel(ui: &mut Ui, app: &'static str, lang: &str, ext: &str, mut mode: Mode<'_>) -> bool {
     let saving = matches!(&mode, Mode::Save(_));
-    let id = ui.id().with(("cloud-copies", app, saving));
+    let id = ui.id().with(("cloud-copies", app, ext, saving));
     let state = ui.ctx().data_mut(|data| {
         data.get_temp_mut_or_insert_with::<Arc<Mutex<Browser>>>(id, || {
             Arc::new(Mutex::new(Browser::default()))
@@ -219,14 +176,36 @@ fn panel(ui: &mut Ui, app: &'static str, lang: &str, ext: &str, mode: Mode<'_>) 
         }
         browser.checked = Some(Instant::now());
     }
-    let Some(account) = &browser.account else { return false };
+    if browser.account.is_none() { return false; }
     let w = words::get(lang);
-    let heading = if saving { w.save } else { w.open };
-    egui::CollapsingHeader::new(format!("{heading} · Nodalia Cloud"))
-        .id_salt(id.with(&account.id))
-        .show(ui, |ui| browser.show(ui, app, ext, &w, mode))
-        .body_returned
-        .unwrap_or(false)
+    let heading = if saving { w.save } else { w.files };
+    if surface::launch(ui,heading) && !browser.visible {
+        browser.visible=true;
+        let dir=browser.dir.clone();
+        browser.start(ui,app,Request::Browse(dir));
+    }
+    if !browser.visible { return false; }
+    browser.poll(&w);
+    if browser.finish(app,&mut mode,&w) { return true; }
+    if !browser.visible { return false; }
+    let next=browser.dialog(ui,id,ext,&w,&mut mode);
+    if !browser.visible {
+        browser.listing=None;
+        browser.selected=None;
+        browser.query.clear();
+        browser.name.clear();
+        browser.note.clear();
+    } else if let Some(request)=next {
+        browser.start(ui,app,request);
+    }
+    if browser.pending.is_some() {
+        ui.ctx().request_repaint_after(Duration::from_millis(120));
+    }
+    false
+}
+
+pub fn browse(ui:&mut Ui,app:&'static str,language:&str) {
+    panel(ui,app,language,"",Mode::Browse);
 }
 
 pub fn open_copy(
