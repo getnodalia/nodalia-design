@@ -40,7 +40,8 @@ test('Nodalia Cloud · local registration, device access and revocation', async 
   await page.locator('#name').fill('prueba');
   await page.locator('#password').fill('local-test-account');
   await page.getByRole('button', {name:'Crear cuenta'}).click();
-  await page.locator('nav [data-go="account"]').click();
+  await page.locator('#profile').click();
+  await page.locator('#menu [data-go="account"]').click();
   await page.locator('#account summary').click();
   await page.getByText('Generar clave de dispositivo').click();
   await page.locator('#credentials').waitFor();
@@ -104,7 +105,8 @@ test('Nodalia Cloud · local registration, device access and revocation', async 
   await page.locator('#grants li').waitFor({state:'detached'});
   await guest.close();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await page.locator('nav [data-go="account"]').click();
+  await page.locator('#profile').click();
+  await page.locator('#menu [data-go="account"]').click();
   await page.getByRole('button', {name:'Revocar', exact:true}).click();
   await page.locator('#devices li').waitFor({state:'detached'});
   assert.equal((await fetch(url, {headers})).status, 401);

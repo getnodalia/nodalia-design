@@ -107,6 +107,9 @@ test('Cloud account screens and conditional web editing on an isolated instance'
   await page.goto(origin+'/cuenta/#crear');
   await page.locator('#submit:enabled').waitFor();
   await capture('Registro');
+  await page.setViewportSize({width:390,height:844});
+  await capture('RegistroMovil');
+  await page.setViewportSize({width:1376,height:898});
   await page.locator('#switch').click();
   await page.getByRole('button',{name:'Iniciar sesión',exact:true}).waitFor();
   await capture('Acceso');
@@ -151,6 +154,16 @@ test('Cloud account screens and conditional web editing on an isolated instance'
   await go('files');
   await page.setViewportSize({width:390,height:844});
   await page.locator('#listing li').first().waitFor();
+  for (const width of [320,360,390]) {
+    await page.setViewportSize({width,height:844});
+    assert.ok(await page.locator('nav button:visible').evaluateAll(tabs=>tabs.length===4 &&
+      tabs.every(b=>b.scrollWidth<=b.clientWidth+1)), 'mobile tabs '+width);
+  }
   await capture('Movil');
+  await page.locator('#profile').click();
+  await page.locator('#menu [data-go="plans"]').click();
+  await capture('PlanesMovil');
+  await page.locator('#profile').click();
+  await capture('MenuMovil');
   assert.deepEqual(errors,[]);
 });
