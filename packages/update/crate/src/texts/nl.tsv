@@ -1,0 +1,46 @@
+checking	Controleren op updates
+checking_body	Zoeken naar de nieuwste versie…
+up_to_date_title	Geen updates
+check_failed_title	Updates konden niet worden gecontroleerd
+install_failed_title	De update kon niet worden geïnstalleerd
+no_notes	Er is een nieuwe versie beschikbaar.
+managed	Je pakketbeheerder van het systeem werkt deze installatie bij. Download de nieuwe versie van de releasepagina of werk bij met je pakketbeheerder.
+portable	Dit is een draagbare kopie. Download de nieuwe versie van de releasepagina en vervang de map.
+not_writable	De app kan zichzelf niet vervangen op de plek waar hij staat (een map waar je niet naar kunt schrijven, de schijfkopie, of een kopie die macOS van elders opent). Download de nieuwe versie van de releasepagina; sleep op macOS de app naar Apps.
+ready_body	De nieuwe versie is gedownload en gecontroleerd. De app wordt gesloten en weer geopend.
+wait_body	De nieuwe versie is gedownload en gecontroleerd. Sla je werk op, sluit dialoogvensters en laat lopende taken eindigen om opnieuw te starten.
+installing_body	Installeren en opnieuw starten…
+install	Installeren en opnieuw starten
+open_page	Releasepagina openen
+later	Later
+restart	Nu opnieuw starten
+close	Sluiten
+try_again	Opnieuw proberen
+page_only	GitHub beperkt tijdelijk de verzoeken vanuit je netwerk, dus de automatische installatie kon niet worden voorbereid. Download de nieuwe versie van de pagina of controleer later opnieuw om hem vanaf hier te installeren.
+update_available	Update beschikbaar
+available	{app} {version} is beschikbaar
+available_line	{app} {version} is beschikbaar
+you_have	Je hebt {version}.
+up_to_date	{app} {version} is de nieuwste versie.
+downloading	{version} downloaden
+ready	{version} is klaar om te installeren
+installing	{version} installeren
+still_running	De app is niet op tijd gesloten; er is niets gewijzigd.
+mount	De schijfkopie van de update kon niet worden geopend.
+contents	De schijfkopie bevat deze app niet.
+copy	De nieuwe versie kon niet naast de geïnstalleerde versie worden gekopieerd.
+replace	macOS heeft niet toegestaan dat de app wordt vervangen. Sta dit toe in Systeeminstellingen → Privacy en beveiliging → App-beheer.
+install_error	Het installatieprogramma kon de nieuwe versie niet installeren; de vorige versie blijft staan.
+cancelled	De installatie is geannuleerd; er is niets gewijzigd.
+not_installed	De laatste update is niet geïnstalleerd.
+network	Kan geen verbinding maken met GitHub. Controleer je internetverbinding en probeer het opnieuw.
+interrupted	Het downloaden is gestopt omdat de verbinding niet meer reageerde. Controleer je internetverbinding en probeer het opnieuw.
+rate_one	GitHub beperkt hoe vaak updates vanuit je netwerk gecontroleerd kunnen worden, en die limiet is voorlopig op. Probeer het over een minuut opnieuw.
+rate_many	GitHub beperkt hoe vaak updates vanuit je netwerk gecontroleerd kunnen worden, en die limiet is voorlopig op. Probeer het over {minutes} minuten opnieuw.
+rate_later	GitHub beperkt hoe vaak updates vanuit je netwerk gecontroleerd kunnen worden, en die limiet is voorlopig op. Probeer het over een tijdje opnieuw.
+bad_response	GitHub stuurde een onverwacht antwoord. Probeer het later opnieuw.
+no_version	De nieuwste release heeft geen versienummer.
+no_package	Er is een nieuwe versie ({version}), maar er is nog geen pakket voor dit systeem. Controleer het over een tijdje opnieuw.
+no_digest	De release publiceert de SHA-256 van het pakket niet, dus het wordt niet ongecontroleerd geïnstalleerd.
+checksum	De download komt niet overeen met de SHA-256 en is verwijderd. Probeer het opnieuw.
+not_updatable	Deze installatie kan niet vanuit de app worden bijgewerkt. Download de nieuwe versie van de pagina.

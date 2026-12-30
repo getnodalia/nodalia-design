@@ -1,0 +1,46 @@
+checking	Hledání aktualizací
+checking_body	Zjišťuje se nejnovější verze…
+up_to_date_title	Žádné aktualizace
+check_failed_title	Aktualizace nelze zkontrolovat
+install_failed_title	Aktualizaci nelze nainstalovat
+no_notes	Je k dispozici nová verze.
+managed	Tuto instalaci aktualizuje správce balíčků systému. Novou verzi stáhněte ze stránky vydání, nebo ji aktualizujte pomocí správce balíčků.
+portable	Toto je přenosná kopie. Novou verzi stáhněte ze stránky vydání a nahraďte složku.
+not_writable	Aplikace se nemůže nahradit na místě, kde je (složka bez práva zápisu, obraz disku nebo kopie, kterou macOS otevřel z jiného místa). Novou verzi stáhněte ze stránky vydání; v macOS přetáhněte aplikaci do složky Aplikace.
+ready_body	Nová verze je stažena a ověřena. Aplikace se zavře a znovu otevře.
+wait_body	Nová verze je stažena a ověřena. Uložte práci, zavřete dialogy a počkejte, až doběhnou spuštěné úlohy, pak se aplikace restartuje.
+installing_body	Instaluje se a restartuje…
+install	Nainstalovat a restartovat
+open_page	Otevřít stránku vydání
+later	Později
+restart	Restartovat nyní
+close	Zavřít
+try_again	Zkusit znovu
+page_only	GitHub na chvíli omezuje požadavky z vaší sítě, takže automatickou instalaci nebylo možné připravit. Stáhněte novou verzi z její stránky, nebo zkuste instalaci později odsud.
+update_available	Aktualizace je k dispozici
+available	Je k dispozici {app} {version}
+available_line	Je k dispozici {app} {version}
+you_have	Máte {version}.
+up_to_date	{app} {version} je nejnovější verze.
+downloading	Stahování {version}
+ready	{version} je připravena k instalaci
+installing	Instalace {version}
+still_running	Aplikace se nezavřela včas; nic se nezměnilo.
+mount	Obraz disku s aktualizací nelze otevřít.
+contents	Obraz disku tuto aplikaci neobsahuje.
+copy	Novou verzi nelze zkopírovat vedle nainstalované.
+replace	macOS nedovolil aplikaci nahradit. Povolte to v Nastavení systému → Soukromí a zabezpečení → Správa aplikací.
+install_error	Instalátor nemohl nainstalovat novou verzi; předchozí zůstává.
+cancelled	Instalace byla zrušena; nic se nezměnilo.
+not_installed	Poslední aktualizace nebyla nainstalována.
+network	Nelze se připojit ke GitHubu. Zkontrolujte připojení k internetu a zkuste to znovu.
+interrupted	Stahování se zastavilo, protože připojení přestalo odpovídat. Zkontrolujte připojení k internetu a zkuste to znovu.
+rate_one	GitHub omezuje, jak často lze z vaší sítě kontrolovat aktualizace, a limit je prozatím vyčerpán. Zkuste to znovu za minutu.
+rate_many	GitHub omezuje, jak často lze z vaší sítě kontrolovat aktualizace, a limit je prozatím vyčerpán. Zkuste to znovu za {minutes} min.
+rate_later	GitHub omezuje, jak často lze z vaší sítě kontrolovat aktualizace, a limit je prozatím vyčerpán. Zkuste to znovu za chvíli.
+bad_response	GitHub odpověděl neočekávaně. Zkuste to později.
+no_version	Nejnovější vydání nemá číslo verze.
+no_package	Vyšla nová verze ({version}), ale pro tento systém zatím není k dispozici balíček. Zkontrolujte to za chvíli.
+no_digest	Vydání nezveřejňuje SHA-256 balíčku, proto se bez ověření nenainstaluje.
+checksum	Stažená data neodpovídají SHA-256 a byla zahozena. Zkuste to znovu.
+not_updatable	Tuto instalaci nelze z aplikace aktualizovat. Novou verzi stáhněte z její stránky.

@@ -37,6 +37,51 @@ fn widgets() {
     setting_the_same_value_does_not_notify();
     split_view_panes_fill_their_height();
     header_shows_its_page_title();
+    #[cfg(feature = "app-icon")]
+    the_icon_picker_saves_what_is_chosen();
+}
+
+/// One of the three is always chosen, a click saves it, and opening Preferences saves nothing.
+#[cfg(feature = "app-icon")]
+fn the_icon_picker_saves_what_is_chosen() {
+    use ndl::nodalia_app_icon::{apps::VINILO, preference, Style};
+
+    let dir = std::env::temp_dir().join(format!("ndl-app-icon-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    // The person's desktop entries stay out of the test.
+    std::env::set_var("XDG_DATA_HOME", dir.join("data"));
+    let picker = || {
+        let picker = ndl::app_icon_picker(&VINILO, Some(dir.clone()), "es");
+        let options: Vec<gtk::ToggleButton> = descendants(&picker);
+        assert_eq!(options.len(), 3);
+        options
+    };
+    let options = picker();
+    assert!(options[0].is_active());
+    assert!(!dir.join(preference::FILE).exists());
+    options[2].emit_clicked();
+    assert!(!options[0].is_active() && options[2].is_active());
+    assert_eq!(preference::style(Some(&dir)), Style::Piece);
+    // The chosen one cannot be switched off, only replaced.
+    options[2].emit_clicked();
+    assert!(options[2].is_active());
+    let options = picker();
+    assert!(options[2].is_active());
+    options[0].emit_clicked();
+    assert_eq!(preference::style(Some(&dir)), Style::Face);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[cfg(feature = "app-icon")]
+fn descendants<T: IsA<gtk::Widget>>(widget: &gtk::Widget) -> Vec<T> {
+    let mut found = Vec::new();
+    let mut child = widget.first_child();
+    while let Some(current) = child {
+        found.extend(current.clone().downcast::<T>().ok());
+        found.extend(descendants(&current));
+        child = current.next_sibling();
+    }
+    found
 }
 
 fn find_buttons(widget: &gtk::Widget, found: &mut Vec<gtk::Button>) {

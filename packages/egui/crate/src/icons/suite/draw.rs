@@ -248,6 +248,19 @@ pub fn paint_tool(p: &Painter, rect: Rect, icon: &Icon, ink: Color32, accent: Co
     let Some(drawing) = drawing_at(rect, icon) else {
         return crate::icons::paint(p, rect, icon, Style::bold(ink));
     };
+    paint_drawing(p, rect, drawing, ink, accent);
+    true
+}
+
+/// [`paint_tool`] for a drawing that has no glyph to fall back to, found with [`super::get`]: the
+/// tools only one app has. It keeps its pieces at any size.
+pub fn paint_drawing(
+    p: &Painter,
+    rect: Rect,
+    drawing: &'static SuiteIcon,
+    ink: Color32,
+    accent: Color32,
+) {
     let dark = p.ctx().global_style().visuals.dark_mode;
     let colors = if one_ink(ink, accent, dark) {
         Colors::mono(ink)
@@ -258,7 +271,6 @@ pub fn paint_tool(p: &Painter, rect: Rect, icon: &Icon, ink: Color32, accent: Co
         }
     };
     paint(p, rect, drawing, Finish::Node, &colors);
-    true
 }
 
 /// Paints the tool `icon` the way Engineering draws its own: like [`paint_tool`], but with every
@@ -271,22 +283,34 @@ pub fn paint_color_tool(
     ink: Color32,
     accent: Color32,
 ) -> bool {
-    let dark = p.ctx().global_style().visuals.dark_mode;
-    let one_ink = one_ink(ink, accent, dark);
     let Some(drawing) = drawing_at(rect, icon) else {
+        let dark = p.ctx().global_style().visuals.dark_mode;
         let style = Style {
-            accent: (!one_ink).then_some(accent),
+            accent: (!one_ink(ink, accent, dark)).then_some(accent),
             ..Style::bold(ink)
         };
         return crate::icons::paint(p, rect, icon, style);
     };
-    let colors = if one_ink {
+    paint_color_drawing(p, rect, drawing, ink, accent);
+    true
+}
+
+/// [`paint_color_tool`] for a drawing that has no glyph to fall back to, as [`paint_drawing`] is to
+/// [`paint_tool`].
+pub fn paint_color_drawing(
+    p: &Painter,
+    rect: Rect,
+    drawing: &'static SuiteIcon,
+    ink: Color32,
+    accent: Color32,
+) {
+    let dark = p.ctx().global_style().visuals.dark_mode;
+    let colors = if one_ink(ink, accent, dark) {
         Colors::mono(ink)
     } else {
         Colors::new(dark, accent)
     };
     paint(p, rect, drawing, Finish::Color, &colors);
-    true
 }
 
 /// The suite drawing of `icon` when `rect` is large enough for its pieces.
@@ -441,6 +465,27 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_drawing_with_no_glyph_is_painted_like_a_tool() {
+        let (ink, accent) = (
+            Color32::from_rgb(30, 34, 45),
+            Color32::from_rgb(110, 75, 216),
+        );
+        let drawing = super::super::get("sharpen").expect("a suite drawing");
+        assert!(crate::icons::get("sharpen").is_none(), "no glyph");
+        let used = |accent: Color32| -> Vec<Color32> {
+            painted(1.0, |p| {
+                p.ctx().set_visuals(egui::Visuals::light());
+                paint_drawing(p, square(18.0), drawing, ink, accent);
+            })
+            .iter()
+            .filter_map(|m| m.vertices.first().map(|v| v.color))
+            .collect()
+        };
+        assert_eq!(used(accent), [ink, accent]);
+        assert_eq!(used(ink), [ink, ink], "disabled");
     }
 
     #[test]

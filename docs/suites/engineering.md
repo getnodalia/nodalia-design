@@ -20,19 +20,19 @@ dibujos de otras aplicaciones (en particular, nada del material de Torno bajo `L
 
 ## Tipografía
 
-Una sola familia para las tres: **IBM Plex Sans** (variable, pesos 400/500/600/700) para la
-interfaz e **IBM Plex Mono** para valores. Las dos son SIL OFL 1.1 y van incrustadas en el crate
-(`packages/egui/crate/fonts`, tomadas de `google/fonts`). Plex es técnica y legible a tamaño
-pequeño, y su versión mono alinea cifras: lo que una app de ingeniería muestra todo el rato.
+Una sola familia para toda la suite: **Nodalia Arco Técnica** (pesos 400/500/600/700), dibujada
+por Nodalia, para la interfaz, e **IBM Plex Mono** para valores. Las dos son SIL OFL 1.1 y van
+incrustadas en el crate (`packages/egui/crate/fonts`). Arco Técnica es la hermana de Nodalia Arco:
+más cuadrada, con el cero cruzado, 1, l e I distintos y los signos de tolerancias.
 
 | Rol | Fuente | Tamaño | Peso | Dónde |
 | --- | --- | --- | --- | --- |
-| `caption()` | Plex Sans | 11 | 400 | nombre de grupo del ribbon, barra de estado, ayudas |
-| `body()` | Plex Sans | 12,5 | 400 | filas del árbol, propiedades, menús |
-| `label()` | Plex Sans | 12,5 | 500 | pestañas, etiquetas de herramienta, fila seleccionada |
-| `panel_title()` | Plex Sans | 13 | 600 | «Navegador», «Propiedades», cabeceras de isla |
-| `dialog_title()` | Plex Sans | 17 | 600 | título de diálogo |
-| `page_title()` | Plex Sans | 26 | 700 | título de Inicio y de Preferencias |
+| `caption()` | Arco Técnica | 11 | 400 | nombre de grupo del ribbon, barra de estado, ayudas |
+| `body()` | Arco Técnica | 12,5 | 400 | filas del árbol, propiedades, menús |
+| `label()` | Arco Técnica | 12,5 | 500 | pestañas, etiquetas de herramienta, fila seleccionada |
+| `panel_title()` | Arco Técnica | 13 | 600 | «Navegador», «Propiedades», cabeceras de isla |
+| `dialog_title()` | Arco Técnica | 17 | 600 | título de diálogo |
+| `page_title()` | Arco Técnica | 26 | 700 | título de Inicio y de Preferencias |
 | `value_font()` | Plex Mono | 12 | 400 | longitudes, coordenadas, residuos, línea de comandos, registros |
 
 Reglas:
@@ -40,8 +40,8 @@ Reglas:
 - Todo número que el usuario lee o escribe (cotas, coordenadas, unidades, iteraciones) va en
   Plex Mono, para que las columnas de cifras se alineen.
 - Sin cursivas ni subrayados en la interfaz. El énfasis es el peso.
-- Los alfabetos que Plex no cubre (CJK, árabe, tailandés…) siguen detrás de Plex como
-  respaldo: `engineering::add_fonts` pone Plex delante y conserva lo que la app ya tenía.
+- Los alfabetos que Arco no cubre (CJK, árabe, hebreo, tailandés…) siguen detrás de ella como
+  respaldo: `engineering::add_fonts` pone Arco delante y conserva lo que la app ya tenía.
 
 Uso:
 
@@ -152,7 +152,7 @@ Implementación: `engineering::menu`.
 - **Superficie** (`menu::popup`, `menu::surface`): color de superficie superpuesta, línea de 1 pt
   en `border_subtle`, radio 12 (el de una isla), margen interior de 6 y la sombra de elevación
   superpuesta. Sin degradados ni brillos. Ancho mínimo 208.
-- **Fila** (`menu::item`): 28 de alto, radio 7, texto en `body` (Plex Sans 12,5). Columna inicial de
+- **Fila** (`menu::item`): 28 de alto, radio 7, texto en `body` (Arco Técnica 12,5). Columna inicial de
   20 para un icono NDL de 16 o una marca de verificación (`checked`: marca en el acento, vacía si no
   está activo); un menú en el que alguna fila tiene icono reserva la columna en todas (`gutter`).
   A la derecha, el atajo en Plex Mono (`value_font`) en texto terciario, o la flecha del submenú.
@@ -222,7 +222,7 @@ dentro cada app actualiza en su sitio y se reinicia, como el resto de Nodalia.
 ## Acerca de
 
 El «Acerca de» de las tres apps es el común de Nodalia (`docs/suites/about.md`): `about::heading` y
-`about::page` con `engineering::about_look`, que les da Plex Sans seminegrita y media. Sin tarjetas
+`about::page` con `engineering::about_look`, que les da Arco Técnica seminegrita y media. Sin tarjetas
 propias, sin pestañas de Colaboradores ni Modelos y sin botón «Cerrar» abajo; la app es dueña de la
 ventana y abre el enlace que la página devuelve.
 

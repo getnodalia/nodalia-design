@@ -1,0 +1,14 @@
+[package]
+name = "nodalia-fonts-build"
+description = "Compatibility exports for consumers of nodalia-fonts-build 0.1"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+subset = ["foundation/subset"]
+
+[dependencies]
+foundation = { package = "nodalia-fonts-build", version = "=1.0.0", git = "https://github.com/getnodalia/foundation", rev = "98a42a44e8260daa522c950fb3f2a79a62761b12" }

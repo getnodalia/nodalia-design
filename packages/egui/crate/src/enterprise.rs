@@ -274,11 +274,13 @@ pub fn trailing<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 
 // --- Small parts ---------------------------------------------------------------------------------
 
-/// Paint an NDL icon in a square of `size` points.
+/// Paint an NDL icon in a square of `size` points: its suite drawing in `ink`, with the node in the
+/// app's accent. In a colour (a warning, a chosen row) it is all that colour.
 pub fn icon(ui: &mut Ui, name: &str, size: f32, ink: Color32) -> Response {
     let (rect, response) = ui.allocate_exact_size(vec2(size, size), Sense::hover());
     if let Some(i) = icons::get(name) {
-        icons::paint(ui.painter(), rect, i, icons::Style::bold(ink));
+        let accent = ui.visuals().selection.stroke.color;
+        icons::suite::paint_tool(ui.painter(), rect, i, ink, accent);
     }
     response
 }
@@ -473,11 +475,12 @@ pub fn search_field(
             ui.horizontal(|ui| {
                 let (glyph, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
                 if let Some(i) = icons::get("search") {
-                    icons::paint(
+                    icons::suite::paint_tool(
                         ui.painter(),
                         glyph,
                         i,
-                        icons::Style::regular(color(p.text_secondary)),
+                        color(p.text_secondary),
+                        color(p.accent_default),
                     );
                 }
                 ui.add(

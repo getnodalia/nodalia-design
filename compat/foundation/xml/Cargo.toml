@@ -1,0 +1,11 @@
+[package]
+name = "nodalia-xml"
+description = "Compatibility exports for consumers of nodalia-xml 0.1"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+foundation = { package = "nodalia-xml", version = "=1.0.0", git = "https://github.com/getnodalia/foundation", rev = "cb91aceff7e97a477858d699b5f41c0f68e7ed1b" }

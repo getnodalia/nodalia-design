@@ -681,9 +681,9 @@ fn due(last: u64, now: u64) -> bool {
     now.saturating_sub(last) >= EVERY
 }
 
-/// The windows' words, in English and Spanish.
+/// The windows' words, in the reader's language.
 struct Words {
-    spanish: bool,
+    language: Language,
     checking: &'static str,
     checking_body: &'static str,
     up_to_date_title: &'static str,
@@ -708,119 +708,66 @@ struct Words {
 
 impl Words {
     fn new(language: Language) -> Self {
-        match language {
-            Language::Spanish => Self {
-                spanish: true,
-                checking: "Buscando actualizaciones",
-                checking_body: "Consultando la última versión…",
-                up_to_date_title: "No hay actualizaciones",
-                check_failed_title: "No se pudo buscar actualizaciones",
-                install_failed_title: "No se pudo instalar la actualización",
-                no_notes: "Hay una versión nueva disponible.",
-                managed: "Esta instalación la actualiza el gestor de paquetes del sistema. Descarga la versión nueva desde la página de la versión o actualiza con tu gestor.",
-                portable: "Esta copia es portable. Descarga la versión nueva desde la página de la versión y sustituye la carpeta.",
-                not_writable: "La app no puede sustituirse donde está (una carpeta sin permiso de escritura, la imagen de disco o una copia que macOS abre desde otra ubicación). Descarga la versión nueva desde la página de la versión; en macOS, arrastra la app a Aplicaciones.",
-                ready_body: "La versión nueva está descargada y verificada. La app se cerrará y se abrirá de nuevo.",
-                wait_body: "La versión nueva está descargada y verificada. Guarda tu trabajo, cierra los diálogos y espera a que terminen las tareas en curso para reiniciar.",
-                installing_body: "Instalando y reiniciando…",
-                install: "Instalar y reiniciar",
-                open_page: "Abrir la página de la versión",
-                later: "Más tarde",
-                restart: "Reiniciar ahora",
-                close: "Cerrar",
-                try_again: "Reintentar",
-                page_only: "GitHub limita las consultas desde tu red durante un rato, así que no se ha podido preparar la instalación automática. Descarga la versión nueva desde su página, o vuelve a buscar más tarde para instalarla desde aquí.",
-                update_available: "Actualización disponible",
-            },
-            Language::English => Self {
-                spanish: false,
-                checking: "Checking for Updates",
-                checking_body: "Looking for the latest version…",
-                up_to_date_title: "No Updates",
-                check_failed_title: "Could Not Check for Updates",
-                install_failed_title: "Could Not Install the Update",
-                no_notes: "A new version is available.",
-                managed: "Your system's package manager updates this installation. Download the new version from its release page, or update with your package manager.",
-                portable: "This is a portable copy. Download the new version from its release page and replace the folder.",
-                not_writable: "The app cannot replace itself where it is (a folder you cannot write to, the disk image, or a copy macOS opens from elsewhere). Download the new version from its release page; on macOS, drag the app to Applications.",
-                ready_body: "The new version is downloaded and verified. The app will close and open again.",
-                wait_body: "The new version is downloaded and verified. Save your work, close any dialogs and let running jobs finish to restart.",
-                installing_body: "Installing and restarting…",
-                install: "Install and Restart",
-                open_page: "Open Release Page",
-                later: "Later",
-                restart: "Restart Now",
-                close: "Close",
-                try_again: "Try Again",
-                page_only: "GitHub is limiting requests from your network for a while, so the automatic install could not be prepared. Download the new version from its page, or check again later to install it from here.",
-                update_available: "Update available",
-            },
+        let t = |key| crate::texts::text(language, key);
+        Self {
+            language,
+            checking: t("checking"),
+            checking_body: t("checking_body"),
+            up_to_date_title: t("up_to_date_title"),
+            check_failed_title: t("check_failed_title"),
+            install_failed_title: t("install_failed_title"),
+            no_notes: t("no_notes"),
+            managed: t("managed"),
+            portable: t("portable"),
+            not_writable: t("not_writable"),
+            ready_body: t("ready_body"),
+            wait_body: t("wait_body"),
+            installing_body: t("installing_body"),
+            install: t("install"),
+            open_page: t("open_page"),
+            later: t("later"),
+            restart: t("restart"),
+            close: t("close"),
+            try_again: t("try_again"),
+            page_only: t("page_only"),
+            update_available: t("update_available"),
         }
+    }
+
+    fn fill(&self, key: &str, values: &[(&str, &str)]) -> String {
+        crate::texts::fill(self.language, key, values)
     }
 
     fn available(&self, app: &str, version: &str) -> String {
-        if self.spanish {
-            format!("{app} {version} está disponible")
-        } else {
-            format!("{app} {version} Is Available")
-        }
+        self.fill("available", &[("app", app), ("version", version)])
     }
 
     fn available_line(&self, app: &str, version: &str) -> String {
-        if self.spanish {
-            format!("{app} {version} está disponible")
-        } else {
-            format!("{app} {version} is available")
-        }
+        self.fill("available_line", &[("app", app), ("version", version)])
     }
 
     fn you_have(&self, version: &str) -> String {
-        if self.spanish {
-            format!("Tienes la {version}.")
-        } else {
-            format!("You have {version}.")
-        }
+        self.fill("you_have", &[("version", version)])
     }
 
     fn up_to_date(&self, app: &str, version: &str) -> String {
-        if self.spanish {
-            format!("{app} {version} es la versión más reciente.")
-        } else {
-            format!("{app} {version} is the latest version.")
-        }
+        self.fill("up_to_date", &[("app", app), ("version", version)])
     }
 
     fn downloading(&self, version: &str) -> String {
-        if self.spanish {
-            format!("Descargando {version}")
-        } else {
-            format!("Downloading {version}")
-        }
+        self.fill("downloading", &[("version", version)])
     }
 
     fn ready(&self, version: &str) -> String {
-        if self.spanish {
-            format!("{version} está lista para instalarse")
-        } else {
-            format!("{version} Is Ready to Install")
-        }
+        self.fill("ready", &[("version", version)])
     }
 
     fn installing(&self, version: &str) -> String {
-        if self.spanish {
-            format!("Instalando {version}")
-        } else {
-            format!("Installing {version}")
-        }
+        self.fill("installing", &[("version", version)])
     }
 
     fn error(&self, error: &crate::Error) -> String {
-        let language = if self.spanish {
-            Language::Spanish
-        } else {
-            Language::English
-        };
-        error.describe(language)
+        error.describe(self.language)
     }
 
     fn elsewhere(&self, kind: &crate::InstallKind) -> &'static str {
@@ -832,24 +779,17 @@ impl Words {
     }
 
     fn last_failed(&self, failure: Failure) -> &'static str {
-        match (self.spanish, failure) {
-            (true, Failure::StillRunning) => "La app no se cerró a tiempo; no se ha cambiado nada.",
-            (true, Failure::Mount) => "No se pudo abrir la imagen de disco de la actualización.",
-            (true, Failure::Contents) => "La imagen de disco no contiene esta app.",
-            (true, Failure::Copy) => "No se pudo copiar la versión nueva junto a la instalada.",
-            (true, Failure::Replace) => "macOS no permitió sustituir la app. Permítelo en Ajustes del Sistema → Privacidad y seguridad → Gestión de apps.",
-            (true, Failure::Install) => "El instalador no pudo instalar la versión nueva; sigue la versión anterior.",
-            (true, Failure::Cancelled) => "Se canceló la instalación; no se ha cambiado nada.",
-            (true, _) => "La última actualización no se instaló.",
-            (false, Failure::StillRunning) => "The app did not close in time; nothing was changed.",
-            (false, Failure::Mount) => "The update's disk image could not be opened.",
-            (false, Failure::Contents) => "The disk image does not contain this app.",
-            (false, Failure::Copy) => "The new version could not be copied next to the installed one.",
-            (false, Failure::Replace) => "macOS did not allow replacing the app. Allow it in System Settings → Privacy & Security → App Management.",
-            (false, Failure::Install) => "The installer could not install the new version; the previous one stays.",
-            (false, Failure::Cancelled) => "The installation was cancelled; nothing was changed.",
-            (false, _) => "The last update was not installed.",
-        }
+        let key = match failure {
+            Failure::StillRunning => "still_running",
+            Failure::Mount => "mount",
+            Failure::Contents => "contents",
+            Failure::Copy => "copy",
+            Failure::Replace => "replace",
+            Failure::Install => "install_error",
+            Failure::Cancelled => "cancelled",
+            _ => "not_installed",
+        };
+        crate::texts::text(self.language, key)
     }
 }
 

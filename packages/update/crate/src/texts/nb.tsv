@@ -1,0 +1,46 @@
+checking	Ser etter oppdateringer
+checking_body	Ser etter nyeste versjon…
+up_to_date_title	Ingen oppdateringer
+check_failed_title	Kunne ikke se etter oppdateringer
+install_failed_title	Kunne ikke installere oppdateringen
+no_notes	En ny versjon er tilgjengelig.
+managed	Systemets pakkebehandling oppdaterer denne installasjonen. Last ned den nye versjonen fra utgivelsessiden, eller oppdater med pakkebehandleren.
+portable	Dette er en portabel kopi. Last ned den nye versjonen fra utgivelsessiden og erstatt mappen.
+not_writable	Appen kan ikke erstatte seg selv der den ligger (en mappe du ikke kan skrive til, diskbildet, eller en kopi macOS åpner fra et annet sted). Last ned den nye versjonen fra utgivelsessiden. På macOS drar du appen til Programmer.
+ready_body	Den nye versjonen er lastet ned og bekreftet. Appen lukkes og åpnes igjen.
+wait_body	Den nye versjonen er lastet ned og bekreftet. Lagre arbeidet ditt, lukk dialogbokser og la kjørende jobber fullføre før du starter på nytt.
+installing_body	Installerer og starter på nytt…
+install	Installer og start på nytt
+open_page	Åpne utgivelsessiden
+later	Senere
+restart	Start på nytt nå
+close	Lukk
+try_again	Prøv igjen
+page_only	GitHub begrenser forespørsler fra nettverket ditt en stund, så den automatiske installasjonen kunne ikke forberedes. Last ned den nye versjonen fra siden, eller se etter igjen senere for å installere den herfra.
+update_available	Oppdatering tilgjengelig
+available	{app} {version} er tilgjengelig
+available_line	{app} {version} er tilgjengelig
+you_have	Du har {version}.
+up_to_date	{app} {version} er den nyeste versjonen.
+downloading	Laster ned {version}
+ready	{version} er klar til installasjon
+installing	Installerer {version}
+still_running	Appen ble ikke lukket i tide; ingenting er endret.
+mount	Oppdateringens diskbilde kunne ikke åpnes.
+contents	Diskbildet inneholder ikke denne appen.
+copy	Den nye versjonen kunne ikke kopieres ved siden av den installerte.
+replace	macOS tillot ikke at appen ble erstattet. Tillat det under Systeminnstillinger → Personvern og sikkerhet → App-håndtering.
+install_error	Installasjonsprogrammet kunne ikke installere den nye versjonen; den forrige versjonen beholdes.
+cancelled	Installasjonen ble avbrutt; ingenting er endret.
+not_installed	Den siste oppdateringen ble ikke installert.
+network	Kunne ikke koble til GitHub. Sjekk internettforbindelsen og prøv igjen.
+interrupted	Nedlastingen stoppet fordi forbindelsen sluttet å svare. Sjekk internettforbindelsen og prøv igjen.
+rate_one	GitHub begrenser hvor ofte oppdateringer kan sjekkes fra nettverket ditt, og grensen er brukt opp for nå. Prøv igjen om ett minutt.
+rate_many	GitHub begrenser hvor ofte oppdateringer kan sjekkes fra nettverket ditt, og grensen er brukt opp for nå. Prøv igjen om {minutes} minutter.
+rate_later	GitHub begrenser hvor ofte oppdateringer kan sjekkes fra nettverket ditt, og grensen er brukt opp for nå. Prøv igjen om en stund.
+bad_response	GitHub sendte et uventet svar. Prøv igjen senere.
+no_version	Den siste utgivelsen har ikke et versjonsnummer.
+no_package	En ny versjon ({version}) er ute, men den har ingen pakke for dette systemet ennå. Se etter igjen om en stund.
+no_digest	Utgivelsen publiserer ikke pakkens SHA-256, så den installeres ikke uten verifisering.
+checksum	Nedlastingen samsvarer ikke med SHA-256-verdien og ble forkastet. Prøv igjen.
+not_updatable	Denne installasjonen kan ikke oppdateres fra appen. Last ned den nye versjonen fra siden.

@@ -1,0 +1,46 @@
+checking	Traženje ažuriranja
+checking_body	Provjera najnovije verzije…
+up_to_date_title	Nema ažuriranja
+check_failed_title	Nije moguće provjeriti ažuriranja
+install_failed_title	Nije moguće instalirati ažuriranje
+no_notes	Dostupna je nova verzija.
+managed	Ovu instalaciju ažurira upravitelj paketa sistema. Preuzmite novu verziju sa stranice izdanja ili je ažurirajte putem upravitelja paketa.
+portable	Ovo je prenosiva kopija. Preuzmite novu verziju sa stranice izdanja i zamijenite fasciklu.
+not_writable	Aplikacija se ne može zamijeniti na mjestu na kojem se nalazi (fascikla bez dozvole za pisanje, disk slika ili kopija koju macOS otvara sa drugog mjesta). Preuzmite novu verziju sa stranice izdanja; na macOS-u prevucite aplikaciju u fasciklu Aplikacije.
+ready_body	Nova verzija je preuzeta i provjerena. Aplikacija će se zatvoriti i ponovo otvoriti.
+wait_body	Nova verzija je preuzeta i provjerena. Sačuvajte rad, zatvorite dijaloge i sačekajte da se pokrenuti poslovi završe kako biste ponovo pokrenuli.
+installing_body	Instalira se i ponovo pokreće…
+install	Instaliraj i ponovo pokreni
+open_page	Otvori stranicu izdanja
+later	Kasnije
+restart	Ponovo pokreni sada
+close	Zatvori
+try_again	Pokušaj ponovo
+page_only	GitHub privremeno ograničava zahtjeve sa vaše mreže, pa automatska instalacija nije mogla biti pripremljena. Preuzmite novu verziju sa njene stranice ili ponovo provjerite kasnije da je instalirate odavde.
+update_available	Dostupno ažuriranje
+available	Dostupna je {app} {version}
+available_line	Dostupna je {app} {version}
+you_have	Imate {version}.
+up_to_date	{app} {version} je najnovija verzija.
+downloading	Preuzimanje {version}
+ready	{version} je spremna za instalaciju
+installing	Instalacija {version}
+still_running	Aplikacija se nije zatvorila na vrijeme; ništa nije promijenjeno.
+mount	Disk slika ažuriranja nije mogla biti otvorena.
+contents	Disk slika ne sadrži ovu aplikaciju.
+copy	Nova verzija nije mogla biti kopirana pored instalirane.
+replace	macOS nije dozvolio zamjenu aplikacije. Dozvolite to u Postavkama sistema → Privatnost i sigurnost → Upravljanje aplikacijama.
+install_error	Instalater nije mogao instalirati novu verziju; prethodna ostaje.
+cancelled	Instalacija je otkazana; ništa nije promijenjeno.
+not_installed	Posljednje ažuriranje nije instalirano.
+network	Nije moguće povezati se sa GitHubom. Provjerite internet vezu i pokušajte ponovo.
+interrupted	Preuzimanje je zaustavljeno jer veza više ne odgovara. Provjerite internet vezu i pokušajte ponovo.
+rate_one	GitHub ograničava koliko često se ažuriranja mogu provjeravati sa vaše mreže, a limit je za sada iskorišten. Pokušajte ponovo za minutu.
+rate_many	GitHub ograničava koliko često se ažuriranja mogu provjeravati sa vaše mreže, a limit je za sada iskorišten. Pokušajte ponovo za {minutes} min.
+rate_later	GitHub ograničava koliko često se ažuriranja mogu provjeravati sa vaše mreže, a limit je za sada iskorišten. Pokušajte ponovo za nekoliko trenutaka.
+bad_response	GitHub je poslao neočekivan odgovor. Pokušajte ponovo kasnije.
+no_version	Posljednje izdanje nema broj verzije.
+no_package	Nova verzija ({version}) je objavljena, ali za ovaj sistem još nema paketa. Provjerite ponovo za nekoliko trenutaka.
+no_digest	Izdanje ne objavljuje SHA-256 paketa, pa se ne instalira bez provjere.
+checksum	Preuzimanje se ne podudara sa svojim SHA-256 i odbačeno je. Pokušajte ponovo.
+not_updatable	Ova instalacija se ne može ažurirati iz aplikacije. Preuzmite novu verziju sa njene stranice.

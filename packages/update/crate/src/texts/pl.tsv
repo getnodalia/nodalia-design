@@ -1,0 +1,46 @@
+checking	Sprawdzanie aktualizacji
+checking_body	Szukanie najnowszej wersji…
+up_to_date_title	Brak aktualizacji
+check_failed_title	Nie udało się sprawdzić aktualizacji
+install_failed_title	Nie udało się zainstalować aktualizacji
+no_notes	Dostępna jest nowa wersja.
+managed	Ta instalacja jest aktualizowana przez menedżera pakietów systemu. Pobierz nową wersję ze strony wydania lub zaktualizuj ją menedżerem pakietów.
+portable	To jest kopia przenośna. Pobierz nową wersję ze strony wydania i zastąp folder.
+not_writable	Aplikacja nie może zastąpić samej siebie w miejscu, w którym się znajduje (folder bez uprawnień do zapisu, obraz dysku lub kopia otwarta przez macOS z innego miejsca). Pobierz nową wersję ze strony wydania; w macOS przeciągnij aplikację do folderu Programy.
+ready_body	Nowa wersja została pobrana i zweryfikowana. Aplikacja zostanie zamknięta i uruchomiona ponownie.
+wait_body	Nowa wersja została pobrana i zweryfikowana. Zapisz pracę, zamknij okna dialogowe i poczekaj na zakończenie trwających zadań, aby uruchomić ponownie.
+installing_body	Instalowanie i ponowne uruchamianie…
+install	Zainstaluj i uruchom ponownie
+open_page	Otwórz stronę wydania
+later	Później
+restart	Uruchom ponownie teraz
+close	Zamknij
+try_again	Spróbuj ponownie
+page_only	GitHub na jakiś czas ogranicza żądania z Twojej sieci, więc nie udało się przygotować automatycznej instalacji. Pobierz nową wersję ze strony albo sprawdź ponownie później, aby zainstalować ją stąd.
+update_available	Dostępna aktualizacja
+available	Dostępna jest wersja {app} {version}
+available_line	Dostępna jest wersja {app} {version}
+you_have	Masz wersję {version}.
+up_to_date	{app} {version} to najnowsza wersja.
+downloading	Pobieranie {version}
+ready	Wersja {version} jest gotowa do instalacji
+installing	Instalowanie wersji {version}
+still_running	Aplikacja nie zamknęła się na czas; nic nie zostało zmienione.
+mount	Nie udało się otworzyć obrazu dysku aktualizacji.
+contents	Obraz dysku nie zawiera tej aplikacji.
+copy	Nie udało się skopiować nowej wersji obok zainstalowanej.
+replace	macOS nie pozwolił zastąpić aplikacji. Zezwól na to w Ustawieniach systemowych → Prywatność i ochrona → Zarządzanie aplikacjami.
+install_error	Instalator nie mógł zainstalować nowej wersji; poprzednia wersja pozostaje.
+cancelled	Instalacja została anulowana; nic nie zostało zmienione.
+not_installed	Ostatnia aktualizacja nie została zainstalowana.
+network	Nie udało się połączyć z GitHubem. Sprawdź połączenie z internetem i spróbuj ponownie.
+interrupted	Pobieranie zostało przerwane, bo połączenie przestało odpowiadać. Sprawdź połączenie z internetem i spróbuj ponownie.
+rate_one	GitHub ogranicza, jak często można sprawdzać aktualizacje z Twojej sieci, a limit na razie się wyczerpał. Spróbuj ponownie za minutę.
+rate_many	GitHub ogranicza, jak często można sprawdzać aktualizacje z Twojej sieci, a limit na razie się wyczerpał. Spróbuj ponownie za {minutes} min.
+rate_later	GitHub ogranicza, jak często można sprawdzać aktualizacje z Twojej sieci, a limit na razie się wyczerpał. Spróbuj ponownie za jakiś czas.
+bad_response	GitHub wysłał nieoczekiwaną odpowiedź. Spróbuj ponownie później.
+no_version	Najnowsze wydanie nie ma numeru wersji.
+no_package	Wyszła nowa wersja ({version}), ale nie ma jeszcze pakietu dla tego systemu. Sprawdź ponownie za jakiś czas.
+no_digest	Wydanie nie publikuje sumy SHA-256 pakietu, więc nie jest instalowane bez weryfikacji.
+checksum	Pobrany plik nie zgadza się z sumą SHA-256 i został odrzucony. Spróbuj ponownie.
+not_updatable	Tej instalacji nie można zaktualizować z aplikacji. Pobierz nową wersję ze strony.

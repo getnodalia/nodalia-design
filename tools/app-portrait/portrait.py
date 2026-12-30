@@ -7,8 +7,7 @@ Usage:
               [--model NAME] [--add-mask X,Y,X,Y,...] [--sub-mask X,Y,X,Y,...] [--mask X,Y,X,Y,...] [--no-matting]
               [--figure]
 
---figure writes the figure alone, in grey over a transparent background: what tools/app-icon/trace.py
-turns into the flat tones of today's icons. --colors is not needed then.
+--figure writes the figure alone, in grey over a transparent background. --colors is not needed then.
 
 SOURCE is the portrait as downloaded (any size); the figure is found on the whole image, then
 the square BOX (pixels of SOURCE; it may reach past the edges) is what fills the tile. Needs

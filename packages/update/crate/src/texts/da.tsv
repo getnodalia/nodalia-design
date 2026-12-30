@@ -1,0 +1,46 @@
+checking	Søger efter opdateringer
+checking_body	Henter den nyeste version…
+up_to_date_title	Ingen opdateringer
+check_failed_title	Opdateringer kunne ikke søges
+install_failed_title	Opdateringen kunne ikke installeres
+no_notes	En ny version er tilgængelig.
+managed	Systemets pakkehåndtering opdaterer denne installation. Hent den nye version fra udgivelsessiden, eller opdater med din pakkehåndtering.
+portable	Dette er en portabel kopi. Hent den nye version fra udgivelsessiden, og erstat mappen.
+not_writable	Appen kan ikke erstatte sig selv, hvor den ligger (en mappe du ikke kan skrive til, diskbilledet eller en kopi, macOS åbner fra et andet sted). Hent den nye version fra udgivelsessiden; på macOS skal du trække appen over i Programmer.
+ready_body	Den nye version er hentet og verificeret. Appen lukker og åbner igen.
+wait_body	Den nye version er hentet og verificeret. Gem dit arbejde, luk dialogbokse, og lad kørende opgaver blive færdige, før der genstartes.
+installing_body	Installerer og genstarter…
+install	Installer og genstart
+open_page	Åbn udgivelsessiden
+later	Senere
+restart	Genstart nu
+close	Luk
+try_again	Prøv igen
+page_only	GitHub begrænser forespørgsler fra dit netværk i et stykke tid, så den automatiske installation kunne ikke klargøres. Hent den nye version fra siden, eller tjek igen senere for at installere den herfra.
+update_available	Opdatering tilgængelig
+available	{app} {version} er tilgængelig
+available_line	{app} {version} er tilgængelig
+you_have	Du har {version}.
+up_to_date	{app} {version} er den nyeste version.
+downloading	Henter {version}
+ready	{version} er klar til installation
+installing	Installerer {version}
+still_running	Appen lukkede ikke i tide; intet er ændret.
+mount	Opdateringens diskbillede kunne ikke åbnes.
+contents	Diskbilledet indeholder ikke denne app.
+copy	Den nye version kunne ikke kopieres ved siden af den installerede.
+replace	macOS tillod ikke, at appen blev erstattet. Tillad det under Systemindstillinger → Fortrolighed og sikkerhed → App-administration.
+install_error	Installationsprogrammet kunne ikke installere den nye version; den forrige bliver.
+cancelled	Installationen blev annulleret; intet er ændret.
+not_installed	Den seneste opdatering blev ikke installeret.
+network	Kunne ikke oprette forbindelse til GitHub. Tjek din internetforbindelse, og prøv igen.
+interrupted	Hentningen stoppede, fordi forbindelsen holdt op med at svare. Tjek din internetforbindelse, og prøv igen.
+rate_one	GitHub begrænser, hvor ofte opdateringer kan tjekkes fra dit netværk, og grænsen er brugt op for nu. Prøv igen om et minut.
+rate_many	GitHub begrænser, hvor ofte opdateringer kan tjekkes fra dit netværk, og grænsen er brugt op for nu. Prøv igen om {minutes} minutter.
+rate_later	GitHub begrænser, hvor ofte opdateringer kan tjekkes fra dit netværk, og grænsen er brugt op for nu. Prøv igen om lidt.
+bad_response	GitHub svarede med noget uventet. Prøv igen senere.
+no_version	Den seneste udgivelse har intet versionsnummer.
+no_package	En ny version ({version}) er udgivet, men den har endnu ingen pakke til dette system. Tjek igen om lidt.
+no_digest	Udgivelsen offentliggør ikke pakkens SHA-256, så den installeres ikke uden verifikation.
+checksum	Hentningen stemmer ikke med sin SHA-256 og er kasseret. Prøv igen.
+not_updatable	Denne installation kan ikke opdateres fra appen. Hent den nye version fra dens side.

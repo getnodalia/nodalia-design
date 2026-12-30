@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { MODES, SOURCE_DIR, loadTokens, resolve } from '@nodalia/tokens/lib';
-import { gtkCss, metricsCss, DENSITIES, allSheets, CRATE_CSS, WIDGETS } from '../scripts/build.mjs';
+import { files as desktopFiles, symbolic } from '@nodalia/icons/desktop';
+import { DRAWINGS } from '@nodalia/icons/suite/drawings';
+import { gtkCss, metricsCss, iconTheme, DENSITIES, allSheets, CRATE_CSS, WIDGETS } from '../scripts/build.mjs';
 
 const mapping = Object.entries(JSON.parse(readFileSync(new URL('../mapping.json', import.meta.url), 'utf8'))).filter(([k]) => !k.startsWith('$'));
 const tokens = loadTokens(SOURCE_DIR);
@@ -102,4 +104,21 @@ test('window controls fill as a whole: the glyph paints no disc of its own over 
   }
   assert.match(sheet, /windowcontrols > button:not\(\.suggested-action\):not\(\.destructive-action\)\.close:hover \{\s*background-color: var\(--ndl-component-window-close\);/);
   assert.match(sheet, /\.maximize:hover \{\s*background-color: var\(--ndl-component-window-maximize-tint\);/);
+});
+
+test('the icon theme draws the desktop and suite sets, and keeps the window control glyphs', () => {
+  const theme = new Map(iconTheme());
+  const desktop = new Map(desktopFiles().map(([path, svg]) => [path.slice(path.indexOf('/') + 1, -'.svg'.length), svg]));
+  const paths = (svg) => [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
+
+  assert.deepEqual(paths(theme.get('folder-symbolic')), paths(desktop.get('folder-symbolic')));
+  const select = Object.values(DRAWINGS).map((group) => group.select).find(Boolean);
+  assert.deepEqual(paths(theme.get('ndl-select-symbolic')), paths(symbolic(select)));
+  for (const name of ['folder-symbolic', 'ndl-select-symbolic']) {
+    assert.doesNotMatch(theme.get(name), /<path (?!class=)/, `${name}: a path GTK cannot recolour`);
+  }
+  for (const control of ['close', 'maximize', 'minimize', 'restore']) {
+    const name = `window-${control}-symbolic`;
+    assert.notDeepEqual(paths(theme.get(name)), paths(desktop.get(name)), name);
+  }
 });

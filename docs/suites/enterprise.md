@@ -74,7 +74,7 @@ Medidas en `enterprise::layout` (la barra, los huecos y los radios son los de la
 detalle solo cabe si la página conserva al menos 360; si no cabe, `Panes::squeezed` lo dice y la
 app dibuja el detalle sobre la página (así lo hace Hito con una tarea) o lo omite (Ágora).
 
-Tipografía: la de NDL (Inter, con la cara seminegrita de cada app para títulos y la fila
+Tipografía: la de NDL (Nodalia Arco, con la cara seminegrita de cada app para títulos y la fila
 seleccionada), tamaños `font_size` de los tokens. Todo número que la persona compara en columnas
 (importes, cantidades, fechas) irá en la cara mono de NDL cuando existan las apps de finanzas.
 

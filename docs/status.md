@@ -34,12 +34,13 @@ Totales en la última ejecución completa: 66 tests unitarios, 14 tests Rust y 5
 - **Otros navegadores.** Solo se ha probado Chromium. Firefox y WebKit están sin probar.
 - **Lectores de pantalla reales.** axe-core detecta una parte de los problemas; no sustituye a una prueba manual con Orca, NVDA o VoiceOver.
 - **Regresión visual por píxeles.** No se hace: las fuentes no se incluyen y los sustitutos del sistema difieren entre máquinas, así que las comparaciones darían falsos positivos. Lo que sí se comprueba es estructura, estilos computados, contraste y accesibilidad.
+- **El selector de icono (`nodalia-app-icon`) en macOS y Windows.** En Linux se ha visto en una ventana egui y en una GTK 4.22, claro y oscuro, y se ha comprobado el lanzador que escribe. El cambio del Dock y el de la barra de tareas solo se han compilado y revisado con clippy; nadie los ha visto en un Mac ni en un PC. Tampoco se ha visto el lanzador en una sesión de GNOME real.
 - **Windows y macOS.** El código es multiplataforma, pero solo se ha ejecutado en Linux.
 
 ## Limitaciones conocidas
 
 - El adaptador egui también ofrece los controles de ventana NDL. La aplicación gestiona las operaciones de su ventana. Qt Widgets aporta estilo. Los límites de Qt están en [Qt Widgets](integration/qt-widgets.md).
-- No hay fuentes incluidas (los tokens nombran Inter y Sora, que caen a la del sistema si no están instaladas). Los 192 iconos añadidos después de Vortia no se han usado todavía en ninguna app: pueden necesitar ajustes al verlos en contexto. Ver [iconografía](iconography.md).
+- Los tokens nombran Nodalia Arco, que cae a Inter o a la del sistema si no está instalada: la web y QML no la incluyen; los crates de Rust y GTK sí. Arco se ha visto en Circuito (egui) y con Pango en Linux; no en Windows ni macOS. Los 192 iconos añadidos después de Vortia no se han usado todavía en ninguna app: pueden necesitar ajustes al verlos en contexto. Ver [iconografía](iconography.md).
 - Componentes no implementados: combobox con autocompletado, submenús, tablas ordenables, gestor de notificaciones, acoplamiento de paneles por arrastre. Ver [componentes](components.md).
 - Capas, árbol de operaciones e historial aparecen como **composiciones en las demostraciones**, no como componentes empaquetados.
 - Las acciones de GitHub usan etiquetas de versión mayor (`@v4`), no SHA fijados.
