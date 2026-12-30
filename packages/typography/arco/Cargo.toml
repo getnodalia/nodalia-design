@@ -1,0 +1,10 @@
+[package]
+name = "nodalia-arco"
+description = "Pinned Nodalia typefaces and UI stacks for the Nodalia suites"
+version = "1.250.0"
+license = "MIT OR Apache-2.0"
+edition = "2021"
+publish = false
+repository = "https://github.com/getnodalia/nodalia-design"
+
+[workspace]

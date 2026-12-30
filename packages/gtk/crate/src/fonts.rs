@@ -1,8 +1,8 @@
-//! Sora and Inter, the typefaces NDL names, registered for the app.
+//! Nodalia Arco, the typeface NDL names, registered for the app.
 //!
-//! They ship inside the crate (OFL-1.1, licences beside them in `fonts/`) and are added to the
-//! app's Pango font map at start, so an NDL app looks the same on a system that has neither
-//! installed, without installing anything for the user. Pango reads font files from disk, so they
+//! They ship inside the crate (OFL-1.1, licence beside them in `fonts/`) and are added to the
+//! app's Pango font map at start, so an NDL app looks the same on a system that does not have
+//! it, without installing anything for the user. Pango reads font files from disk, so they
 //! are written once to the user's cache, in a directory named by their content.
 
 use std::collections::hash_map::DefaultHasher;
@@ -14,12 +14,28 @@ use gtk::prelude::*;
 
 const FONTS: &[(&str, &[u8])] = &[
     (
-        "Sora[wght].ttf",
-        include_bytes!("../fonts/sora/Sora[wght].ttf"),
+        "NodaliaArco-Regular.ttf",
+        include_bytes!("../fonts/nodalia-arco/NodaliaArco-Regular.ttf"),
     ),
     (
-        "Inter[opsz,wght].ttf",
-        include_bytes!("../fonts/inter/Inter[opsz,wght].ttf"),
+        "NodaliaArco-Medium.ttf",
+        include_bytes!("../fonts/nodalia-arco/NodaliaArco-Medium.ttf"),
+    ),
+    (
+        "NodaliaArco-SemiBold.ttf",
+        include_bytes!("../fonts/nodalia-arco/NodaliaArco-SemiBold.ttf"),
+    ),
+    (
+        "NodaliaArco-Bold.ttf",
+        include_bytes!("../fonts/nodalia-arco/NodaliaArco-Bold.ttf"),
+    ),
+    (
+        "NodaliaArco-ExtraBold.ttf",
+        include_bytes!("../fonts/nodalia-arco/NodaliaArco-ExtraBold.ttf"),
+    ),
+    (
+        "NodaliaArco-Italic.ttf",
+        include_bytes!("../fonts/nodalia-arco/NodaliaArco-Italic.ttf"),
     ),
 ];
 

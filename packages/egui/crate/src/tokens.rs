@@ -1559,8 +1559,8 @@ pub mod font_weight {
 
 /// Font family stacks, most preferred first. NDL does not ship the fonts.
 pub mod font_family {
-    pub const UI: &[&str] = &["Inter", "system-ui", "-apple-system", "Segoe UI Variable Text", "Segoe UI", "Cantarell", "Roboto", "sans-serif"];
-    pub const DISPLAY: &[&str] = &["Sora", "Inter", "system-ui", "-apple-system", "Segoe UI", "sans-serif"];
+    pub const UI: &[&str] = &["Nodalia Arco", "Inter", "system-ui", "-apple-system", "Segoe UI Variable Text", "Segoe UI", "Cantarell", "Roboto", "sans-serif"];
+    pub const DISPLAY: &[&str] = &["Nodalia Arco", "Sora", "Inter", "system-ui", "-apple-system", "Segoe UI", "sans-serif"];
     pub const MONO: &[&str] = &["ui-monospace", "JetBrains Mono", "SF Mono", "Cascadia Code", "Menlo", "Consolas", "monospace"];
 }
 
