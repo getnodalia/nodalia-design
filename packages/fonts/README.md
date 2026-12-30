@@ -6,6 +6,7 @@ Nodalia Design's typefaces, all under the SIL Open Font License 1.1.
 | --- | --- | --- | --- |
 | Nodalia Arco | Text, controls, titles and numbers | Drawn by Nodalia: `sources/nodalia-arco` in https://github.com/getnodalia/foundation/tree/nodalia/fonts (a1dfea8) | `nodalia-arco/OFL.txt` |
 | Nodalia Arco Técnica | The engineering suite | The same sources. In the Rust crate, `packages/egui/crate/fonts/` | its `OFL.txt` |
+| Nodalia Arco KR, Arabic and Armenian, with their Mono | Korean, Arabic (Persian and Kurdish too) and Armenian, right behind Arco. `nodalia-arco` and the engineering suite place them | The same sources, [Foundation 62a9368](https://github.com/getnodalia/foundation/commit/62a93686fb4d41a543003a781cdcc2787e8c4d62). `nodalia-arco-scripts/` | `nodalia-arco-scripts/OFL.txt` |
 | Sora (variable, `wght`) | Splash titles, and apps that have not moved to Arco | https://github.com/google/fonts/tree/main/ofl/sora | `sora/OFL.txt` |
 | Inter (variable, `opsz`,`wght`) | Apps that have not moved to Arco, and what follows it where Arco is not installed | https://github.com/google/fonts/tree/main/ofl/inter | `inter/OFL.txt` |
 
