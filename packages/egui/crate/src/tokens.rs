@@ -320,10 +320,11 @@ pub enum Accent {
     Circuito,
     Abaco,
     Nexo,
+    Onda,
 }
 
 impl Accent {
-    pub const ALL: [Accent; 27] = [Accent::Nodalia, Accent::Nodalix, Accent::Vortia, Accent::Brujula, Accent::Vinilo, Accent::Buzon, Accent::Letra, Accent::Celdas, Accent::Lamina, Accent::Papel, Accent::Pliego, Accent::Pluma, Accent::Lienzo, Accent::Luz, Accent::Toma, Accent::Pulso, Accent::Forja, Accent::Torno, Accent::Trama, Accent::Agora, Accent::Anima, Accent::Hito, Accent::Codigo, Accent::Orbe, Accent::Circuito, Accent::Abaco, Accent::Nexo];
+    pub const ALL: [Accent; 28] = [Accent::Nodalia, Accent::Nodalix, Accent::Vortia, Accent::Brujula, Accent::Vinilo, Accent::Buzon, Accent::Letra, Accent::Celdas, Accent::Lamina, Accent::Papel, Accent::Pliego, Accent::Pluma, Accent::Lienzo, Accent::Luz, Accent::Toma, Accent::Pulso, Accent::Forja, Accent::Torno, Accent::Trama, Accent::Agora, Accent::Anima, Accent::Hito, Accent::Codigo, Accent::Orbe, Accent::Circuito, Accent::Abaco, Accent::Nexo, Accent::Onda];
 
     /// The name used by the other NDL adapters (`data-accent` on the web).
     pub const fn name(self) -> &'static str {
@@ -355,6 +356,7 @@ impl Accent {
             Accent::Circuito => "circuito",
             Accent::Abaco => "abaco",
             Accent::Nexo => "nexo",
+            Accent::Onda => "onda",
         }
     }
 }
@@ -1399,6 +1401,41 @@ impl Mode {
                 p.accent_subtle = Rgba::new(42, 56, 15, 255);
                 p.accent_text = Rgba::new(175, 214, 116, 255);
                 p.selection_bg = Rgba::new(60, 81, 21, 255);
+            }
+            (Accent::Onda, Mode::Light) => {
+                p.text_link = Rgba::new(8, 103, 110, 255);
+                p.border_focus = Rgba::new(10, 130, 139, 255);
+                p.accent_default = Rgba::new(10, 130, 139, 255);
+                p.accent_hover = Rgba::new(8, 103, 110, 255);
+                p.accent_pressed = Rgba::new(6, 83, 89, 255);
+                p.accent_subtle = Rgba::new(220, 245, 247, 255);
+                p.accent_text = Rgba::new(8, 103, 110, 255);
+                p.selection_bg = Rgba::new(220, 245, 247, 255);
+            }
+            (Accent::Onda, Mode::Dark) => {
+                p.text_link = Rgba::new(44, 198, 209, 255);
+                p.border_focus = Rgba::new(44, 198, 209, 255);
+                p.accent_default = Rgba::new(44, 198, 209, 255);
+                p.accent_pressed = Rgba::new(31, 177, 187, 255);
+                p.accent_subtle = Rgba::new(8, 58, 62, 255);
+                p.accent_text = Rgba::new(44, 198, 209, 255);
+                p.selection_bg = Rgba::new(8, 58, 62, 255);
+            }
+            (Accent::Onda, Mode::LightHc) => {
+                p.text_link = Rgba::new(6, 83, 89, 255);
+                p.border_focus = Rgba::new(6, 83, 89, 255);
+                p.accent_default = Rgba::new(6, 83, 89, 255);
+                p.accent_hover = Rgba::new(8, 58, 62, 255);
+                p.accent_pressed = Rgba::new(5, 43, 46, 255);
+                p.accent_subtle = Rgba::new(220, 245, 247, 255);
+                p.accent_text = Rgba::new(6, 83, 89, 255);
+                p.selection_bg = Rgba::new(220, 245, 247, 255);
+            }
+            (Accent::Onda, Mode::DarkHc) => {
+                p.accent_hover = Rgba::new(220, 245, 247, 255);
+                p.accent_pressed = Rgba::new(44, 198, 209, 255);
+                p.accent_subtle = Rgba::new(8, 58, 62, 255);
+                p.selection_bg = Rgba::new(6, 83, 89, 255);
             }
         }
         p
