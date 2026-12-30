@@ -43,6 +43,40 @@ fn arco_leads_every_family_and_keeps_what_was_there() {
 }
 
 #[test]
+fn korean_arabic_and_armenian_are_arcos_in_every_weight_and_in_code() {
+    let fonts = eng::font_definitions();
+    let ctx = egui::Context::default();
+    ctx.set_fonts(fonts.clone());
+    let mut frame = ctx.run_ui(egui::RawInput::default(), |_| {});
+    frame.textures_delta.clear();
+    for (family, faces) in [
+        (FontFamily::Proportional, nodalia_arco::SCRIPTS),
+        (FontFamily::Name(eng::MEDIUM.into()), nodalia_arco::SCRIPTS),
+        (
+            FontFamily::Name(eng::SEMIBOLD.into()),
+            nodalia_arco::SCRIPTS_STRONG,
+        ),
+        (
+            FontFamily::Name(eng::BOLD.into()),
+            nodalia_arco::SCRIPTS_STRONG,
+        ),
+        (FontFamily::Monospace, nodalia_arco::SCRIPTS_MONO),
+    ] {
+        let list = &fonts.families[&family];
+        for (at, (name, bytes)) in faces.into_iter().enumerate() {
+            assert_eq!(list[at + 1], name, "{family:?}");
+            assert_eq!(fonts.font_data[name].bytes(), bytes);
+        }
+        let id = egui::FontId::new(13.0, family);
+        ctx.fonts_mut(|f| {
+            for c in ['한', '글', 'ش', 'گ', 'ێ', 'Ա', 'և'] {
+                assert!(f.has_glyph(&id, c), "{c} in {id:?}");
+            }
+        });
+    }
+}
+
+#[test]
 fn adding_twice_does_not_duplicate_faces() {
     let mut fonts = eng::font_definitions();
     eng::add_fonts(&mut fonts);

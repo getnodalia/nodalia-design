@@ -72,6 +72,6 @@ Solo cambian los colores de acento; el resto de la paleta es el mismo en todas l
 - **Es un mapeo, no una copia.** egui tiene menos huecos de estilo que tokens tiene NDL. No expresa radios por componente, el desplazamiento del anillo de foco, curvas de easing ni pesos de fuente: quedan como constantes para widgets propios.
 - **El foco comparte color con la selección.** egui usa el mismo trazo para ambos.
 - **No hay componentes.** Solo estilo: barras de herramientas, inspectores o árboles con el aspecto de NDL habrá que construirlos en cada app o en un crate común posterior.
-- **No instala fuentes.** Solo fija tamaños; la familia es la que cargue la app. Las fuentes de NDL están en el crate `nodalia-arco` (`packages/typography/arco`).
+- **No instala fuentes.** Solo fija tamaños; la familia es la que cargue la app. Las fuentes de NDL están en el crate `nodalia-arco` (`packages/typography/arco`): `install!` las pone las primeras, con las de coreano, árabe y armenio justo detrás. Si la app coloca Arco a mano, `scripts!` añade solo estas.
 - **Alto contraste y movimiento reducido** los decide la app: egui no expone esas preferencias del sistema.
 - egui cambia su API de estilo entre versiones menores. El crate fija `0.37`; otra versión exige revisar `for_egui.rs`.

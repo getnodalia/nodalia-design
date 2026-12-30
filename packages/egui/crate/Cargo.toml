@@ -13,7 +13,7 @@ default = []
 # Builds `egui::Style` and `egui::Visuals` from the tokens. Without it the crate has no dependencies.
 egui = ["dep:egui"]
 # Engineering embeds Arco Técnica and Arco Mono from the same Foundation release.
-engineering = ["egui", "creator"]
+engineering = ["egui", "creator", "dep:nodalia-arco"]
 # The creator suite's shared parts (`creator`): workspace selector, dialog buttons, Home rail, fields,
 # and the About window (`about`) every egui app shares, whatever its suite.
 creator = ["egui"]
@@ -22,6 +22,8 @@ creator = ["egui"]
 enterprise = ["egui", "creator"]
 
 [dependencies]
+# The scripts Arco draws in fonts of their own, behind the suite's faces.
+nodalia-arco = { path = "../../typography/arco", version = "1.301.0", optional = true }
 egui = { version = "0.37", default-features = false, optional = true }
 
 # Standalone on purpose: apps take this crate as a git dependency into their own workspace.
