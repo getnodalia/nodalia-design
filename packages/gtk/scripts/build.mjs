@@ -8,6 +8,8 @@ import { join } from 'node:path';
 import { MODES, SOURCE_DIR, loadTokens, resolve, cssName, gtkColor } from '@nodalia/tokens/lib';
 import { ICONS } from '@nodalia/icons/src';
 import { BOLD_STROKE, boldBody } from '@nodalia/icons/bold';
+import { files as desktopFiles, symbolic } from '@nodalia/icons/desktop';
+import { DRAWINGS } from '@nodalia/icons/suite/drawings';
 
 const mapping = Object.entries(JSON.parse(readFileSync(new URL('../mapping.json', import.meta.url), 'utf8')))
   .filter(([k]) => !k.startsWith('$'));
@@ -107,13 +109,30 @@ export function gtkSymbolic(name) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">${body}</svg>\n`;
 }
 
-/** Every file of the Nodalia icon theme: each icon as ndl-<name>-symbolic, then the aliases. */
+const SUITE = new Map(Object.values(DRAWINGS).flatMap((group) => Object.entries(group)));
+
+/** GTK's own window controls keep the glyph of the round controls. */
+const WINDOW_GLYPHS = /^window-(minimize|maximize|restore|close)-symbolic/;
+
+/** A drawing in the suite grammar, as a GTK symbolic SVG: what has no state class takes the text colour. */
+const solid = (svg) => svg.replace(/<path (?!class=)/g, '<path class="foreground-fill" ');
+
+/**
+ * Every file of the Nodalia icon theme: each icon as ndl-<name>-symbolic, then the aliases. A name the
+ * suite draws takes that drawing, and the desktop's set answers for the freedesktop names it covers,
+ * the same artwork Nodalix OS shows. Only what neither draws keeps the line glyph.
+ */
 export function iconTheme() {
   const aliases = Object.entries(JSON.parse(readFileSync(new URL('../icon-aliases.json', import.meta.url), 'utf8')))
     .filter(([k]) => !k.startsWith('$'));
   const files = Object.keys(ICONS).sort((a, b) => a.localeCompare(b, 'en')).map((n) => [`ndl-${n}-symbolic`, n]);
-  return [...files, ...aliases.map(([alias, n]) => [alias.replace(/-symbolic$/, '') + '-symbolic', n])]
-    .map(([file, n]) => [file, gtkSymbolic(n)]);
+  const theme = new Map([...files, ...aliases.map(([alias, n]) => [alias.replace(/-symbolic$/, '') + '-symbolic', n])]
+    .map(([file, n]) => [file, SUITE.has(n) && !WINDOW_GLYPHS.test(file) ? solid(symbolic(SUITE.get(n))) : gtkSymbolic(n)]));
+  for (const [path, svg] of desktopFiles()) {
+    const file = path.slice(path.indexOf('/') + 1, -'.svg'.length);
+    if (!WINDOW_GLYPHS.test(file)) theme.set(file, solid(svg));
+  }
+  return [...theme];
 }
 
 /** The icon theme as Rust source for the crate, so it builds from git without Node. */
