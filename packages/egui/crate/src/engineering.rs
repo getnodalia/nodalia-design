@@ -91,7 +91,7 @@ fn family(name: Option<&str>) -> FontFamily {
 }
 
 /// Puts the suite's faces first in `fonts`: Nodalia Arco Técnica at 400 in Proportional and at 500, 600 and
-/// 700 in [`MEDIUM`], [`SEMIBOLD`] and [`BOLD`], and Arco Mono in Monospace. Whatever the
+/// 700 in [`MEDIUM`], [`SEMIBOLD`] and [`BOLD`], and Arco Mono in Monospace, each with Arco's Korean, Arabic and Armenian behind it. Whatever the
 /// definitions already held (egui's faces, an app's script fallbacks) stays behind them, so a
 /// glyph Arco lacks still draws. Call it on the definitions an app builds, then `set_fonts`.
 pub fn add_fonts(fonts: &mut FontDefinitions) {
@@ -115,6 +115,8 @@ pub fn add_fonts(fonts: &mut FontDefinitions) {
     let mono = fonts.families.entry(FontFamily::Monospace).or_default();
     mono.retain(|f| f != MONO);
     mono.insert(0, MONO.to_owned());
+    let mut fonts = fonts;
+    nodalia_arco::scripts!(egui, fonts);
 }
 
 /// egui's default definitions with the suite's faces in front ([`add_fonts`]).
