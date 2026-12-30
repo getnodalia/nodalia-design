@@ -99,6 +99,21 @@ pub fn weight(name: &str) -> Option<usize> {
     }
 }
 
+/// Family name for emoji pickers, where even text-default symbols need colour.
+pub const EMOJI_NAME: &str = "Nodalia-Emoji";
+/// Redistribute the Unicode notice with the OFL when shipping the emoji font.
+pub const UNICODE_NOTICE: &str =
+    include_str!("../../../gtk/crate/fonts/nodalia-emoji/UNICODE-LICENSE.txt");
+
+#[cfg(feature = "color-emoji")]
+mod color;
+
+#[cfg(feature = "color-emoji")]
+pub use color::install_emoji;
+/// Needs the `color-emoji` feature; without it nothing changes.
+#[cfg(not(feature = "color-emoji"))]
+pub fn install_emoji<T>(_definitions: &mut T) {}
+
 /// Install once after assembling system and script fallbacks and before applying user choices.
 /// Pass the local egui import, a mutable definitions variable and UI or TECHNICAL.
 #[macro_export]
@@ -135,6 +150,7 @@ macro_rules! install {
             stack.insert(0, name.to_owned());
         }
         $crate::scripts!($gui, $defs);
+        $crate::install_emoji(&mut $defs);
     }};
 }
 
@@ -191,7 +207,8 @@ mod tests {
         assert_eq!(weight("mono"), Some(4));
         assert_eq!(weight("ui"), Some(0));
     }
-    /// The part of egui the macros touch.
+    /// The part of egui the macros touch. With `color-emoji`, `color.rs` tests them on epaint itself.
+    #[cfg(not(feature = "color-emoji"))]
     mod gui {
         use std::{collections::BTreeMap, sync::Arc};
         #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -213,6 +230,7 @@ mod tests {
         }
     }
 
+    #[cfg(not(feature = "color-emoji"))]
     #[test]
     fn scripts_stand_between_arco_and_the_other_fallbacks() {
         let mut fonts = gui::FontDefinitions::default();
