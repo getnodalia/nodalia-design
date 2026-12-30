@@ -122,3 +122,12 @@ test('the icon theme draws the desktop and suite sets, and keeps the window cont
     assert.notDeepEqual(paths(theme.get(name)), paths(desktop.get(name)), name);
   }
 });
+
+test('each density keeps Arco ahead of the colour emoji fallback', () => {
+  for (const [name, css] of allSheets()) {
+    if (!name.startsWith('nodalia-metrics-')) continue;
+    assert.ok(css.includes('--ndl-font-family-ui: "Nodalia Arco", "Nodalia Emoji",'));
+    assert.ok(css.includes('--ndl-font-family-display: "Nodalia Arco", "Nodalia Emoji",'));
+    assert.ok(css.includes('--ndl-font-family-mono: "Nodalia Arco Mono", "Nodalia Emoji",'));
+  }
+});

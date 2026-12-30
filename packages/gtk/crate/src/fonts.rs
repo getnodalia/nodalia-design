@@ -1,8 +1,8 @@
-//! Sora and Inter, the typefaces NDL names, registered for the app.
+//! Arco, Arco Mono and Nodalia Emoji registered on the application font map.
 //!
-//! They ship inside the crate (OFL-1.1, licences beside them in `fonts/`) and are added to the
-//! app's Pango font map at start, so an NDL app looks the same on a system that has neither
-//! installed, without installing anything for the user. Pango reads font files from disk, so they
+//! They ship inside the crate (OFL-1.1, licence beside them in `fonts/`) and are added to the
+//! app's Pango font map at start, so an NDL app looks the same on a system that does not have
+//! it, without installing anything for the user. Pango reads font files from disk, so they
 //! are written once to the user's cache, in a directory named by their content.
 
 use std::collections::hash_map::DefaultHasher;
@@ -14,12 +14,36 @@ use gtk::prelude::*;
 
 const FONTS: &[(&str, &[u8])] = &[
     (
-        "Sora[wght].ttf",
-        include_bytes!("../fonts/sora/Sora[wght].ttf"),
+        "NodaliaEmoji-Regular.ttf",
+        include_bytes!("../fonts/nodalia-emoji/NodaliaEmoji-Regular.ttf"),
     ),
     (
-        "Inter[opsz,wght].ttf",
-        include_bytes!("../fonts/inter/Inter[opsz,wght].ttf"),
+        "NodaliaArcoMono-Regular.ttf",
+        include_bytes!("../fonts/nodalia-arco-mono/NodaliaArcoMono-Regular.ttf"),
+    ),
+    (
+        "NodaliaArco-Regular.ttf",
+        include_bytes!("../fonts/nodalia-arco/NodaliaArco-Regular.ttf"),
+    ),
+    (
+        "NodaliaArco-Medium.ttf",
+        include_bytes!("../fonts/nodalia-arco/NodaliaArco-Medium.ttf"),
+    ),
+    (
+        "NodaliaArco-SemiBold.ttf",
+        include_bytes!("../fonts/nodalia-arco/NodaliaArco-SemiBold.ttf"),
+    ),
+    (
+        "NodaliaArco-Bold.ttf",
+        include_bytes!("../fonts/nodalia-arco/NodaliaArco-Bold.ttf"),
+    ),
+    (
+        "NodaliaArco-ExtraBold.ttf",
+        include_bytes!("../fonts/nodalia-arco/NodaliaArco-ExtraBold.ttf"),
+    ),
+    (
+        "NodaliaArco-Italic.ttf",
+        include_bytes!("../fonts/nodalia-arco/NodaliaArco-Italic.ttf"),
     ),
 ];
 

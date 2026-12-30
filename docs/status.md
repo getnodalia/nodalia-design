@@ -40,7 +40,7 @@ Totales en la última ejecución completa: 66 tests unitarios, 14 tests Rust y 5
 ## Limitaciones conocidas
 
 - El adaptador egui también ofrece los controles de ventana NDL. La aplicación gestiona las operaciones de su ventana. Qt Widgets aporta estilo. Los límites de Qt están en [Qt Widgets](integration/qt-widgets.md).
-- No hay fuentes incluidas (los tokens nombran Inter y Sora, que caen a la del sistema si no están instaladas). Los 192 iconos añadidos después de Vortia no se han usado todavía en ninguna app: pueden necesitar ajustes al verlos en contexto. Ver [iconografía](iconography.md).
+- Los tokens nombran Nodalia Arco, que cae a Inter o a la del sistema si no está instalada: la web y QML no la incluyen; los crates de Rust y GTK sí. Arco se ha visto en Circuito (egui) y con Pango en Linux; no en Windows ni macOS. Los 192 iconos añadidos después de Vortia no se han usado todavía en ninguna app: pueden necesitar ajustes al verlos en contexto. Ver [iconografía](iconography.md).
 - Componentes no implementados: combobox con autocompletado, submenús, tablas ordenables, gestor de notificaciones, acoplamiento de paneles por arrastre. Ver [componentes](components.md).
 - Capas, árbol de operaciones e historial aparecen como **composiciones en las demostraciones**, no como componentes empaquetados.
 - Las acciones de GitHub usan etiquetas de versión mayor (`@v4`), no SHA fijados.
@@ -57,3 +57,10 @@ Totales en la última ejecución completa: 66 tests unitarios, 14 tests Rust y 5
 7. Componentes pendientes: combobox, submenús, tablas ordenables, notificaciones, acoplamiento.
 8. Fijar acciones de CI por SHA; crear el proyecto en SonarQube y activar CodeRabbit si se desea.
 9. Publicación de paquetes en un registro (solo con decisión explícita; hoy no hay publicación automática).
+
+
+## Nodalia Emoji 1.0
+
+El adaptador Arco ofrece la función opcional `color-emoji` para NodUI 0.37. Activa el pintado de COLRv1 de epaint y añade Emoji delante de las otras fuentes de emojis. Los selectores de emojis pueden usar la familia `nodalia_arco::EMOJI_NAME` para presentar símbolos que también existen como texto. Las familias de documentos quedan intactas.
+
+GTK registra Arco Mono y Emoji en el mapa de Pango de la aplicación. La presentación en color depende del motor de texto instalado. Queda por comprobar en una sesión gráfica de GTK 4.20 y en las imágenes finales de cada plataforma.

@@ -1,0 +1,17 @@
+[package]
+name = "nodalia-arco"
+description = "Pinned Nodalia typefaces and UI stacks for the Nodalia suites"
+version = "1.250.0"
+license = "MIT OR Apache-2.0"
+edition = "2021"
+publish = false
+repository = "https://github.com/getnodalia/nodalia-design"
+
+[workspace]
+
+[features]
+# Enable only for a host using NodUI/epaint 0.37. Other toolkits stay dependency-free.
+color-emoji = ["dep:epaint"]
+
+[dependencies]
+epaint = { version = "0.37", default-features = false, features = ["color_fonts"], optional = true }
