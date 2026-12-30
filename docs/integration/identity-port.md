@@ -25,7 +25,7 @@ Vinilo 2.0 (GTK) es la primera app con la identidad completa. Esta nota lista lo
 
 | Qué | Cómo |
 | --- | --- |
-| Título de vista | Sora 800, 44 px, interletrado −0,04 em |
+| Título de vista | Nodalia Arco 800, 44 px, interletrado −0,015 em |
 | Etiqueta de sección | 10,5 px, 700, versalitas, interletrado 0,13 em, `color.text.tertiary` |
 | Título de lo que suena | 700 |
 | Nombre en una lista | 600 |
@@ -47,7 +47,7 @@ Vinilo 2.0 (GTK) es la primera app con la identidad completa. Esta nota lista lo
 | Lectura de volumen | Isla elevada con borde y sombra; barra gruesa en el color del texto |
 | Ventana emergente de nivel (volumen) | Solo el deslizador vertical grueso, sin botones de paso |
 | Hoja inferior (reproductor) | Arrastrar la barra hacia arriba la abre siguiendo al puntero; abierta, arrastrar hacia abajo la sigue. Al soltar, se abre o se cierra si recorrió un tercio de su altura; si no, vuelve |
-| Diálogos | Isla, radio 16; Acerca de con el icono de la app y el nombre en Sora |
+| Diálogos | Isla, radio 16; Acerca de con el icono de la app y el nombre en Nodalia Arco |
 | Título de vista | Cada vista de lista abre con su nombre grande |
 | Barra lateral | Etiquetas de sección en versalitas, icono y nombre en cada fila, número discreto a la derecha |
 
