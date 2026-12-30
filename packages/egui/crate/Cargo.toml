@@ -23,7 +23,7 @@ enterprise = ["egui", "creator"]
 
 [dependencies]
 # The scripts Arco draws in fonts of their own, behind the suite's faces.
-nodalia-arco = { path = "../../typography/arco", version = "1.310.0", optional = true }
+nodalia-arco = { path = "../../typography/arco", version = "1.320.0", optional = true }
 egui = { version = "0.38", default-features = false, optional = true }
 
 # Standalone on purpose: apps take this crate as a git dependency into their own workspace.
