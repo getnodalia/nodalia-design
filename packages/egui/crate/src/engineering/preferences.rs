@@ -365,6 +365,7 @@ fn search(ui: &mut Ui, look: &Look, state: &mut State, labels: &Labels, width: f
         egui::TextEdit::singleline(&mut state.query)
             .hint_text(labels.search)
             .frame(around)
+            .vertical_align(egui::Align::Center)
             .desired_width(width),
     );
     if let Some(glass) = icons::get("search") {
