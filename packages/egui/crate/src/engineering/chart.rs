@@ -86,6 +86,21 @@ pub fn axis_label(value: f64) -> String {
     }
 }
 
+/// A label of the vertical axis. A decade of a number without a unit is written as a power of ten
+/// (`1e-3`): "1 m" there would read as a metre.
+fn y_label(value: f64, log: bool, unit: &str) -> String {
+    if !unit.is_empty() {
+        return eng(value, unit);
+    }
+    if log && value.is_finite() && value > 0.0 && !(1e-2..1e4).contains(&value) {
+        return format!("{value:.0e}");
+    }
+    if log && value < 1.0 {
+        return format!("{value}");
+    }
+    axis_label(value)
+}
+
 /// Nicely spaced tick values inside `[lo, hi]`, about `target` of them (steps of 1, 2 or 5 times
 /// a power of ten).
 pub fn linear_ticks(lo: f64, hi: f64, target: usize) -> Vec<f64> {
@@ -587,7 +602,7 @@ pub fn show(ui: &mut Ui, look: &Look, chart: &Chart, view: &mut ChartView, id: I
             painter.text(
                 pos2(area.left() - 6.0, yy),
                 Align2::RIGHT_CENTER,
-                eng(v, &chart.y_unit),
+                y_label(v, axes.ylog, &chart.y_unit),
                 mono(10.5),
                 label,
             );
@@ -723,6 +738,15 @@ pub fn show(ui: &mut Ui, look: &Look, chart: &Chart, view: &mut ChartView, id: I
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_decade_without_a_unit_is_a_power_of_ten() {
+        assert_eq!(y_label(1e-3, true, ""), "1e-3");
+        assert_eq!(y_label(0.1, true, ""), "0.1");
+        assert_eq!(y_label(1.0, true, ""), "1");
+        assert_eq!(y_label(1e-3, true, "V"), "1 mV");
+        assert_eq!(y_label(2000.0, false, ""), "2k");
+    }
 
     #[test]
     fn engineering_values_read_naturally() {
