@@ -988,17 +988,24 @@ fn document_tab(
     (resp, close_resp.clicked(), x)
 }
 
-/// The command search's widest and narrowest in the [`title_bar`].
+/// The command search's widest in the [`title_bar`], and its width as a lone magnifier.
 const SEARCH_WIDTH: egui::Rangef = egui::Rangef {
-    min: 120.0,
+    min: 30.0,
     max: 360.0,
 };
 
 /// Where the command search goes: in the middle of the window, moved aside and then narrowed
-/// when the tabs or the buttons at the right leave no room there. `free` is what they leave.
-fn search_rect(middle: egui::Pos2, free: egui::Rangef) -> Rect {
+/// when the tabs or the buttons at the right leave no room there. `free` is what they leave and
+/// `whole` the width its words need: with less than that it is a magnifier alone, never half a
+/// word.
+fn search_rect(middle: egui::Pos2, free: egui::Rangef, whole: f32) -> Rect {
     let (left, right) = (free.min + 12.0, free.max - 8.0);
-    let width = (right - left).clamp(SEARCH_WIDTH.min, SEARCH_WIDTH.max);
+    let room = right - left;
+    let width = if room < whole {
+        SEARCH_WIDTH.min
+    } else {
+        room.min(SEARCH_WIDTH.max)
+    };
     let x = (middle.x - width / 2.0).max(left).min(right - width);
     Rect::from_min_size(pos2(x, middle.y - 15.0), vec2(width, 30.0))
 }
@@ -1124,7 +1131,17 @@ pub fn title_bar_trailing(
             action = Some(TitleAction::Menu);
         }
         trailing(ui);
-        let r = search_rect(rect.center(), ui.available_rect_before_wrap().x_range());
+        let words =
+            ui.painter()
+                .layout_no_wrap(l.search.to_owned(), body(), color(p.text_tertiary));
+        // The magnifier before the words, and room for a key cap after them.
+        let whole = 30.0 + words.size().x + 40.0;
+        let r = search_rect(
+            rect.center(),
+            ui.available_rect_before_wrap().x_range(),
+            whole,
+        );
+        let alone = r.width() < whole.min(SEARCH_WIDTH.max);
         let search = ui.interact(
             r,
             ui.scope_id().with("ndl_eng_title_search"),
@@ -1145,7 +1162,8 @@ pub fn title_bar_trailing(
             egui::StrokeKind::Inside,
         );
         if let Some(glyph) = icons::get("search") {
-            let g = Rect::from_center_size(pos2(r.left() + 16.0, r.center().y), vec2(14.0, 14.0));
+            let x = if alone { r.center().x } else { r.left() + 16.0 };
+            let g = Rect::from_center_size(pos2(x, r.center().y), vec2(14.0, 14.0));
             icons::paint(
                 painter,
                 g,
@@ -1153,13 +1171,12 @@ pub fn title_bar_trailing(
                 icons::Style::regular(color(p.text_secondary)),
             );
         }
-        painter.with_clip_rect(r).text(
-            pos2(r.left() + 30.0, r.center().y),
-            Align2::LEFT_CENTER,
-            l.search,
-            body(),
-            color(p.text_tertiary),
-        );
+        if !alone {
+            let at = pos2(r.left() + 30.0, r.center().y - words.size().y / 2.0);
+            painter
+                .with_clip_rect(r)
+                .galley(at, words, color(p.text_tertiary));
+        }
         targets.push((TitleAction::Search, r));
         if search.clicked() {
             action = Some(TitleAction::Search);
@@ -1591,6 +1608,18 @@ pub fn recent_documents_with(
 #[cfg(test)]
 mod shell_tests {
     use super::*;
+
+    #[test]
+    fn the_header_search_shows_its_words_whole_or_only_the_magnifier() {
+        let middle = pos2(500.0, 22.0);
+        let roomy = search_rect(middle, egui::Rangef::new(200.0, 900.0), 180.0);
+        assert_eq!((roomy.center().x, roomy.width()), (500.0, 360.0));
+        let tight = search_rect(middle, egui::Rangef::new(600.0, 800.0), 180.0);
+        assert_eq!((tight.left(), tight.right()), (612.0, 792.0));
+        // One point less than the words need.
+        let alone = search_rect(middle, egui::Rangef::new(601.0, 800.0), 180.0);
+        assert_eq!((alone.left(), alone.width()), (613.0, 30.0));
+    }
 
     #[test]
     fn a_recent_thumbnail_is_seen_whole_and_undistorted() {
