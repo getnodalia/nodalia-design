@@ -300,12 +300,14 @@ borde. La app guarda la selección, las páginas y lo que cuenta como coincidenc
 
 ## Preferencias comunes
 
-Todas las apps de ingeniería usan `engineering::preferences`: una barra lateral de 220 pt con
-buscador y páginas agrupadas (Interfaz, Diseño…), y a la derecha las filas de la página elegida.
-Una fila es una etiqueta con su descripción a la izquierda y el control a la derecha, separadas
-por una línea fina; la sección es un rótulo en versalitas. El buscador mira etiquetas y
-descripciones de todas las páginas a la vez. Las apps que aún no han pasado sus filas usan
-`Cx::block` con las palabras de la página, y las pasan poco a poco.
+Todas las apps de ingeniería usan `engineering::preferences::window`: el título y el buscador en la
+cabecera, las páginas agrupadas (Interfaz, Diseño…) a un lado, los ajustes de la página elegida y
+una línea al pie. La ventana tiene un solo tamaño para todas las páginas y la app la abre con
+`preferences::frame`. `preferences::show` es lo mismo sin cabecera ni pie, para un sitio que ya
+tiene título. Una sección es su nombre y una tarjeta con sus filas: la etiqueta con su descripción
+a la izquierda, el control a la derecha y una línea fina entre una fila y la siguiente. El buscador
+mira etiquetas y descripciones de todas las páginas a la vez. Las apps que aún no han pasado sus
+filas usan `Cx::block` con las palabras de la página, y las pasan poco a poco.
 
 Los controles en reposo y al pasar el puntero no llevan contorno (`flat_controls`): son una
 superficie algo más clara que el panel. El anillo de foco y los separadores se conservan.

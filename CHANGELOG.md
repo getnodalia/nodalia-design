@@ -7,6 +7,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ### Añadido
 - Iconos de módulo de ingeniería (`packages/icons/suite/modules.mjs`): 23 dibujos `module-*` para los selectores de módulo de Torno, Forja, Vortia, Ábaco y Circuito. Piezas sólidas sin placa ni marco, con una en el acento de la app. Tinte nuevo `mist` para las caras más claras.
 - `nodalia-theme`: `engineering::home`, la pantalla de Inicio común a la suite de Ingeniería: navegación (`Nav`), saludo, tarjetas para empezar, documentos recientes con su imagen y archivos en lista. Cada app pone sus textos y acciones.
+- `nodalia-theme`: `engineering::preferences::window`, la ventana de Preferencias completa y común a la suite de Ingeniería: título y buscador en la cabecera, páginas a un lado, secciones en tarjetas y nota al pie. `preferences::show` también dibuja ya las secciones en tarjetas.
+- `nodalia-suite`: `others`, las otras apps instaladas de la suite y sus archivos recientes para el Inicio de una app, buscadas en un hilo.
 - `nodalia-theme`: `engineering::mode`, el selector de modo de la suite de Ingeniería: una isla con el dibujo del módulo, su nombre y un filo de acento, que abre la lista de modos. Alta junto a una cinta de CAD y de una fila junto a una barra.
 - `nodalia-theme`: `Look::with_tall_ribbon`, la cinta alta de un editor de CAD: iconos de 32, rótulos más grandes y la herramienta en uso con un filo de acento debajo.
 - Iconos de dibujo (`packages/icons/drafting`): 33 herramientas de edificio (muro, forjado, pilar, viga, puerta, mediciones, presupuesto) y obra civil (terreno, curvas de nivel, trazado, perfiles, corredor, peralte, redes de tuberías).
