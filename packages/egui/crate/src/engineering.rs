@@ -961,7 +961,7 @@ pub(crate) fn paint_named(
         let accent = color(look.palette.accent_default);
         icons::suite::paint_color_drawing(painter, rect, drawing, ink, accent);
     } else {
-        return false;
+        return paint_drafting(painter, rect, look, name);
     }
     true
 }

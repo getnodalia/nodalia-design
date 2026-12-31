@@ -52,7 +52,7 @@ test('any path command becomes absolute M L C A Z', () => {
 });
 
 test('the calculating apps have their own tools', () => {
-  for (const [prefix, group, count] of [['flow', 'flow', 25], ['math', 'maths', 17], ['circuit', 'circuit', 10]]) {
+  for (const [prefix, group, count] of [['flow', 'flow', 25], ['math', 'maths', 17], ['circuit', 'circuit', 10], ['signal', 'blocks', 50]]) {
     const own = icons.filter((i) => i.group === group);
     assert.ok(own.length >= count, `${group}: ${own.length}`);
     assert.ok(own.every((i) => i.name.startsWith(`${prefix}-`)), group);

@@ -287,8 +287,15 @@ fn row(ui: &mut Ui, look: &Look, item: &Item, arrow: bool, open: bool) -> Respon
             if let Some(glyph) = icons::get(name) {
                 icons::suite::paint_color_tool(painter, slot, glyph, tint, accent);
             } else if let Some(drawing) = icons::suite::get(name) {
-                // A drawing with no glyph: a module's, or a tool only one app has.
+                // A drawing with no glyph: a module's.
                 icons::suite::paint_color_drawing(painter, slot, drawing, tint, accent);
+            } else {
+                // A tool only one app has, drawn by itself among the system's icons.
+                let mut painter = painter.clone();
+                if !item.enabled {
+                    painter.multiply_opacity(0.45);
+                }
+                super::paint_drafting(&painter, slot.expand(1.0), look, name);
             }
         }
         x += gutter;
