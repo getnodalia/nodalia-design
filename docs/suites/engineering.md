@@ -108,6 +108,19 @@ D-Bus; la barra de menús dentro de la ventana solo aparece si el escritorio no 
   línea fina. Un grupo puede terminar en una flecha que despliega sus herramientas menos usadas.
 - El ribbon se puede plegar a solo pestañas (doble clic en una pestaña), y el estado se recuerda.
 
+### Barra de pasos
+
+Las apps que siguen un proceso en vez de editar un dibujo (Vortia: geometría, malla, física,
+cálculo, resultados) no llevan ribbon. En su lugar, junto a la isla del selector de modo en una fila
+(`engineering::mode`, 48 de alto), va la **barra de pasos** (`engineering::steps`): cada paso con su
+dibujo de 24, su nombre, una línea con cómo está ("7 500 celdas") y una marca si está hecho, en
+marcha o pide atención. El paso abierto lleva el tinte del acento y una línea de 2 abajo. Cualquier
+paso se puede abrir en cualquier momento. Cuando falta sitio se quitan primero las líneas y luego los
+nombres de los pasos que no están abiertos.
+
+La vista ocupa el fondo entero y las islas flotan sobre ella: a la izquierda lo que tiene el paso, a
+la derecha lo que se está editando y abajo la reproducción y las gráficas.
+
 ### Navegador (izquierda)
 
 Isla con cabecera (`panel_header`: título y, a la derecha, un recuento o un filtro) y el árbol

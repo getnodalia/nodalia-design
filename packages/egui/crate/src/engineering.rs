@@ -31,6 +31,7 @@ pub mod ribbon_fit;
 pub mod sections;
 pub mod semantic;
 pub mod split;
+pub mod steps;
 pub mod workspace;
 
 use std::sync::Arc;

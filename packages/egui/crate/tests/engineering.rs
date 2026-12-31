@@ -896,3 +896,69 @@ fn the_mode_island_opens_its_list_and_reports_the_mode_picked() {
     }
     assert!(look.clone().with_tall_ribbon().tool().y > look.tool().y);
 }
+
+/// The steps bar opens the step clicked at every width, never the one already open, and each step
+/// is a tab with its state in its name for a screen reader.
+#[test]
+fn the_steps_bar_opens_the_step_clicked_at_every_width() {
+    use egui::{pos2, vec2, Event, PointerButton, Rect};
+    use eng::steps::{self, State, Step};
+    let ctx = egui::Context::default();
+    eng::install_fonts(&ctx);
+    let look = Look::new(eng::palette(Mode::Dark, Accent::Vortia)).with_drafting();
+    let step = |icon, name, detail, state| Step {
+        icon,
+        name,
+        detail,
+        state,
+    };
+    let items = [
+        step("flow-boundary", "Geometry", "5 patches", State::Done),
+        step("flow-mesh", "Mesh", "7 500 cells", State::Attention),
+        step("flow-solve", "Calculation", "Step 12", State::Running),
+        step("flow-contour", "Results", "", State::Waiting),
+    ];
+    for s in &items {
+        assert!(
+            nodalia_theme::icons::drafting::get(s.icon).is_some(),
+            "{} is not a drafting drawing",
+            s.icon
+        );
+    }
+    for width in [1216.0, 560.0, 260.0] {
+        let rect = Rect::from_min_size(pos2(8.0, 8.0), vec2(width, steps::HEIGHT));
+        let frame = |events: Vec<Event>| {
+            let mut picked = None;
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(1300.0, 600.0))),
+                events,
+                ..Default::default()
+            };
+            let mut out = ctx.run_ui(input, |ui| {
+                picked = steps::bar(ui, &look, rect, &items, 0);
+            });
+            out.textures_delta.clear();
+            picked
+        };
+        let click = |x: f32| {
+            let pos = pos2(x, rect.center().y);
+            let press = |pressed| Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            frame(vec![Event::PointerMoved(pos)]);
+            frame(vec![press(true)]);
+            frame(vec![press(false)])
+        };
+        assert_eq!(click(rect.right() - 10.0), Some(3), "{width}");
+        assert_eq!(click(rect.left() + 10.0), None, "{width}: it is open");
+        assert_eq!(click(rect.right() + 10.0), None, "{width}: outside");
+    }
+    let rect = Rect::from_min_size(pos2(8.0, 8.0), vec2(300.0, steps::HEIGHT));
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        assert_eq!(steps::bar(ui, &look, rect, &[], 0), None, "an empty bar");
+    });
+    out.textures_delta.clear();
+}
