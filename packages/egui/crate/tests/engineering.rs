@@ -889,6 +889,10 @@ fn the_mode_island_opens_its_list_and_reports_the_mode_picked() {
         // The second row of the list under the island.
         let second = pos2(rect.left() + 40.0, rect.bottom() + 8.0 + 46.0 + 20.0);
         assert_eq!(click(second), Some(1), "{size:?}");
+        // The list is as wide as its rows need, not as the window lets it grow.
+        click(rect.center());
+        let beside = pos2(rect.left() + 400.0, second.y);
+        assert_eq!(click(beside), None, "{size:?}: the list is too wide");
     }
     assert!(look.clone().with_tall_ribbon().tool().y > look.tool().y);
 }

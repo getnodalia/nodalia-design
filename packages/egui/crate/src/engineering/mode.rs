@@ -158,7 +158,8 @@ pub fn island(ui: &mut Ui, look: &Look, rect: Rect, selector: &Selector) -> Opti
     }
     let mut picked = None;
     menu::popup(egui::Popup::menu(&resp), look).show(|ui| {
-        ui.set_min_width(MENU_WIDTH);
+        // Fixed: the rows take all the room there is, so a minimum alone lets the menu grow.
+        ui.set_width(MENU_WIDTH);
         for (i, mode) in selector.modes.iter().enumerate() {
             if row(ui, look, mode, i == selector.selected).clicked() {
                 picked = Some(i);
