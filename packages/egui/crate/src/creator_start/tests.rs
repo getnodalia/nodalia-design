@@ -128,6 +128,52 @@ fn every_sheet_button_and_work_can_be_picked() {
 }
 
 #[test]
+fn the_scroll_bar_has_room_under_the_captions() {
+    // More works than fit across, so the tray scrolls sideways.
+    let list = works(&[
+        "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight",
+    ]);
+    let shelves = [Shelf::new(&list)];
+    let h = home(&shelves);
+    let island = crate::for_egui::color(style().colors.island);
+    for size in [SCREEN, vec2(900.0, 700.0), vec2(1440.0, 1200.0)] {
+        let ctx = egui::Context::default();
+        let screen = Rect::from_min_size(pos2(0.0, 0.0), size);
+        let mut state = State::default();
+        let mut tray = Rect::NOTHING;
+        let mut caption = f32::MIN;
+        for i in 0..3 {
+            let input = egui::RawInput {
+                screen_rect: Some(screen),
+                time: Some(f64::from(i) * 0.1),
+                ..Default::default()
+            };
+            let out = ctx.run_ui(input, |ui| {
+                view(ui, &style(), Accent::Anima, screen, &h, &mut state);
+            });
+            for clipped in &out.shapes {
+                match &clipped.shape {
+                    egui::Shape::Rect(r) if r.fill == island && r.rect.width() > size.x / 2.0 => {
+                        tray = r.rect;
+                    }
+                    egui::Shape::Text(t) if t.galley.text() == "Yesterday" => {
+                        caption = caption.max(t.visual_bounding_rect().bottom());
+                    }
+                    _ => {}
+                }
+            }
+            out.drop_without_applying_deltas();
+        }
+        // The bar floats in the last 14 points of the body, which ends 6 above the tray.
+        assert!(
+            caption > tray.top() && caption <= tray.bottom() - 6.0 - 14.0,
+            "{size:?}: captions end at {caption}, the tray at {}",
+            tray.bottom()
+        );
+    }
+}
+
+#[test]
 fn a_missing_file_is_not_opened() {
     let list = [Work {
         title: "Gone",

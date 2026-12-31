@@ -41,6 +41,8 @@ const TRAY_RADIUS: u8 = 18;
 const TRAY_HEAD: f32 = 58.0;
 /// What a card takes under its picture: the title and the line under it.
 const CAPTION: f32 = 46.0;
+/// The room under the captions for the tray's floating scroll bar, so it never lies on them.
+const SCROLL_LANE: f32 = 12.0;
 /// The tallest and the shortest picture on the tray.
 const PICTURE: (f32, f32) = (240.0, 92.0);
 /// The picture's height when every work is shown.
@@ -347,8 +349,8 @@ fn page(
     let top = (height * 0.055).clamp(14.0, 48.0);
     let heading = if width < 620.0 { 28.0 } else { 38.0 };
     let below_heading = (height * 0.04).clamp(14.0, 34.0);
-    let tray_least = TRAY_HEAD + PICTURE.1 + CAPTION + 14.0;
-    let tray_most = TRAY_HEAD + PICTURE.0 + CAPTION + 14.0;
+    let tray_least = TRAY_HEAD + PICTURE.1 + CAPTION + 14.0 + SCROLL_LANE;
+    let tray_most = TRAY_HEAD + PICTURE.0 + CAPTION + 14.0 + SCROLL_LANE;
     let fixed = top + heading * 1.25 + below_heading + LABEL + 26.0 + MARGIN;
     // Short windows give the sheets less, down to their least, before the page has to scroll.
     let long = (height - fixed - (TRAY_HEAD + 170.0 + CAPTION)).clamp(SHEET.1, SHEET.0);
@@ -684,7 +686,7 @@ fn tray_view(
             let picture = if state.all {
                 PICTURE_ALL
             } else {
-                (body.height() - CAPTION - 6.0).clamp(PICTURE.1, PICTURE.0)
+                (body.height() - CAPTION - SCROLL_LANE - 6.0).clamp(PICTURE.1, PICTURE.0)
             };
             let pad = 18.0;
             let gap = 16.0;
