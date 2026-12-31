@@ -75,7 +75,7 @@ Cada icono se dibuja una vez y tiene dos acabados. El acabado lo decide la suite
 
 Normas para dibujar uno nuevo:
 
-- Se añade en el archivo de la suite para la que nace, dentro de `packages/icons/suite` (`office.mjs`, `creator.mjs`…); cualquier otra app puede usarlo después. Los ayudantes y las opciones de cada pieza están en `kit.mjs`.
+- Se añade en el archivo de la suite para la que nace, dentro de `packages/icons/suite` (`office.mjs`, `creator.mjs`; el sonido en `audio.mjs`, que es parte de Creator); cualquier otra app puede usarlo después. Los ayudantes y las opciones de cada pieza están en `kit.mjs`.
 - Si el juego funcional ya dibuja esa acción, el icono de suite lleva el mismo nombre. Así una app pasa de uno a otro sin tabla de equivalencias.
 - Tiene que haber un nodo y solo uno por idea. Si hacen falta dos colores para entenderlo en Nodo, el dibujo sobra de detalle.
 - Se mira a 20 px antes de darlo por bueno, en claro y en oscuro.
@@ -91,6 +91,18 @@ La generación corta las juntas y los agujeros de cada pieza y deja solo polígo
 | `dist/suite/index.json` | Nombres, suites y acabado de cada una |
 
 En egui, `nodalia_theme::icons::suite::paint` los dibuja ajustando los bordes rectos a los píxeles de la pantalla. En las apps de Office basta con `icons::office::paint_office`: usa el dibujo de suite en color cuando existe, y en una sola tinta si la herramienta está desactivada o va sobre un botón relleno. En las apps de Creator y Enterprise, y en el sistema, el equivalente es `icons::suite::paint_tool`: tinta y la pieza de color en el acento de la app. Si el dibujo no tiene glifo en el conjunto funcional (herramientas que solo tiene una app), se pinta con `icons::suite::paint_drawing`. Los glifos de formato (negrita, alineación, listas, flechas) se quedan en tinta. Los iconos de aplicación (los retratos) no cambian: esto son herramientas y acciones.
+
+## Iconos del escritorio
+
+`packages/icons/desktop` dibuja con las mismas piezas los iconos que pide un escritorio Linux por su nombre freedesktop, y los usa Nodalix OS a través de [nodalix-icon-theme](https://github.com/getnodalia/nodalix-icon-theme):
+
+| Archivo | Qué dibuja | Dónde se escribe |
+| --- | --- | --- |
+| `build.mjs` | Los simbólicos, a 16 px y en una tinta que el escritorio recolorea; los que apuntan a un lado llevan su pareja `-rtl` | `dist/desktop/symbolic` |
+| `color.mjs` | Carpetas, tipos de archivo, dispositivos y estados, en color | `dist/desktop/scalable` |
+| `apps.mjs` | Las aplicaciones del sistema que no tienen retrato | `dist/desktop/apps` |
+
+`npm run desktop -w @nodalia/icons` los escribe todos. `names.mjs` reparte los nombres freedesktop entre los dibujos. Si una idea ya existe en el juego de suite se reutiliza con `suite('nombre')`; solo se dibuja aparte lo que es propio de un escritorio (batería, red, volumen).
 
 ## Iconos de CAD de dibujo 2D
 

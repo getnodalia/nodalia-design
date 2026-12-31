@@ -49,8 +49,19 @@ use crate::{
 
 // --- Type -------------------------------------------------------------------------------------
 
-/// IBM Plex Sans, variable in width and weight (SIL OFL 1.1, `fonts/ibm-plex-sans/OFL.txt`).
-pub const PLEX_SANS: &[u8] = include_bytes!("../fonts/ibm-plex-sans/IBMPlexSans[wdth,wght].ttf");
+/// Nodalia Arco Técnica, the suite's own face, at 400, 500, 600 and 700 (SIL OFL 1.1,
+/// `fonts/nodalia-arco-tecnica/OFL.txt`). Drawn in getnodalia/foundation, branch `nodalia/fonts`.
+pub const ARCO_REGULAR: &[u8] =
+    include_bytes!("../fonts/nodalia-arco-tecnica/NodaliaArcoTecnica-Regular.ttf");
+/// See [`ARCO_REGULAR`].
+pub const ARCO_MEDIUM: &[u8] =
+    include_bytes!("../fonts/nodalia-arco-tecnica/NodaliaArcoTecnica-Medium.ttf");
+/// See [`ARCO_REGULAR`].
+pub const ARCO_SEMIBOLD: &[u8] =
+    include_bytes!("../fonts/nodalia-arco-tecnica/NodaliaArcoTecnica-SemiBold.ttf");
+/// See [`ARCO_REGULAR`].
+pub const ARCO_BOLD: &[u8] =
+    include_bytes!("../fonts/nodalia-arco-tecnica/NodaliaArcoTecnica-Bold.ttf");
 /// IBM Plex Mono Regular (SIL OFL 1.1, `fonts/ibm-plex-mono/OFL.txt`).
 pub const PLEX_MONO: &[u8] = include_bytes!("../fonts/ibm-plex-mono/IBMPlexMono-Regular.ttf");
 
@@ -61,34 +72,38 @@ pub const SEMIBOLD: &str = "ndl-sans-semibold";
 /// The family of bold (700) text: page titles on Home.
 pub const BOLD: &str = "ndl-sans-bold";
 
-/// The Plex Sans instances, as (font name, weight, family). The regular instance leads egui's
-/// Proportional family; the others lead their named families.
-const SANS: [(&str, f32, Option<&str>); 4] = [
-    ("ndl-plex-sans-400", 400.0, None),
-    ("ndl-plex-sans-500", 500.0, Some(MEDIUM)),
-    ("ndl-plex-sans-600", 600.0, Some(SEMIBOLD)),
-    ("ndl-plex-sans-700", 700.0, Some(BOLD)),
+/// The faces, as (font name, file, family). The regular one leads egui's Proportional family; the
+/// others lead their named families.
+const SANS: [(&str, &[u8], Option<&str>); 4] = [
+    ("ndl-arco-tecnica-400", ARCO_REGULAR, None),
+    ("ndl-arco-tecnica-500", ARCO_MEDIUM, Some(MEDIUM)),
+    ("ndl-arco-tecnica-600", ARCO_SEMIBOLD, Some(SEMIBOLD)),
+    ("ndl-arco-tecnica-700", ARCO_BOLD, Some(BOLD)),
 ];
+/// Fixed-width values, technical listings and keyboard input.
+pub const ARCO_MONO: &[u8] =
+    include_bytes!("../fonts/nodalia-arco-mono/NodaliaArcoMono-Regular.ttf");
+// Retain the public stack key used by existing clients.
 const MONO: &str = "ndl-plex-mono-400";
 
 fn family(name: Option<&str>) -> FontFamily {
     name.map_or(FontFamily::Proportional, |n| FontFamily::Name(n.into()))
 }
 
-/// Puts the suite's faces first in `fonts`: Plex Sans at 400 in Proportional and at 500, 600 and
-/// 700 in [`MEDIUM`], [`SEMIBOLD`] and [`BOLD`], and Plex Mono in Monospace. Whatever the
+/// Puts the suite's faces first in `fonts`: Nodalia Arco Técnica at 400 in Proportional and at 500, 600 and
+/// 700 in [`MEDIUM`], [`SEMIBOLD`] and [`BOLD`], and Arco Mono in Monospace, each with Arco's Korean, Arabic and Armenian behind it. Whatever the
 /// definitions already held (egui's faces, an app's script fallbacks) stays behind them, so a
-/// glyph Plex lacks still draws. Call it on the definitions an app builds, then `set_fonts`.
+/// glyph Arco lacks still draws. Call it on the definitions an app builds, then `set_fonts`.
 pub fn add_fonts(fonts: &mut FontDefinitions) {
     let fallbacks = fonts
         .families
         .get(&FontFamily::Proportional)
         .cloned()
         .unwrap_or_default();
-    for (name, weight, fam) in SANS {
-        let mut data = FontData::from_static(PLEX_SANS);
-        data.tweak.coords = egui::epaint::text::VariationCoords::new([(b"wght", weight)]);
-        fonts.font_data.insert(name.to_owned(), Arc::new(data));
+    for (name, bytes, fam) in SANS {
+        fonts
+            .font_data
+            .insert(name.to_owned(), Arc::new(FontData::from_static(bytes)));
         let list: Vec<String> = std::iter::once(name.to_owned())
             .chain(fallbacks.iter().filter(|f| *f != name).cloned())
             .collect();
@@ -96,10 +111,12 @@ pub fn add_fonts(fonts: &mut FontDefinitions) {
     }
     fonts
         .font_data
-        .insert(MONO.to_owned(), Arc::new(FontData::from_static(PLEX_MONO)));
+        .insert(MONO.to_owned(), Arc::new(FontData::from_static(ARCO_MONO)));
     let mono = fonts.families.entry(FontFamily::Monospace).or_default();
     mono.retain(|f| f != MONO);
     mono.insert(0, MONO.to_owned());
+    let mut fonts = fonts;
+    nodalia_arco::scripts!(egui, fonts);
 }
 
 /// egui's default definitions with the suite's faces in front ([`add_fonts`]).
@@ -859,9 +876,27 @@ fn icon_button(ui: &mut Ui, look: &Look, icon: &str, label: &str, size: f32) -> 
     }
     if let Some(glyph) = icons::get(icon) {
         let r = Rect::from_center_size(rect.center(), vec2(18.0, 18.0));
-        icons::paint(painter, r, glyph, icons::Style::bold(color(p.text_primary)));
+        paint_system(painter, r, look, glyph, color(p.text_primary));
     }
     resp
+}
+
+/// Paints a glyph of the window's own controls (title bar, view bar, settings) as every Nodalia
+/// app does: the suite drawing in `ink`, with its node in the accent.
+pub(crate) fn paint_system(
+    painter: &egui::Painter,
+    rect: Rect,
+    look: &Look,
+    glyph: &icons::Icon,
+    ink: egui::Color32,
+) {
+    icons::suite::paint_tool(
+        painter,
+        rect,
+        glyph,
+        ink,
+        color(look.palette.accent_default),
+    );
 }
 
 fn text_button(ui: &mut Ui, look: &Look, text: &str) -> Response {
@@ -1066,12 +1101,7 @@ pub fn title_bar_trailing(
         painter.rect_filled(r, 14.0, color(fill));
         if let Some(glyph) = icons::get("search") {
             let g = Rect::from_center_size(pos2(r.left() + 16.0, r.center().y), vec2(14.0, 14.0));
-            icons::paint(
-                painter,
-                g,
-                glyph,
-                icons::Style::bold(color(p.text_secondary)),
-            );
+            paint_system(painter, g, look, glyph, color(p.text_secondary));
         }
         painter.text(
             pos2(r.left() + 30.0, r.center().y),
@@ -1124,7 +1154,8 @@ pub fn status_value(ui: &mut Ui, look: &Look, text: &str) -> Response {
     )
 }
 
-/// A drafting aid in the status bar (grid, snap, ortho…): an icon, accent-tinted when on.
+/// A drafting aid in the status bar (grid, snap, ortho…): an icon in one ink, as the whole bar is,
+/// accent-tinted when on.
 pub fn status_toggle(ui: &mut Ui, look: &Look, icon: &str, name: &str, on: bool) -> Response {
     let p = &look.palette;
     let (rect, resp) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
@@ -1138,7 +1169,7 @@ pub fn status_toggle(ui: &mut Ui, look: &Look, icon: &str, name: &str, on: bool)
     let ink = if on { p.accent_text } else { p.text_secondary };
     if let Some(glyph) = icons::get(icon) {
         let r = Rect::from_center_size(rect.center(), vec2(16.0, 16.0));
-        icons::paint(painter, r, glyph, icons::Style::regular(color(ink)));
+        icons::suite::paint_tool(painter, r, glyph, color(ink), color(ink));
     }
     resp
 }
@@ -1189,7 +1220,7 @@ pub fn view_bar(ui: &mut Ui, look: &Look, items: &[ViewItem]) -> Option<usize> {
                             };
                             if let Some(glyph) = icons::get(icon) {
                                 let r = Rect::from_center_size(rect.center(), vec2(18.0, 18.0));
-                                icons::paint(painter, r, glyph, icons::Style::regular(color(ink)));
+                                paint_system(painter, r, look, glyph, color(ink));
                             }
                             if resp.clicked() {
                                 clicked = Some(i);
@@ -1216,14 +1247,14 @@ pub fn view_bar(ui: &mut Ui, look: &Look, items: &[ViewItem]) -> Option<usize> {
 
 /// Home is the office suite's File view ([`crate::office::file_view`]) drawn in the suite's
 /// type: a navigation island and the page in an island beside it. This is the
-/// [`crate::office::Look`] to pass it, with Plex for the text and Plex semibold for headings and
+/// [`crate::office::Look`] to pass it, with Arco for the text and its semibold for headings and
 /// the selected entry.
 pub fn home_look(look: &Look) -> crate::office::Look {
     crate::office::Look::new(look.palette).with_bold(family(Some(SEMIBOLD)))
 }
 
 /// The look the shared About window (`about::heading` and `about::page`) is drawn with: the same
-/// page as every Nodalia app, in the suite's faces, so a title is Plex Sans semibold here as it is
+/// page as every Nodalia app, in the suite's faces, so a title is Arco semibold here as it is
 /// Inter semibold in the creator apps.
 pub fn about_look(look: &Look) -> crate::creator::Look {
     crate::creator::Look::new(look.palette)

@@ -18,7 +18,7 @@ const covers = (piece, extra = 0) => {
 const hole = (piece) => (piece.solid ? face(piece.d, piece.turn) : stroke(piece.d, piece.w, { degrees: piece.turn }));
 const touching = (a, b) => a.g !== undefined && a.g === b.g;
 
-/** The shapes of one icon, back to front: `{ role, tint, rings }`; a filled hole is an `inlay`. */
+/** The shapes of one icon, back to front: `{ role, tint, rings, piece }`; a filled hole is an `inlay`. */
 export function bake(pieces) {
   const joint = new Map();
   const jointOf = (piece) => joint.get(piece) ?? joint.set(piece, covers(piece, GAP)).get(piece);
@@ -32,7 +32,7 @@ export function bake(pieces) {
       return;
     }
     const holes = pieces.slice(i + 1).filter((q) => q.kind === 'H' && (!q.node || piece.role === 'n')).map(hole);
-    shapes.push({ role: ROLE[piece.role], tint: piece.tint ?? 'slate', rings: rings(subtract(covers(piece), [union([...joints, ...holes])])) });
+    shapes.push({ role: ROLE[piece.role], tint: piece.tint ?? 'slate', piece, rings: rings(subtract(covers(piece), [union([...joints, ...holes])])) });
   });
   return [...inlays, ...shapes];
 }
