@@ -8,33 +8,34 @@
 // use the ink. The output uses only role colours (ROLES) so an app can recolour finished artwork.
 
 export const ROLES = {
-  ink: "#26303d",
+  ink: "#39435a",
   // Line art that sits on the interface background rather than on a face; an app may draw it
   // in its text colour.
-  line: "#28323f",
-  "face-1": "#eceef2",
-  "face-2": "#c3c7d1",
-  "face-3": "#9499a8",
-  "accent-1": "#f3e4ac",
-  "accent-2": "#d1b453",
-  "accent-3": "#8f7518",
-  guide: "#7a8193",
+  line: "#3a445b",
+  "face-1": "#eceff4",
+  "face-2": "#c3cad7",
+  "face-3": "#99a4b8",
+  "accent-1": "#f6e09a",
+  "accent-2": "#dcb233",
+  "accent-3": "#a98312",
+  // Axes, directions and where a tool is picked: the suite's blue, as in the drafting icons.
+  guide: "#2768c9",
   paper: "#ffffff",
 };
 
 // Display values for a dark interface. Outlines stay dark: the shaded faces carry the contrast;
 // only line art drawn on the background turns light.
 export const ROLES_DARK = {
-  ink: "#12141a",
+  ink: "#0f1116",
   line: "#dfe2ea",
-  "face-1": "#b0b5c3",
-  "face-2": "#868c9f",
-  "face-3": "#61677a",
-  "accent-1": "#e8cf7c",
-  "accent-2": "#c8a63d",
-  "accent-3": "#9b7e1d",
-  guide: "#959cad",
-  paper: "#2b2e38",
+  "face-1": "#dfe4ee",
+  "face-2": "#a9b3c6",
+  "face-3": "#76819a",
+  "accent-1": "#ffe9a3",
+  "accent-2": "#e9c14a",
+  "accent-3": "#b48c1c",
+  guide: "#7db0ff",
+  paper: "#eceff5",
 };
 
 export const STROKE = 2.4;

@@ -34,6 +34,7 @@ export const TINTS = {
   cyan: ['#0A93A6', '#46CBDB'],
   red: ['#DE3F45', '#FF7A7D'],
   peach: ['#EDB899', '#8E5A40'],
+  mist: ['#C9D0DD', '#5A647A'],
 };
 /** The ink of the Node finish and its quieter second, as [light, dark]. */
 export const INK = ['#1D212D', '#E8EBF2'];
