@@ -204,10 +204,14 @@ pub fn view(
 ) -> Option<Pick> {
     let c = style.colors;
     let mode = if c.dark { Mode::Dark } else { Mode::Light };
-    let look = Look {
-        style,
-        wash: color(mode.palette_with(accent).accent_subtle),
+    // The light subtle accent is too close to the window's own grey to read as a sheet.
+    let wash = if c.dark {
+        color(mode.palette_with(accent).accent_subtle)
+    } else {
+        let a = color(c.accent);
+        Color32::from_rgba_unmultiplied(a.r(), a.g(), a.b(), 40)
     };
+    let look = Look { style, wash };
     ui.painter().rect_filled(rect, 0.0, color(c.bg));
     if !rect.is_positive() {
         return None;
