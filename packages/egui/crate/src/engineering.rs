@@ -25,6 +25,7 @@ pub mod chart;
 pub mod density;
 pub mod home;
 pub mod menu;
+pub mod mode;
 pub mod preferences;
 pub mod ribbon_fit;
 pub mod sections;
@@ -206,6 +207,11 @@ pub mod layout {
     pub const RIBBON_TABS: f32 = 28.0;
     /// A ribbon tool: 22 pt icon over a one-line label.
     pub const TOOL: egui::Vec2 = egui::Vec2::new(60.0, 48.0);
+    /// A ribbon tool of a CAD editor's tall ribbon ([`super::Look::with_tall_ribbon`]): a 32 pt
+    /// icon over its label.
+    pub const TOOL_TALL: egui::Vec2 = egui::Vec2::new(60.0, 60.0);
+    /// The island of the tall ribbon, and of the mode selector beside it ([`super::mode`]).
+    pub const RIBBON_TALL: f32 = 128.0;
     /// The model tree island on the left.
     pub const BROWSER_WIDTH: f32 = 264.0;
     /// The properties island on the right.
@@ -321,6 +327,9 @@ pub struct Look {
     /// Whether ribbon tools and menu rows draw the coloured drafting icon of the name they are
     /// given, larger than a flat one, when there is one. Off by default.
     pub drafting: bool,
+    /// Whether the ribbon's tools take a CAD editor's tall cell, with a larger icon and label.
+    /// Off by default.
+    pub tall: bool,
 }
 
 impl Look {
@@ -328,6 +337,7 @@ impl Look {
         Look {
             palette,
             drafting: false,
+            tall: false,
         }
     }
 
@@ -336,6 +346,31 @@ impl Look {
     pub fn with_drafting(mut self) -> Self {
         self.drafting = true;
         self
+    }
+
+    /// The same look with the tall ribbon of a CAD editor.
+    pub fn with_tall_ribbon(mut self) -> Self {
+        self.tall = true;
+        self
+    }
+
+    /// A ribbon tool's cell.
+    pub fn tool(&self) -> egui::Vec2 {
+        if self.tall {
+            layout::TOOL_TALL
+        } else {
+            layout::TOOL
+        }
+    }
+
+    /// The font of a ribbon tool's label.
+    pub fn tool_label(&self) -> FontId {
+        let size = if self.tall {
+            size::BODY
+        } else {
+            size::CAPTION + 0.5
+        };
+        FontId::new(size, FontFamily::Proportional)
     }
 }
 
@@ -593,32 +628,50 @@ pub fn ribbon_tabs(
 
 /// The size of a ribbon tool: the standard cell, widened when its label needs more room so two
 /// neighbouring labels never overlap ("Compare" next to "Save report").
-fn tool_size(ui: &Ui, text: &str) -> egui::Vec2 {
+fn tool_size(ui: &Ui, look: &Look, text: &str) -> egui::Vec2 {
     let label = ui.painter().layout_no_wrap(
         text.to_owned(),
-        FontId::new(size::CAPTION + 0.5, FontFamily::Proportional),
+        look.tool_label(),
         egui::Color32::PLACEHOLDER,
     );
-    vec2(layout::TOOL.x.max(label.size().x + 14.0), layout::TOOL.y)
+    let cell = look.tool();
+    vec2(cell.x.max(label.size().x + 14.0), cell.y)
+}
+
+/// The surface of a ribbon tool: the accent's tint, with its edge under it, while the tool runs.
+fn tool_surface(painter: &egui::Painter, rect: Rect, look: &Look, active: bool, hovered: bool) {
+    let p = &look.palette;
+    if active {
+        if look.tall {
+            // The edge is the bottom of the same rounded shape, so it follows the corners.
+            painter.rect_filled(rect, layout::ROW_RADIUS, color(p.accent_default));
+            let clip = rect
+                .with_max_y(rect.bottom() - 2.0)
+                .intersect(painter.clip_rect());
+            let top = painter.with_clip_rect(clip);
+            top.rect_filled(rect, layout::ROW_RADIUS, color(p.surface_panel));
+            top.rect_filled(rect, layout::ROW_RADIUS, color(p.accent_subtle));
+        } else {
+            painter.rect_filled(rect, layout::ROW_RADIUS, color(p.accent_subtle));
+        }
+    } else if hovered {
+        painter.rect_filled(rect, layout::ROW_RADIUS, color(p.control_bg_hover));
+    }
 }
 
 /// A ribbon tool: a 22 pt CAD icon (accent parts tinted) over a one-line label.
 pub fn ribbon_tool(ui: &mut Ui, look: &Look, icon: &str, text: &str, active: bool) -> Response {
     let p = &look.palette;
-    let (rect, resp) = ui.allocate_exact_size(tool_size(ui, text), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(tool_size(ui, look, text), Sense::click());
     resp.widget_info(|| WidgetInfo::selected(Role::Button, true, active, text));
     let painter = ui.painter();
-    if active {
-        painter.rect_filled(rect, layout::ROW_RADIUS, color(p.accent_subtle));
-    } else if resp.hovered() {
-        painter.rect_filled(rect, layout::ROW_RADIUS, color(p.control_bg_hover));
-    }
+    tool_surface(painter, rect, look, active, resp.hovered());
     let label = paint_large_tool(painter, rect, look, icon);
     painter.text(
         pos2(rect.center().x, rect.bottom() - label),
         Align2::CENTER_CENTER,
         text,
-        FontId::new(size::CAPTION + 0.5, FontFamily::Proportional),
+        look.tool_label(),
         color(p.text_primary),
     );
     resp
@@ -628,17 +681,21 @@ pub fn ribbon_tool(ui: &mut Ui, look: &Look, icon: &str, text: &str, active: boo
 /// bottom its label is centred. The drafting icon is taller than the flat one, and every tool of
 /// a drafting look leaves it the same room, so labels stay on one line.
 fn paint_large_tool(painter: &egui::Painter, cell: Rect, look: &Look, icon: &str) -> f32 {
-    let at = |side: f32| {
+    let at = |side: f32, top: f32| {
         Rect::from_center_size(
-            pos2(cell.center().x, cell.top() + 1.0 + side / 2.0),
+            pos2(cell.center().x, cell.top() + top + side / 2.0),
             vec2(side, side),
         )
     };
-    if look.drafting && paint_drafting(painter, at(30.0), look, icon) {
-        return 7.0;
+    let (side, top) = if look.tall { (32.0, 4.0) } else { (30.0, 1.0) };
+    if look.drafting && paint_drafting(painter, at(side, top), look, icon) {
+        return if look.tall { 13.0 } else { 7.0 };
     }
-    let flat = Rect::from_center_size(pos2(cell.center().x, cell.top() + 16.0), vec2(22.0, 22.0));
-    paint_flat_tool(painter, flat, look, icon);
+    if look.tall {
+        paint_flat_tool(painter, at(26.0, 7.0), look, icon);
+        return 13.0;
+    }
+    paint_flat_tool(painter, at(22.0, 5.0), look, icon);
     if look.drafting {
         7.0
     } else {
@@ -715,23 +772,24 @@ pub fn paint_volumetric(painter: &egui::Painter, rect: Rect, look: &Look, name: 
 /// icon of the same name when there is no volumetric one.
 pub fn ribbon_tool_3d(ui: &mut Ui, look: &Look, icon: &str, text: &str, active: bool) -> Response {
     let p = &look.palette;
-    let (rect, resp) = ui.allocate_exact_size(tool_size(ui, text), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(tool_size(ui, look, text), Sense::click());
     resp.widget_info(|| WidgetInfo::selected(Role::Button, true, active, text));
     let painter = ui.painter();
-    if active {
-        painter.rect_filled(rect, layout::ROW_RADIUS, color(p.accent_subtle));
-    } else if resp.hovered() {
-        painter.rect_filled(rect, layout::ROW_RADIUS, color(p.control_bg_hover));
-    }
-    let r = Rect::from_center_size(pos2(rect.center().x, rect.top() + 17.0), vec2(30.0, 30.0));
+    tool_surface(painter, rect, look, active, resp.hovered());
+    let (middle, side, label) = if look.tall {
+        (20.0, 34.0, 13.0)
+    } else {
+        (17.0, 30.0, 7.0)
+    };
+    let r = Rect::from_center_size(pos2(rect.center().x, rect.top() + middle), vec2(side, side));
     if !paint_volumetric(painter, r, look, icon) {
         paint_flat_tool(painter, r.shrink(4.0), look, icon);
     }
     painter.text(
-        pos2(rect.center().x, rect.bottom() - 7.0),
+        pos2(rect.center().x, rect.bottom() - label),
         Align2::CENTER_CENTER,
         text,
-        FontId::new(size::CAPTION + 0.5, FontFamily::Proportional),
+        look.tool_label(),
         color(p.text_primary),
     );
     resp
@@ -766,7 +824,7 @@ pub fn ribbon_group<R>(
             row.inner
         })
         .inner;
-    let (rect, _) = ui.allocate_exact_size(vec2(9.0, layout::TOOL.y + 14.0), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(vec2(9.0, look.tool().y + 14.0), Sense::hover());
     ui.painter().line_segment(
         [
             pos2(rect.center().x, rect.top() + 6.0),

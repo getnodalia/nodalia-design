@@ -99,27 +99,26 @@ pub fn ribbon_split_tool(
     variants: impl FnOnce(&mut Ui),
 ) -> SplitOut {
     let p = &look.palette;
-    let font = FontId::new(size::CAPTION + 0.5, FontFamily::Proportional);
+    let font = look.tool_label();
     let galley = ui.painter().layout_no_wrap(
         tool.text.to_owned(),
         font.clone(),
         egui::Color32::PLACEHOLDER,
     );
-    let width = layout::TOOL.x.max(galley.size().x + 14.0 + ARROW);
+    let size = look.tool();
+    let width = size.x.max(galley.size().x + 14.0 + ARROW);
+    let run_height = if look.tall { 38.0 } else { RUN_HEIGHT };
     let id = ui.next_auto_id();
-    let (cell, _) = ui.allocate_exact_size(vec2(width, layout::TOOL.y), Sense::hover());
-    let run_rect = Rect::from_min_size(cell.min, vec2(width, RUN_HEIGHT));
-    let menu_rect = Rect::from_min_max(pos2(cell.left(), cell.top() + RUN_HEIGHT), cell.max);
+    let (cell, _) = ui.allocate_exact_size(vec2(width, size.y), Sense::hover());
+    let run_rect = Rect::from_min_size(cell.min, vec2(width, run_height));
+    let menu_rect = Rect::from_min_max(pos2(cell.left(), cell.top() + run_height), cell.max);
     let run = ui.interact(run_rect, id.with("run"), Sense::click());
     let menu = ui.interact(menu_rect, id.with("menu"), Sense::click());
     run.widget_info(|| WidgetInfo::selected(Role::Button, true, tool.active, tool.text));
     menu.widget_info(|| WidgetInfo::labeled(Role::Button, true, tool.menu_label));
 
     let menu_open = variants_open(ui, &menu);
-    if tool.active {
-        ui.painter()
-            .rect_filled(cell, layout::ROW_RADIUS, color(p.accent_subtle));
-    }
+    super::tool_surface(ui.painter(), cell, look, tool.active, false);
     fill(ui, run_rect, run.hovered() && !tool.active, look);
     fill(
         ui,
@@ -227,7 +226,7 @@ pub fn ribbon_group_more<R>(
             (row.inner, resp)
         })
         .inner;
-    let (rect, _) = ui.allocate_exact_size(vec2(9.0, layout::TOOL.y + 14.0), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(vec2(9.0, look.tool().y + 14.0), Sense::hover());
     ui.painter().line_segment(
         [
             pos2(rect.center().x, rect.top() + 6.0),

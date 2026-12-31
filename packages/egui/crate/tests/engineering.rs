@@ -829,3 +829,66 @@ fn the_title_bar_keeps_the_search_in_the_middle_and_clear_of_the_tabs() {
         }
     }
 }
+
+/// The mode selector opens its list from either form of the island and reports the mode picked;
+/// the tall ribbon's tools are taller than the standard ones.
+#[test]
+fn the_mode_island_opens_its_list_and_reports_the_mode_picked() {
+    use egui::{pos2, vec2, Event, PointerButton, Rect};
+    let ctx = egui::Context::default();
+    eng::install_fonts(&ctx);
+    let look = Look::new(eng::palette(Mode::Light, Accent::Forja));
+    let modes = [
+        eng::mode::Entry {
+            icon: "module-draft",
+            name: "Drawing",
+            line: "2D drafting",
+        },
+        eng::mode::Entry {
+            icon: "module-solid",
+            name: "3D modelling",
+            line: "Solids",
+        },
+    ];
+    let selector = eng::mode::Selector {
+        label: "Mode",
+        modes: &modes,
+        selected: 0,
+    };
+    for size in [
+        vec2(eng::mode::WIDTH, eng::layout::RIBBON_TALL),
+        vec2(180.0, 48.0),
+    ] {
+        let rect = Rect::from_min_size(pos2(8.0, 8.0), size);
+        let mut frame = |events: Vec<Event>| {
+            let mut picked = None;
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0, 600.0))),
+                events,
+                ..Default::default()
+            };
+            let mut out = ctx.run_ui(input, |ui| {
+                picked = eng::mode::island(ui, &look, rect, &selector);
+            });
+            out.textures_delta.clear();
+            picked
+        };
+        let press = |pos, pressed| Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let mut click = |pos| {
+            frame(vec![Event::PointerMoved(pos)]);
+            frame(vec![press(pos, true)]);
+            let picked = frame(vec![press(pos, false)]);
+            picked.or_else(|| frame(vec![]))
+        };
+        assert_eq!(click(rect.center()), None, "a click only opens the list");
+        // The second row of the list under the island.
+        let second = pos2(rect.left() + 40.0, rect.bottom() + 8.0 + 46.0 + 20.0);
+        assert_eq!(click(second), Some(1), "{size:?}");
+    }
+    assert!(look.clone().with_tall_ribbon().tool().y > look.tool().y);
+}
