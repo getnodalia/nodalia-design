@@ -131,8 +131,9 @@ pub fn rail(
 ) -> RailOut {
     let mut out = RailOut::default();
     let full = ui.max_rect();
-    let width = (full.width() - 12.0).max(0.0);
-    let x = full.left() + 6.0;
+    // Wide enough for the longest section name in the common languages.
+    let width = (full.width() - 4.0).max(0.0);
+    let x = full.left() + 2.0;
     let mut y = full.top() + 8.0;
     for (i, item) in items.iter().enumerate() {
         let rect = Rect::from_min_size(pos2(x, y), vec2(width, layout::RAIL_ITEM));
@@ -221,7 +222,7 @@ fn rail_entry(
         },
         ink,
     );
-    job.wrap = egui::text::TextWrapping::truncate_at_width(rect.width() - 2.0);
+    job.wrap = egui::text::TextWrapping::truncate_at_width(rect.width());
     let galley = ui.painter().layout_job(job);
     ui.painter().galley(
         pos2(
