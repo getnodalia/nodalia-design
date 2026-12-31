@@ -129,6 +129,7 @@ Los editores CAD de Forja y Vortia usan para sus herramientas 2D un juego propio
 - Cada app los ve en sus colores: `drafting::Roles::new` recibe el acento y la superficie. Si el acento ya es azul, como el de Vortia, lo que elige la persona pasa a naranja para que las dos cosas no se confundan.
 - Cada icono tiene dos dibujos sobre una caja de 32: el completo y uno más simple, con trazo más grueso, por debajo de 26 pt.
 - Planos: relleno de un solo tono, sin degradados ni brillos. El volumen sigue siendo solo para los sólidos en 3D.
+- Las apps que calculan usan el mismo lenguaje: `flow-*` para Vortia (contornos, líneas de corriente, malla, condiciones, residuos), `math-*` para Ábaco y `circuit-*` para Circuito, en `packages/icons/drafting/engineering.mjs`. Los símbolos de los componentes electrónicos (resistencia, condensador...) no son de este juego: Circuito usa los del sistema.
 - Para egui, `nodalia_theme::icons::drafting` los dibuja desde datos generados (`packages/egui/scripts/build.mjs`) y ajusta trazos y bordes rectos a los píxeles de la pantalla. `engineering::Look::with_drafting` los activa en la cinta y sus menús, a 30 pt en las herramientas grandes y 20 pt en las pequeñas; `engineering::paint_drafting` pinta uno suelto. `npm run build` escribe los SVG en `dist/drafting/` y `dist/drafting/dark/`.
 
 ## Iconos volumétricos de CAD

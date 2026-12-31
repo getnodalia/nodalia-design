@@ -1,6 +1,7 @@
 // Turns the drafting drawings into parts (`render`) and SVG files (`svg`).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { ENGINEERING } from './engineering.mjs';
 import { DRAWINGS } from './icons.mjs';
 import { ROLES, kit } from './kit.mjs';
 
@@ -12,7 +13,7 @@ const draw = (drawing, small) => {
 
 /** Every drafting icon, sorted by name: `{ name, group, parts, small }`. */
 export const render = () =>
-  Object.entries(DRAWINGS)
+  Object.entries({ ...DRAWINGS, ...ENGINEERING })
     .map(([name, [group, drawing]]) => ({ name, group, parts: draw(drawing, false), small: draw(drawing, true) }))
     .sort((a, b) => (a.name < b.name ? -1 : 1));
 

@@ -23,6 +23,51 @@ export const ROLES = {
 
 const n = (v) => Math.round(v * 100) / 100;
 
+/** The arguments each path command takes. */
+const ARGS = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, A: 7, Z: 0 };
+
+/** The same path in absolute M L C A Z, the only commands the drawing code reads. */
+export function absolute(d) {
+  const tokens = d.match(/[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)/g) ?? [];
+  let [x, y, sx, sy, i, command, out] = [0, 0, 0, 0, 0, 'M', ''];
+  let control = null;
+  while (i < tokens.length) {
+    if (/[a-zA-Z]/.test(tokens[i])) command = tokens[i++];
+    const kind = command.toUpperCase();
+    const own = command !== kind;
+    const [ox, oy] = own ? [x, y] : [0, 0];
+    const a = tokens.slice(i, i + ARGS[kind]).map(Number);
+    i += ARGS[kind];
+    const at = (from) => a.slice(from).map((v, j) => v + (j % 2 ? oy : ox));
+    let next = null;
+    if (kind === 'Z') {
+      out += 'Z';
+      [x, y] = [sx, sy];
+    } else if (kind === 'H' || kind === 'V') {
+      if (kind === 'H') x = a[0] + ox;
+      else y = a[0] + oy;
+      out += `L${n(x)} ${n(y)}`;
+    } else if (kind === 'A') {
+      [x, y] = [a[5] + ox, a[6] + oy];
+      out += `A${n(a[0])} ${n(a[1])} ${a[2]} ${a[3]} ${a[4]} ${n(x)} ${n(y)}`;
+    } else if (kind === 'M' || kind === 'L') {
+      [x, y] = at(0);
+      if (kind === 'M') [sx, sy] = [x, y];
+      out += `${kind}${n(x)} ${n(y)}`;
+      if (kind === 'M') command = own ? 'l' : 'L';
+    } else {
+      let c = at(0);
+      if (kind === 'S') c = [...(control ? [2 * x - control[0], 2 * y - control[1]] : [x, y]), ...c];
+      if (kind === 'Q') c = [x + (2 / 3) * (c[0] - x), y + (2 / 3) * (c[1] - y), c[2] + (2 / 3) * (c[0] - c[2]), c[3] + (2 / 3) * (c[1] - c[3]), c[2], c[3]];
+      out += `C${c.map(n).join(' ')}`;
+      next = [c[2], c[3]];
+      [x, y] = [c[4], c[5]];
+    }
+    control = next;
+  }
+  return out;
+}
+
 /** An open polyline through x, y pairs. */
 export const line = (...p) => {
   let d = '';
@@ -58,7 +103,7 @@ export function kit(small) {
   const parts = [];
   const heavier = small ? 1.25 : 1;
   const add = (d, { fill, stroke, width = 0, dash } = {}) =>
-    parts.push({ d, fill, stroke, width: stroke ? n(width) : 0, dash });
+    parts.push({ d: absolute(d), fill, stroke, width: stroke ? n(width) : 0, dash });
   const pen = (d, role, width, extra = {}) => add(d, { stroke: role, width: width * heavier, ...extra });
   const k = {
     small,
