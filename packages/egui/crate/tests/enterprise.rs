@@ -257,3 +257,26 @@ fn a_connection_that_is_off_has_no_tone() {
     assert_eq!(Link::Connected.tone(), Some(Tone::Success));
     assert_eq!(Link::Failing.tone(), Some(Tone::Danger));
 }
+
+#[test]
+fn the_panel_header_line_sits_under_the_title_inside_a_full_height_island() {
+    let look = Look::new(Mode::Dark.palette_with(Accent::Agora));
+    let ctx = egui::Context::default();
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        ui.scope(|ui| {
+            ui.set_min_height(500.0);
+            ent::panel_header(ui, &look, "Thread", false);
+        });
+    });
+    out.textures_delta.clear();
+    let lines: Vec<f32> = out
+        .shapes
+        .iter()
+        .filter_map(|c| match &c.shape {
+            egui::Shape::LineSegment { points, .. } => Some(points[0].y),
+            _ => None,
+        })
+        .collect();
+    assert!(!lines.is_empty());
+    assert!(lines.iter().all(|y| *y < 100.0), "{lines:?}");
+}

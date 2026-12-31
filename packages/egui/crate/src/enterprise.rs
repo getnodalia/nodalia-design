@@ -930,7 +930,7 @@ impl<'a> Row<'a> {
 /// close button at the right. True when the close button was clicked.
 pub fn panel_header(ui: &mut Ui, look: &Look, title: &str, closable: bool) -> bool {
     let mut closed = false;
-    ui.horizontal(|ui| {
+    let row = ui.horizontal(|ui| {
         ui.set_height(layout::PANEL_HEADER);
         ui.add_space(14.0);
         ui.label(
@@ -953,7 +953,8 @@ pub fn panel_header(ui: &mut Ui, look: &Look, title: &str, closable: bool) -> bo
             });
         }
     });
-    let y = ui.min_rect().bottom();
+    // Under the title, not at the foot of an island that already has its full size.
+    let y = row.response.rect.bottom();
     ui.painter().line_segment(
         [
             pos2(ui.max_rect().left(), y),
