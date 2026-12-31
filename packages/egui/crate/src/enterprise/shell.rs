@@ -99,12 +99,14 @@ pub struct RailItem<'a> {
 }
 
 /// What the person clicked on the rail.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct RailOut {
     /// The index of a section.
     pub item: Option<usize>,
     pub settings: bool,
     pub account: bool,
+    /// Where the person's face was drawn, for an app that draws their picture over it.
+    pub face: Option<Rect>,
 }
 
 /// What the foot of the rail shows: the settings entry and, under it, the person's face.
@@ -170,6 +172,7 @@ pub fn rail(
         if open.clicked() {
             out.account = true;
         }
+        out.face = Some(face_rect);
     }
     out
 }
