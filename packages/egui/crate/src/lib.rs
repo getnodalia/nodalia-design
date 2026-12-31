@@ -22,6 +22,8 @@ pub use tokens::*;
 pub mod about;
 #[cfg(feature = "creator")]
 pub mod creator;
+#[cfg(feature = "creator")]
+pub mod creator_start;
 #[cfg(feature = "egui")]
 pub mod dialog;
 #[cfg(feature = "engineering")]
@@ -43,6 +45,8 @@ pub mod office_file;
 pub mod office_home;
 #[cfg(feature = "egui")]
 pub mod office_prefs;
+#[cfg(feature = "egui")]
+pub mod shell;
 #[cfg(feature = "egui")]
 pub mod slider;
 #[cfg(feature = "egui")]
