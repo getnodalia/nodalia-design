@@ -389,6 +389,8 @@ pub fn badge(ui: &mut Ui, look: &Look, count: u32, strong: bool) {
         .corner_radius(CornerRadius::same(9))
         .inner_margin(Margin::symmetric(6, 1))
         .show(ui, |ui| {
+            // Only as tall as its figure, whatever the height of the row around it.
+            ui.spacing_mut().interact_size.y = 0.0;
             ui.label(
                 RichText::new(text)
                     .size(font_size::CAPTION)
