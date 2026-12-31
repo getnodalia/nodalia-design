@@ -29,7 +29,11 @@ const START_LEAST: f32 = 150.0;
 const START_MOST: usize = 6;
 const PICTURE_LEAST: f32 = 220.0;
 const PICTURE_MOST: usize = 4;
-const PICTURE_HEIGHT: f32 = 148.0;
+/// A picture's height as a part of its width, and the least and most it gets.
+const PICTURE_SHAPE: f32 = 0.6;
+const PICTURE_HEIGHTS: (f32, f32) = (130.0, 190.0);
+/// The part of a picture that can be cut to fill its place; one that would lose more is seen whole.
+const MOST_CUT: f32 = 0.15;
 const FOOT_HEIGHT: f32 = 54.0;
 const FILE_ROW: f32 = 40.0;
 const SWITCH_HEIGHT: f32 = 28.0;
@@ -192,7 +196,7 @@ fn nav_row<'a>(
         Nav::App { icon, .. } => {
             if let Some(icon) = icon {
                 let at = Rect::from_center_size(pos2(rect.left() + 19.0, y), vec2(19.0, 19.0));
-                picture(painter, icon, at, 4.0);
+                picture(painter, icon, at, WHOLE, 4.0);
             }
             (38.0, "")
         }
@@ -407,7 +411,7 @@ pub struct Document<'a> {
     pub name: &'a str,
     /// When and where, or what it shows.
     pub detail: &'a str,
-    /// Its picture, seen whole; `icon` (an NDL name) stands in for one that is not there.
+    /// Its picture, filling its place unless that would cut much of it; `icon` (an NDL name) stands in for one that is not there.
     pub picture: Option<TextureId>,
     pub icon: &'a str,
     /// The icon of the app it belongs to.
@@ -430,18 +434,20 @@ pub fn documents(
         PICTURE_MOST,
         PICTURE_MOST,
     );
+    let height = (width * PICTURE_SHAPE)
+        .clamp(PICTURE_HEIGHTS.0, PICTURE_HEIGHTS.1)
+        .round();
     for (row, documents) in list.chunks(columns).enumerate() {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing = vec2(CARD_GAP, CARD_GAP);
             for (column, document) in documents.iter().enumerate() {
                 let index = row * columns + column;
-                let size = vec2(width, PICTURE_HEIGHT + FOOT_HEIGHT);
+                let size = vec2(width, height + FOOT_HEIGHT);
                 let (rect, response) = ui.allocate_exact_size(size, Sense::click());
                 let enabled = ui.is_enabled();
                 response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, document.name));
                 card(ui.painter(), rect, look, response.hovered());
-                let well =
-                    Rect::from_min_size(rect.min, vec2(rect.width(), PICTURE_HEIGHT)).shrink(1.0);
+                let well = Rect::from_min_size(rect.min, vec2(rect.width(), height)).shrink(1.0);
                 let radius = layout::ISLAND_RADIUS - 1.0;
                 let corners = egui::CornerRadius {
                     nw: radius as u8,
@@ -452,14 +458,12 @@ pub fn documents(
                 ui.painter()
                     .rect_filled(well, corners, color(p.surface_window));
                 if let Some(texture) = document.picture {
-                    let at = whole_in(ui, texture, well);
-                    let corners =
-                        if at.width() >= well.width() - 1.0 && at.height() >= well.height() - 1.0 {
-                            corners
-                        } else {
-                            egui::CornerRadius::ZERO
-                        };
-                    picture(ui.painter(), texture, at, corners);
+                    let whole = whole_in(ui, texture, well);
+                    if let Some(uv) = filling(whole.size(), well.size()) {
+                        picture(ui.painter(), texture, well, uv, corners);
+                    } else {
+                        picture(ui.painter(), texture, whole, WHOLE, 0.0);
+                    }
                 } else if let Some(glyph) = icons::get(document.icon) {
                     let at = Rect::from_center_size(well.center(), vec2(28.0, 28.0));
                     let ink = color(p.text_tertiary);
@@ -477,7 +481,7 @@ pub fn documents(
                         pos2(left + 10.0, foot.center().y),
                         vec2(20.0, 20.0),
                     );
-                    picture(ui.painter(), icon, at, 4.0);
+                    picture(ui.painter(), icon, at, WHOLE, 4.0);
                     left += 30.0;
                 }
                 two_lines(ui, look, document.name, document.detail, left, foot);
@@ -548,7 +552,7 @@ pub fn files(
         let mut left = rect.left() + 14.0;
         if let Some(icon) = file.app {
             let at = Rect::from_center_size(pos2(left + 10.0, y), vec2(19.0, 19.0));
-            picture(ui.painter(), icon, at, 4.0);
+            picture(ui.painter(), icon, at, WHOLE, 4.0);
             left += 32.0;
         }
         let [place, when] = stops.map(|part| rect.left() + rect.width() * part);
@@ -602,8 +606,24 @@ fn two_lines(ui: &Ui, look: &Look, name: &str, detail: &str, left: f32, foot: Re
     ui.painter().galley(pos2(left, below), detail, quiet);
 }
 
-fn picture(painter: &Painter, texture: TextureId, at: Rect, radius: impl Into<egui::CornerRadius>) {
-    let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+const WHOLE: Rect = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+
+/// The part of a picture that fills `place`, if a picture `size` large when it is seen whole there
+/// loses little by it.
+fn filling(size: egui::Vec2, place: egui::Vec2) -> Option<Rect> {
+    let part = size / place;
+    let least = part.min_elem();
+    (least >= 1.0 - MOST_CUT && least.is_finite())
+        .then(|| Rect::from_center_size(WHOLE.center(), vec2(part.y, part.x).min(vec2(1.0, 1.0))))
+}
+
+fn picture(
+    painter: &Painter,
+    texture: TextureId,
+    at: Rect,
+    uv: Rect,
+    radius: impl Into<egui::CornerRadius>,
+) {
     let shape = egui::epaint::RectShape::filled(at, radius, Color32::WHITE);
     painter.add(shape.with_texture(texture, uv));
 }
@@ -686,6 +706,20 @@ mod tests {
             let (count, width) = columns(room, PICTURE_LEAST, PICTURE_MOST, PICTURE_MOST);
             assert!(width * count as f32 + CARD_GAP * (count - 1) as f32 <= room);
         }
+    }
+
+    #[test]
+    fn a_picture_fills_its_place_only_when_little_of_it_is_cut() {
+        let place = vec2(300.0, 180.0);
+        // Seen whole it is 288 wide: 4 % of its height is cut to reach both sides.
+        let uv = filling(vec2(288.0, 180.0), place).unwrap();
+        assert!(
+            (uv.height() - 0.96).abs() < 1e-4 && uv.width() == 1.0,
+            "{uv:?}"
+        );
+        assert_eq!(filling(place, place), Some(WHOLE));
+        assert_eq!(filling(vec2(120.0, 180.0), place), None, "a tall page");
+        assert_eq!(filling(vec2(0.0, 180.0), place), None);
     }
 
     /// The whole of Home in a window of `size`: where each part was drawn, and what was clicked.
