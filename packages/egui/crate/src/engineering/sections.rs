@@ -6,9 +6,12 @@
 //! The module only draws and reports the click. The app owns the selection, the pages and what a
 //! search matches.
 
-use egui::{pos2, vec2, Align2, Rect, Response, RichText, Role, Sense, TextEdit, Ui, WidgetInfo};
+use egui::{
+    pos2, vec2, Align2, FontId, Rect, Response, RichText, Role, Sense, Stroke, StrokeKind,
+    TextEdit, Ui, WidgetInfo,
+};
 
-use super::{body, caption, label, layout, Look};
+use super::{body, caption, family, layout, Look, SEMIBOLD};
 use crate::{for_egui::color, icons};
 
 /// One section of the window.
@@ -58,9 +61,10 @@ pub struct NavOutput {
     pub rows: Vec<Rect>,
 }
 
-/// Draws the sections as rows, with a small uppercase caption where a group starts. The
-/// selected row takes the accent's soft tint with accent ink and the medium face. Returns the
-/// index clicked this frame, if any; the caller stores it.
+/// Draws the sections as rows, with a small caption where a group starts, the way Home draws its
+/// own: line icons in the ink of the words, and on the selected row the accent's soft tint, an
+/// edge in the accent and semibold words. Returns the index clicked this frame, if any; the
+/// caller stores it.
 pub fn section_nav(ui: &mut Ui, look: &Look, selected: usize, sections: &[Section]) -> NavOutput {
     let p = &look.palette;
     let mut out = NavOutput::default();
@@ -72,9 +76,9 @@ pub fn section_nav(ui: &mut Ui, look: &Look, selected: usize, sections: &[Sectio
             ui.painter().text(
                 pos2(rect.left() + 10.0, rect.center().y),
                 Align2::LEFT_CENTER,
-                group.to_uppercase(),
+                group,
                 caption(),
-                color(p.text_tertiary),
+                color(p.text_secondary),
             );
         }
         let on = index == selected;
@@ -82,28 +86,30 @@ pub fn section_nav(ui: &mut Ui, look: &Look, selected: usize, sections: &[Sectio
             ui.allocate_exact_size(vec2(ui.available_width(), SECTION_ROW), Sense::click());
         resp.widget_info(|| WidgetInfo::selected(Role::Tab, true, on, section.label));
         let painter = ui.painter();
-        let ink = if on {
+        if on {
             painter.rect_filled(rect, layout::ROW_RADIUS, color(p.accent_subtle));
-            color(p.accent_text)
-        } else {
-            if resp.hovered() {
-                painter.rect_filled(rect, layout::ROW_RADIUS, color(p.control_bg_hover));
-            }
-            color(p.text_primary)
-        };
-        let mut x = rect.left() + 10.0;
-        if let Some(glyph) = icons::get(section.icon) {
-            let r = Rect::from_min_size(pos2(x, rect.center().y - 8.0), vec2(16.0, 16.0));
-            let tint = if on { ink } else { color(p.text_secondary) };
-            super::paint_system(painter, r, look, glyph, tint);
+            let edge =
+                Rect::from_min_size(rect.min + vec2(0.0, 7.0), vec2(3.0, rect.height() - 14.0));
+            painter.rect_filled(edge, 1.5, color(p.accent_default));
+        } else if resp.hovered() {
+            painter.rect_filled(rect, layout::ROW_RADIUS, color(p.control_bg_hover));
         }
-        x += 26.0;
-        let font = if on { label() } else { body() };
+        if resp.has_focus() {
+            let ring = Stroke::new(2.0, color(p.accent_default));
+            painter.rect_stroke(rect, layout::ROW_RADIUS, ring, StrokeKind::Inside);
+        }
+        let ink = color(p.text_primary);
+        let strong = FontId::new(super::size::BODY, family(Some(SEMIBOLD)));
+        if let Some(glyph) = icons::get(section.icon) {
+            let at = pos2(rect.left() + 19.0, rect.center().y);
+            let r = Rect::from_center_size(at, vec2(16.0, 16.0));
+            icons::paint(painter, r, glyph, icons::Style::regular(ink));
+        }
         painter.text(
-            pos2(x, rect.center().y),
+            pos2(rect.left() + 38.0, rect.center().y),
             Align2::LEFT_CENTER,
             section.label,
-            font,
+            if on { strong } else { body() },
             ink,
         );
         if resp.clicked() {
