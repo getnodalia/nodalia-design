@@ -384,20 +384,19 @@ pub fn badge(ui: &mut Ui, look: &Look, count: u32, strong: bool) {
     } else {
         (color(p.control_bg_hover), color(p.text_secondary))
     };
-    Frame::NONE
-        .fill(fill)
-        .corner_radius(CornerRadius::same(9))
-        .inner_margin(Margin::symmetric(6, 1))
-        .show(ui, |ui| {
-            // Only as tall as its figure, whatever the height of the row around it.
-            ui.spacing_mut().interact_size.y = 0.0;
-            ui.label(
-                RichText::new(text)
-                    .size(font_size::CAPTION)
-                    .color(ink)
-                    .strong(),
-            );
-        });
+    let galley =
+        ui.painter()
+            .layout_no_wrap(text.clone(), FontId::proportional(font_size::CAPTION), ink);
+    // Sized from its figure and painted, so a tall centred row cannot stretch it.
+    let size = vec2(
+        (galley.size().x + 12.0).max(galley.size().y + 4.0),
+        galley.size().y + 2.0,
+    );
+    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    ui.painter().rect_filled(rect, CornerRadius::same(9), fill);
+    ui.painter()
+        .galley(rect.center() - galley.size() / 2.0, galley, ink);
+    response.widget_info(|| WidgetInfo::labeled(Role::Label, true, &text));
 }
 
 /// A small rounded label in a colour pair, painted at its own height whatever the row's.
