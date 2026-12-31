@@ -36,6 +36,8 @@ pub struct Words {
     pub open: &'static str,
     pub see_all: &'static str,
     pub see_less: &'static str,
+    /// The name of a tray of templates, for apps that have them.
+    pub templates: &'static str,
     /// On an empty tray.
     pub empty: &'static str,
 }
@@ -95,6 +97,7 @@ impl Words {
             open: f(self.open),
             see_all: f(self.see_all),
             see_less: f(self.see_less),
+            templates: f(self.templates),
             empty: f(self.empty),
         }
     }
@@ -145,6 +148,7 @@ const EN: Words = Words {
     open: "Open",
     see_all: "See all",
     see_less: "Show less",
+    templates: "Templates",
     empty: "Your work shows up here.",
 };
 
@@ -171,6 +175,7 @@ const AR: Words = Words {
     open: "فتح",
     see_all: "عرض الكل",
     see_less: "عرض أقل",
+    templates: "القوالب",
     empty: "ستظهر أعمالك هنا.",
 };
 
@@ -197,6 +202,7 @@ const BG: Words = Words {
     open: "Отваряне",
     see_all: "Всички",
     see_less: "По-малко",
+    templates: "Шаблони",
     empty: "Тук ще се появят вашите творби.",
 };
 
@@ -223,6 +229,7 @@ const BS: Words = Words {
     open: "Otvori",
     see_all: "Prikaži sve",
     see_less: "Prikaži manje",
+    templates: "Šabloni",
     empty: "Ovdje će se pojaviti vaši radovi.",
 };
 
@@ -249,6 +256,7 @@ const CS: Words = Words {
     open: "Otevřít",
     see_all: "Zobrazit vše",
     see_less: "Zobrazit méně",
+    templates: "Šablony",
     empty: "Tady se objeví vaše práce.",
 };
 
@@ -275,6 +283,7 @@ const DA: Words = Words {
     open: "Åbn",
     see_all: "Vis alle",
     see_less: "Vis færre",
+    templates: "Skabeloner",
     empty: "Dit arbejde vises her.",
 };
 
@@ -301,6 +310,7 @@ const DE: Words = Words {
     open: "Öffnen",
     see_all: "Alle anzeigen",
     see_less: "Weniger anzeigen",
+    templates: "Vorlagen",
     empty: "Hier erscheinen deine Arbeiten.",
 };
 
@@ -327,6 +337,7 @@ const EL: Words = Words {
     open: "Άνοιγμα",
     see_all: "Εμφάνιση όλων",
     see_less: "Λιγότερα",
+    templates: "Πρότυπα",
     empty: "Τα έργα σας θα εμφανίζονται εδώ.",
 };
 
@@ -353,6 +364,7 @@ const ES: Words = Words {
     open: "Abrir",
     see_all: "Ver todo",
     see_less: "Ver menos",
+    templates: "Plantillas",
     empty: "Aquí aparecerán tus trabajos.",
 };
 
@@ -379,6 +391,7 @@ const ET: Words = Words {
     open: "Ava",
     see_all: "Näita kõiki",
     see_less: "Näita vähem",
+    templates: "Mallid",
     empty: "Siia ilmuvad sinu tööd.",
 };
 
@@ -405,6 +418,7 @@ const FI: Words = Words {
     open: "Avaa",
     see_all: "Näytä kaikki",
     see_less: "Näytä vähemmän",
+    templates: "Mallit",
     empty: "Työsi näkyvät tässä.",
 };
 
@@ -431,6 +445,7 @@ const FR: Words = Words {
     open: "Ouvrir",
     see_all: "Tout voir",
     see_less: "Voir moins",
+    templates: "Modèles",
     empty: "Vos travaux apparaîtront ici.",
 };
 
@@ -457,6 +472,7 @@ const HE: Words = Words {
     open: "פתיחה",
     see_all: "הצגת הכול",
     see_less: "הצגת פחות",
+    templates: "תבניות",
     empty: "העבודות שלך יופיעו כאן.",
 };
 
@@ -483,6 +499,7 @@ const HR: Words = Words {
     open: "Otvori",
     see_all: "Prikaži sve",
     see_less: "Prikaži manje",
+    templates: "Predlošci",
     empty: "Ovdje će se pojaviti vaši radovi.",
 };
 
@@ -509,6 +526,7 @@ const HU: Words = Words {
     open: "Megnyitás",
     see_all: "Összes",
     see_less: "Kevesebb",
+    templates: "Sablonok",
     empty: "Itt jelennek meg a munkáid.",
 };
 
@@ -535,6 +553,7 @@ const ID: Words = Words {
     open: "Buka",
     see_all: "Lihat semua",
     see_less: "Lebih sedikit",
+    templates: "Templat",
     empty: "Karya Anda muncul di sini.",
 };
 
@@ -561,6 +580,7 @@ const IT: Words = Words {
     open: "Apri",
     see_all: "Vedi tutto",
     see_less: "Mostra meno",
+    templates: "Modelli",
     empty: "Qui compariranno i tuoi lavori.",
 };
 
@@ -587,6 +607,7 @@ const JA: Words = Words {
     open: "開く",
     see_all: "すべて表示",
     see_less: "少なく表示",
+    templates: "テンプレート",
     empty: "作品はここに表示されます。",
 };
 
@@ -613,6 +634,7 @@ const KA: Words = Words {
     open: "გახსნა",
     see_all: "ყველას ნახვა",
     see_less: "ნაკლების ჩვენება",
+    templates: "შაბლონები",
     empty: "თქვენი ნამუშევრები აქ გამოჩნდება.",
 };
 
@@ -639,6 +661,7 @@ const KO: Words = Words {
     open: "열기",
     see_all: "모두 보기",
     see_less: "간단히 보기",
+    templates: "템플릿",
     empty: "작업한 파일이 여기에 표시됩니다.",
 };
 
@@ -665,6 +688,7 @@ const NB: Words = Words {
     open: "Åpne",
     see_all: "Vis alle",
     see_less: "Vis færre",
+    templates: "Maler",
     empty: "Arbeidene dine vises her.",
 };
 
@@ -691,6 +715,7 @@ const NL: Words = Words {
     open: "Openen",
     see_all: "Alles tonen",
     see_less: "Minder tonen",
+    templates: "Sjablonen",
     empty: "Je werk verschijnt hier.",
 };
 
@@ -717,6 +742,7 @@ const PL: Words = Words {
     open: "Otwórz",
     see_all: "Pokaż wszystko",
     see_less: "Pokaż mniej",
+    templates: "Szablony",
     empty: "Tu pojawią się Twoje prace.",
 };
 
@@ -743,6 +769,7 @@ const PT_BR: Words = Words {
     open: "Abrir",
     see_all: "Ver tudo",
     see_less: "Ver menos",
+    templates: "Modelos",
     empty: "Seus trabalhos aparecem aqui.",
 };
 
@@ -769,6 +796,7 @@ const RO: Words = Words {
     open: "Deschide",
     see_all: "Vezi tot",
     see_less: "Vezi mai puțin",
+    templates: "Șabloane",
     empty: "Lucrările tale apar aici.",
 };
 
@@ -795,6 +823,7 @@ const RU: Words = Words {
     open: "Открыть",
     see_all: "Показать все",
     see_less: "Свернуть",
+    templates: "Шаблоны",
     empty: "Здесь появятся ваши работы.",
 };
 
@@ -821,6 +850,7 @@ const SL: Words = Words {
     open: "Odpri",
     see_all: "Pokaži vse",
     see_less: "Pokaži manj",
+    templates: "Predloge",
     empty: "Tukaj se prikažejo vaša dela.",
 };
 
@@ -847,6 +877,7 @@ const SR: Words = Words {
     open: "Отвори",
     see_all: "Прикажи све",
     see_less: "Прикажи мање",
+    templates: "Шаблони",
     empty: "Овде ће се појавити ваши радови.",
 };
 
@@ -873,6 +904,7 @@ const SR_LATN: Words = Words {
     open: "Otvori",
     see_all: "Prikaži sve",
     see_less: "Prikaži manje",
+    templates: "Šabloni",
     empty: "Ovde će se pojaviti vaši radovi.",
 };
 
@@ -899,6 +931,7 @@ const SV: Words = Words {
     open: "Öppna",
     see_all: "Visa alla",
     see_less: "Visa färre",
+    templates: "Mallar",
     empty: "Dina arbeten visas här.",
 };
 
@@ -925,6 +958,7 @@ const TR: Words = Words {
     open: "Aç",
     see_all: "Tümünü gör",
     see_less: "Daha az göster",
+    templates: "Şablonlar",
     empty: "Çalışmalarınız burada görünür.",
 };
 
@@ -951,6 +985,7 @@ const UK: Words = Words {
     open: "Відкрити",
     see_all: "Показати все",
     see_less: "Згорнути",
+    templates: "Шаблони",
     empty: "Тут з’являться ваші роботи.",
 };
 
@@ -977,6 +1012,7 @@ const VI: Words = Words {
     open: "Mở",
     see_all: "Xem tất cả",
     see_less: "Thu gọn",
+    templates: "Mẫu",
     empty: "Tác phẩm của bạn sẽ hiện ở đây.",
 };
 
@@ -1003,6 +1039,7 @@ const ZH_HANS: Words = Words {
     open: "打开",
     see_all: "查看全部",
     see_less: "收起",
+    templates: "模板",
     empty: "你的作品会显示在这里。",
 };
 
@@ -1029,6 +1066,7 @@ const ZH_HANT: Words = Words {
     open: "開啟",
     see_all: "查看全部",
     see_less: "收合",
+    templates: "範本",
     empty: "你的作品會顯示在這裡。",
 };
 
