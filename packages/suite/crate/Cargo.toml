@@ -1,0 +1,17 @@
+[package]
+name = "nodalia-suite"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+description = "What the apps of a Nodalia suite know of each other: which are installed, how to open one, and the files they opened last."
+repository = "https://github.com/getnodalia/nodalia-design"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Standalone on purpose, like nodalia-update: apps take this crate as a git dependency into their
+# own workspace. It has no toolkit in it.
+[workspace]

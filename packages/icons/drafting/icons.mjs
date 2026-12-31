@@ -86,6 +86,15 @@ const leader = (k, text = 'plate') => {
   k.thin(line(19.8, 8, 25.6, 8));
   k.thin(line(19.8, 12, 24, 12));
 };
+/** A building and a stretch of terrain, for what comes from another program and goes to it. */
+const building = (k) => {
+  k.plate(poly(3, 12, 14, 4, 25, 12, 25, 27, 3, 27));
+  k.plate(rect(7, 16, 5, 11), 'made');
+};
+const terrain = (k) => {
+  k.plate('M3 22C6 12 10 8 14 8C18 8 20 13 27 12L27 27L3 27Z');
+  k.thin('M3 26C8 18 11 14 15 14C18.5 14 21 17.5 27 17');
+};
 const holes = (k, d) => (k.small ? '' : d);
 
 /** name: [group, drawing], sorted by group for reading; the build sorts by name. */
@@ -232,4 +241,38 @@ export const DRAWINGS = {
   support: ['structure', (k) => { k.old(line(4, 7, 28, 7)); k.plate(poly(16, 8, 24, 21, 8, 21), 'made'); k.old(line(4, 24.5, 28, 24.5)); for (const x of [8, 14, 20, 26]) k.thin(line(x, 24.5, x - 3, 28.5)); k.pick(16, 7); }],
   hinge: ['structure', (k) => { k.old(line(3, 24, 13, 18)); k.old(line(19, 14, 29, 8)); k.plate(circle(16, 16, 4.6), 'made'); if (!k.small) k.solid(circle(16, 16, 1.2)); }],
   load: ['structure', (k) => { k.plate(rect(3.5, 21.5, 25, 5)); for (const x of k.small ? [8, 24] : [7, 16, 25]) k.arrow(x, 5.5, x, 20, 'made'); k.dim(line(k.small ? 8 : 7, 5, k.small ? 24 : 25, 5)); }],
+  // Buildings
+  wall: ['building', (k) => { k.plate(poly(3, 13, 21, 4.5, 29, 8.5, 11, 17), 'made'); k.plate(poly(3, 13, 11, 17, 11, 28, 3, 24), 'made'); k.plate(poly(11, 17, 29, 8.5, 29, 19.5, 11, 28), 'made'); if (!k.small) { k.thin(line(11, 22.5, 29, 14)); k.thin(line(17, 14.2, 17, 19.6)); k.thin(line(23, 17, 23, 22.2)); } }],
+  slab: ['building', (k) => { for (const x of k.small ? [6, 26] : [6, 16, 26]) k.old(line(x, x === 16 ? 23 : 18, x, x === 16 ? 29 : 25)); k.plate(poly(3, 13, 16, 6.5, 29, 13, 29, 16.5, 16, 23, 3, 16.5), 'made'); k.dim(line(3, 13, 16, 19.5, 29, 13)); k.dim(line(16, 19.5, 16, 23)); }],
+  column: ['building', (k) => { k.plate(poly(4, 25, 16, 19.5, 28, 25, 16, 30)); k.plate(poly(10.5, 6, 16, 3.5, 21.5, 6, 21.5, 24.5, 16, 27, 10.5, 24.5), 'made'); k.dim(line(10.5, 6, 16, 8.5, 21.5, 6)); k.dim(line(16, 8.5, 16, 27)); }],
+  beam: ['building', (k) => { k.plate(rect(4.5, 15, 5, 13)); k.plate(rect(22.5, 15, 5, 13)); k.plate(rect(2.5, 7.5, 27, 7.5), 'made'); if (!k.small) k.dim(line(2.5, 12, 29.5, 12)); }],
+  door: ['building', (k) => { k.plate(rect(2, 21.5, 6, 5.5)); k.plate(rect(24, 21.5, 6, 5.5)); k.ghost('M24 21.5A16 16 0 0 0 8 5.5'); k.made(line(8, 21.5, 8, 5.5)); k.pick(8, 21.5); }],
+  takeoff: ['building', (k) => { k.plate(rect(4, 3.5, 19, 25, 1.8)); for (const y of k.small ? [10, 18] : [9, 14.5, 20]) { k.pen(line(8, y, 10.5, y), 'made', 2.2); k.pen(line(13.5, y, 19, y), 'ink', 1.5); } k.clear(rect(16.5, 17.5, 12, 11, 1.2), 2.6); k.plate(poly(16.5, 21, 22.5, 18, 28.5, 21, 28.5, 26, 22.5, 29, 16.5, 26), 'made'); k.dim(line(16.5, 21, 22.5, 24, 28.5, 21)); k.dim(line(22.5, 24, 22.5, 29)); }],
+  budget: ['building', (k) => { k.plate(rect(4, 3.5, 19, 25, 1.8)); for (const y of k.small ? [10, 18] : [9, 14.5, 20]) { k.pen(line(8, y, 12.5, y), 'ink', 1.5); k.pen(line(16, y, 19, y), 'made', 2.2); } k.clear(circle(22.5, 22.5, 6.6), 2.4); k.plate(circle(22.5, 22.5, 6.4), 'made'); k.pen('M25.4 19.9A3.8 3.8 0 1 0 25.4 25.1', 'ink', 1.5); k.pen(line(17.8, 21.6, 22.6, 21.6), 'ink', 1.2); k.pen(line(17.8, 23.5, 22.6, 23.5), 'ink', 1.2); }],
+  'building-import': ['building', (k) => { building(k); k.clear(rect(18, 15, 11, 14, 1), 2.4); k.arrow(23.5, 14.5, 23.5, 28.5); }],
+  'building-export': ['building', (k) => { building(k); k.clear(rect(18, 15, 11, 14, 1), 2.4); k.arrow(23.5, 28.8, 23.5, 14.8, 'made'); }],
+  // Civil works
+  'survey-points': ['civil', (k) => { for (const [x, y] of [[6, 24], [13, 13], [24, 22], [26, 8]]) { k.dim(line(x - 3, y, x + 3, y)); k.dim(line(x, y - 3, x, y + 3)); } k.guide(line(6, 24, 13, 13, 26, 8, 24, 22)); k.pick(13, 13); }],
+  surface: ['civil', (k) => { k.plate(poly(3, 21, 11, 9, 20, 13, 14, 25), 'made'); k.plate(poly(11, 9, 22, 4.5, 20, 13), 'made'); k.plate(poly(22, 4.5, 29, 16, 20, 13), 'made'); k.plate(poly(20, 13, 29, 16, 14, 25), 'made'); k.dim(line(11, 9, 14, 25)); if (!k.small) for (const [x, y] of [[3, 21], [11, 9], [22, 4.5], [29, 16], [14, 25]]) k.pick(x, y); }],
+  contours: ['civil', (k) => { k.old('M3 17C3 8 11 4 18 5C26 6 30 11 29 18C28 25 21 29 13 27.5C7 26.3 3 23 3 17Z'); k.made('M8.5 17C8.5 11.5 13 9 18 9.8C23 10.6 25 14 24 18C23 22 18.5 23.8 14 23C10.5 22.3 8.5 20.4 8.5 17Z'); k.plate('M13.5 16.6C13.8 14.6 16 13.8 17.8 14.6C19.6 15.4 19.6 17.6 18 18.6C16 19.8 13.2 18.8 13.5 16.6Z', 'made'); }],
+  'surface-elevation': ['civil', (k) => { k.plate(poly(3, 25, 11, 14, 19, 19, 29, 11, 29, 28, 3, 28)); k.guide(line(19, 19, 19, 7)); k.plate(poly(13.5, 3, 24.5, 3, 19, 10), 'made'); k.pick(19, 19); }],
+  earthwork: ['civil', (k) => { k.plate('M3 17C8 6 13 6 16 17Z', 'made'); k.parts.push({ d: 'M16 17C19 27 25 27 29 17Z', fill: 'pick-fill', stroke: 'pick', width: 1.7 }); k.old(line(2, 17, 30, 17)); }],
+  alignment: ['civil', (k) => { k.ghost(line(3, 26, 15, 6, 29, 20)); k.made('M3 26L9.5 15.2C12.8 9.7 17 8.4 21 12L29 20'); k.pick(3, 26); k.pick(15, 6); k.pick(29, 20); }],
+  'alignment-polyline': ['civil', (k) => { k.old(line(3, 19, 11, 6, 20, 14, 28, 5)); k.made('M4 28L10 19C12.4 15.6 15 15.4 18 18.2C21.4 21.4 23.6 21 26 18L29 14.4'); }],
+  stations: ['civil', (k) => { k.made('M3 25C10 25 12 18 16 14C20 10 24 9 29 9'); for (const [x, y, u, v] of [[8, 23.4, 2, 4.4], [15, 15, 3.6, 3.2], [23.5, 9.8, 1.4, 4.6]]) k.old(line(x - u, y - v, x + u, y + v)); if (!k.small) { k.pen(line(5, 9, 11, 9), 'ink', 1.6); k.pen(line(5, 5.4, 9, 5.4), 'ink', 1.6); } }],
+  'station-offset': ['civil', (k) => { k.old('M3 27C10 27 14 20 17 14C20 8 24 5 29 5'); k.guide(line(15, 18, 25.5, 23.5)); k.snap(15, 18); k.pick(25.5, 23.5); }],
+  profile: ['civil', (k) => { k.thin(line(4, 3.5, 4, 28, 29, 28)); if (!k.small) for (const y of [10, 16, 22]) k.ghost(line(4, y, 29, y)); k.made('M5 24L12 16C15 12.6 18 12.6 21 15L28 8'); k.pick(12, 16); k.pick(21, 15); }],
+  'profile-elevation': ['civil', (k) => { k.thin(line(4, 3.5, 4, 28, 29, 28)); k.old('M5 23C11 21 13 10 18 10C23 10 24 16 29 17'); k.guide(line(18, 28, 18, 10, 4, 10)); k.pick(18, 10); }],
+  'ground-profile': ['civil', (k) => { k.thin(line(4, 3.5, 4, 28)); k.plate('M4 22C8 20 10 11 15 11C20 11 22 18 29 14L29 28L4 28Z', 'made'); }],
+  'cross-section': ['civil', (k) => { k.ghost(line(2.5, 11, 10, 8, 18, 12, 29.5, 7)); k.plate(poly(3, 22, 9, 16, 23, 16, 29, 22, 29, 27, 3, 27)); k.made(line(9, 16, 16, 14.6, 23, 16)); if (!k.small) k.guide(line(16, 4, 16, 28)); }],
+  corridor: ['civil', (k) => { k.plate(poly(2.5, 28, 11, 5, 21, 5, 29.5, 28)); k.plate(poly(8, 28, 13.5, 5, 18.5, 5, 24, 28), 'made'); for (const [a, b] of [[8, 11], [15, 18.6], [23, 27.6]]) k.pen(line(16, a, 16, b), 'halo', 1.8); }],
+  superelevation: ['civil', (k) => { k.guide(line(3, 22, 29, 22)); k.plate(poly(4, 22, 28, 12, 28, 17, 4, 27), 'made'); k.pen('M23 22A19 19 0 0 0 21.6 14.8', 'pick', 1.7); k.pick(4, 22); }],
+  'section-views': ['civil', (k) => { for (const [x, y] of [[3, 4], [17, 4], [3, 17.5], [17, 17.5]]) { k.plate(rect(x, y, 12, 10.5, 1)); k.pen(line(x + 2, y + 7.4, x + 4.4, y + 4.6, x + 7.6, y + 4.6, x + 10, y + 7.4), 'made', 1.8); } }],
+  'design-check': ['civil', (k) => { k.old('M3 24L9.5 13.2C12.8 7.7 17 6.4 21 10L28 17'); k.pen(line(14.5, 22.5, 19.5, 27.5, 28.5, 17.5), 'halo', 5.4); k.pen(line(14.5, 22.5, 19.5, 27.5, 28.5, 17.5), 'snap', 2.8); }],
+  'pipe-network': ['civil', (k) => { for (const d of [line(6, 8, 16, 16), line(26, 7, 16, 16), line(16, 16, 16, 27)]) k.pen(d, 'made', 3.4); for (const [x, y] of [[6, 7.5], [26, 7.5], [16, 16], [16, 26.5]]) k.plate(circle(x, y, 3.4)); }],
+  'pipe-analyze': ['civil', (k) => { k.plate(rect(3, 10, 26, 12, 1), 'made'); k.parts.push({ d: rect(3.8, 16, 24.4, 5.2), fill: 'pick-fill', width: 0 }); k.arrow(7, 18.6, 25, 18.6); k.old(line(3, 7.5, 3, 24.5)); k.old(line(29, 7.5, 29, 24.5)); }],
+  'pipe-size': ['civil', (k) => { k.plate(circle(13, 16, 10), 'made'); k.plate(circle(13, 16, 6.4)); k.dim(line(28, 9, 28, 23)); k.tip(28, 6, 0, -1); k.tip(28, 26, 0, 1); }],
+  'pipe-profile': ['civil', (k) => { k.ghost(line(3, 7, 12, 5, 21, 8, 29, 6)); k.plate(rect(4, 8, 5, 12)); k.plate(rect(23, 9, 5, 18)); k.pen(line(9, 17, 23, 23.4), 'made', 4.2); }],
+  'terrain-import': ['civil', (k) => { terrain(k); k.clear(rect(18, 15, 11, 14, 1), 2.4); k.arrow(23.5, 14.5, 23.5, 28.5); }],
+  'terrain-export': ['civil', (k) => { terrain(k); k.clear(rect(18, 15, 11, 14, 1), 2.4); k.arrow(23.5, 28.8, 23.5, 14.8, 'made'); }],
 };

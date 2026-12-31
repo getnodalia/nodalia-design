@@ -5,8 +5,9 @@ import audio from './audio.mjs';
 import creator from './creator.mjs';
 import engineering from './engineering.mjs';
 import enterprise from './enterprise.mjs';
+import modules from './modules.mjs';
 import office from './office.mjs';
 import system from './system.mjs';
 
 /** Every icon by the suite it was drawn for. Any app can use any of them. */
-export const DRAWINGS = { creator: { ...creator, ...audio }, office, engineering, enterprise, system };
+export const DRAWINGS = { creator: { ...creator, ...audio }, office, engineering: { ...engineering, ...modules }, enterprise, system };

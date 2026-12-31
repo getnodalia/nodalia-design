@@ -1,8 +1,10 @@
-# Suite de ingeniería: Torno, Vortia y Forja
+# Suite de ingeniería: Torno, Forja, Vortia, Ábaco y Circuito
 
-Las tres apps de ingeniería de Nodalia (Torno, CAD 3D paramétrico; Vortia, simulación CFD; Forja,
-dibujo 2D) deben leerse como una sola suite: quien sabe usar una encuentra en el mismo sitio el
-árbol del modelo, las propiedades, la búsqueda de comandos o las preferencias de las otras dos.
+Las cinco apps de ingeniería de Nodalia (Torno, CAD 3D paramétrico; Forja, dibujo 2D; Vortia,
+simulación; Ábaco, cálculo; Circuito, electrónica) deben leerse como una sola suite: quien sabe usar
+una encuentra en el mismo sitio el selector de modo, la búsqueda de comandos, Inicio o las
+preferencias de las otras. El trabajo de cada una manda en su centro: **solo Torno y Forja llevan
+cinta de CAD**; Vortia sigue los pasos del estudio, Ábaco es un cuaderno y Circuito un banco.
 Sobre NDL (islas, tipografía con peso, menú hamburguesa, controles de ventana propios solo en
 Linux, menú global por D-Bus, sin degradados ni brillos) esta página fija lo que comparten.
 
@@ -75,6 +77,12 @@ nodalia_theme::engineering::apply_text_styles(ctx);
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
+El **selector de modo es una isla propia**, a la izquierda de la isla de herramientas y separada de
+ella 8. En Torno y Forja es alta (icono de módulo sobre su nombre, 124 de ancho, tan alta como la
+cinta); en Vortia, Ábaco y Circuito es de una fila (48), como su barra. Los paneles laterales, la
+cinta, el selector y el historial son islas iguales sobre el lienzo, que llega a los bordes. Los
+rótulos van como una frase («Modelo», no «MODELO»).
+
 Medidas en `engineering::layout`. Separación entre islas y con el borde: 8. Radio de isla: 12.
 
 ### Barra de título
@@ -82,8 +90,9 @@ Medidas en `engineering::layout`. Separación entre islas y con el borde: 8. Rad
 De izquierda a derecha: el **icono de la app** (24, en lugar del nombre, que queda como
 etiqueta accesible; `TitleBar::icon`); **Inicio** (casa); **Archivo** (menú de
 documento: nuevo, abrir, guardar, exportar, imprimir); acceso rápido (guardar, deshacer, rehacer: cada app lista solo los que tiene, `TitleBar::quick_access`);
-las **pestañas de documento**; a la derecha la **búsqueda de comandos** (mismo atajo en las tres:
-`Ctrl+K` / `⌘K`), el **menú hamburguesa** (Preferencias, Atajos de teclado, Acerca de) y los
+las **pestañas de documento**; en el centro de la ventana la **búsqueda de comandos** (mismo atajo
+en todas: `Ctrl+K` / `⌘K`), que se aparta de las pestañas y se queda en una lupa cuando no cabe; a la
+derecha el **menú hamburguesa** (Preferencias, Atajos de teclado, Acerca de) y los
 controles de ventana. En Linux, controles NDL redondos salvo que el usuario elija los del
 escritorio; en macOS y Windows, los nativos. El menú de la app se exporta al menú global por
 D-Bus; la barra de menús dentro de la ventana solo aparece si el escritorio no tiene menú global.
@@ -98,6 +107,19 @@ D-Bus; la barra de menús dentro de la ventana solo aparece si el escritorio no 
   icono CAD de 22 sobre la etiqueta, y el nombre del grupo en `caption` debajo, separados por una
   línea fina. Un grupo puede terminar en una flecha que despliega sus herramientas menos usadas.
 - El ribbon se puede plegar a solo pestañas (doble clic en una pestaña), y el estado se recuerda.
+
+### Barra de pasos
+
+Las apps que siguen un proceso en vez de editar un dibujo (Vortia: geometría, malla, física,
+cálculo, resultados) no llevan ribbon. En su lugar, junto a la isla del selector de modo en una fila
+(`engineering::mode`, 48 de alto), va la **barra de pasos** (`engineering::steps`): cada paso con su
+dibujo de 24, su nombre, una línea con cómo está ("7 500 celdas") y una marca si está hecho, en
+marcha o pide atención. El paso abierto lleva el tinte del acento y una línea de 2 abajo. Cualquier
+paso se puede abrir en cualquier momento. Cuando falta sitio se quitan primero las líneas y luego los
+nombres de los pasos que no están abiertos.
+
+La vista ocupa el fondo entero y las islas flotan sobre ella: a la izquierda lo que tiene el paso, a
+la derecha lo que se está editando y abajo la reproducción y las gráficas.
 
 ### Navegador (izquierda)
 
@@ -164,9 +186,14 @@ Implementación: `engineering::menu`.
 
 ## Inicio
 
-Inicio es la vista de Archivo de la suite de oficina (`office::file_view`) dibujada con la tipografía
-de la suite (`engineering::home_look`): isla de navegación a la izquierda y la página en una isla
-al lado. Navegación, en este orden: **Inicio**, **Abrir**, **Ejemplos**, y abajo **Preferencias**.
+La pantalla de Inicio de la suite es `engineering::home`: navegación a la izquierda (`Nav`) y, a su
+lado, saludo, tarjetas para empezar, documentos recientes con su imagen y las otras apps de la suite
+que están instaladas (`nodalia-suite` las encuentra, las abre y comparte los archivos recientes).
+Torno la usa; las demás pasan de la anterior, descrita aquí debajo.
+
+La anterior es la vista de Archivo de la suite de oficina (`office::file_view`) dibujada con la
+tipografía de la suite (`engineering::home_look`): isla de navegación a la izquierda y la página en
+una isla al lado. Navegación, en este orden: **Inicio**, **Abrir**, **Ejemplos**, y abajo **Preferencias**.
 Sin fila de Volver cuando no hay documento abierto.
 
 La página de Inicio, de arriba abajo:
@@ -227,7 +254,12 @@ ventana y abre el enlace que la página devuelve.
 
 ## Iconos
 
-Iconos CAD en `packages/icons`, grupo `cad`: un mismo concepto es el mismo icono en las tres
+Los **iconos de módulo** (`packages/icons/suite/modules.mjs`, `module-*`) son piezas sólidas sin placa
+ni marco, con una en el acento de la app. Las herramientas 3D de Torno son volumétricas, en oro; las
+de dibujo siguen la gramática de Forja (gris lo que ya existe, acento lo que se crea, azul donde se
+pincha). Los componentes eléctricos usan los iconos de sistema de Nodalia.
+
+Iconos CAD en `packages/icons`, grupo `cad`: un mismo concepto es el mismo icono en todas las
 apps (extruir, revolución, malla, sección, cota…). Estilo regular con piezas de acento; los
 iconos de interfaz (casa, guardar, menú) en el estilo grueso de NDL. El conjunto volumétrico
 propio que sustituye a los iconos de Torno bajo licencia de marca se añade ahí.
@@ -281,12 +313,14 @@ borde. La app guarda la selección, las páginas y lo que cuenta como coincidenc
 
 ## Preferencias comunes
 
-Todas las apps de ingeniería usan `engineering::preferences`: una barra lateral de 220 pt con
-buscador y páginas agrupadas (Interfaz, Diseño…), y a la derecha las filas de la página elegida.
-Una fila es una etiqueta con su descripción a la izquierda y el control a la derecha, separadas
-por una línea fina; la sección es un rótulo en versalitas. El buscador mira etiquetas y
-descripciones de todas las páginas a la vez. Las apps que aún no han pasado sus filas usan
-`Cx::block` con las palabras de la página, y las pasan poco a poco.
+Todas las apps de ingeniería usan `engineering::preferences::window`: el título y el buscador en la
+cabecera, las páginas agrupadas (Interfaz, Diseño…) a un lado, los ajustes de la página elegida y
+una línea al pie. La ventana tiene un solo tamaño para todas las páginas y la app la abre con
+`preferences::frame`. `preferences::show` es lo mismo sin cabecera ni pie, para un sitio que ya
+tiene título. Una sección es su nombre y una tarjeta con sus filas: la etiqueta con su descripción
+a la izquierda, el control a la derecha y una línea fina entre una fila y la siguiente. El buscador
+mira etiquetas y descripciones de todas las páginas a la vez. Las apps que aún no han pasado sus
+filas usan `Cx::block` con las palabras de la página, y las pasan poco a poco.
 
 Los controles en reposo y al pasar el puntero no llevan contorno (`flat_controls`): son una
 superficie algo más clara que el panel. El anillo de foco y los separadores se conservan.

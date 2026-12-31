@@ -278,13 +278,25 @@ fn row(ui: &mut Ui, look: &Look, item: &Item, arrow: bool, open: bool) -> Respon
                 },
             ),
         };
-        if let Some(glyph) = name.filter(|_| !drafted).and_then(icons::get) {
-            let accent = if item.enabled {
-                color(p.accent_default)
+        let accent = if item.enabled {
+            color(p.accent_default)
+        } else {
+            tint
+        };
+        if let Some(name) = name.filter(|_| !drafted) {
+            if let Some(glyph) = icons::get(name) {
+                icons::suite::paint_color_tool(painter, slot, glyph, tint, accent);
+            } else if let Some(drawing) = icons::suite::get(name) {
+                // A drawing with no glyph: a module's.
+                icons::suite::paint_color_drawing(painter, slot, drawing, tint, accent);
             } else {
-                tint
-            };
-            icons::suite::paint_color_tool(painter, slot, glyph, tint, accent);
+                // A tool only one app has, drawn by itself among the system's icons.
+                let mut painter = painter.clone();
+                if !item.enabled {
+                    painter.multiply_opacity(0.45);
+                }
+                super::paint_drafting(&painter, slot.expand(1.0), look, name);
+            }
         }
         x += gutter;
     }

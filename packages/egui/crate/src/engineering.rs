@@ -23,12 +23,15 @@
 
 pub mod chart;
 pub mod density;
+pub mod home;
 pub mod menu;
+pub mod mode;
 pub mod preferences;
 pub mod ribbon_fit;
 pub mod sections;
 pub mod semantic;
 pub mod split;
+pub mod steps;
 pub mod workspace;
 
 use std::sync::Arc;
@@ -205,6 +208,11 @@ pub mod layout {
     pub const RIBBON_TABS: f32 = 28.0;
     /// A ribbon tool: 22 pt icon over a one-line label.
     pub const TOOL: egui::Vec2 = egui::Vec2::new(60.0, 48.0);
+    /// A ribbon tool of a CAD editor's tall ribbon ([`super::Look::with_tall_ribbon`]): a 32 pt
+    /// icon over its label.
+    pub const TOOL_TALL: egui::Vec2 = egui::Vec2::new(60.0, 60.0);
+    /// The island of the tall ribbon, and of the mode selector beside it ([`super::mode`]).
+    pub const RIBBON_TALL: f32 = 128.0;
     /// The model tree island on the left.
     pub const BROWSER_WIDTH: f32 = 264.0;
     /// The properties island on the right.
@@ -248,9 +256,10 @@ pub const fn lifted_dark(mut p: Palette) -> Palette {
     const fn rgb(r: u8, g: u8, b: u8) -> Rgba {
         Rgba::new(r, g, b, 255)
     }
-    /// A tenth of the way from `a` to `b`: the selected fill stays a step off the lifted panel.
-    const fn tenth(a: u8, b: u8) -> u8 {
-        ((a as u16 * 9 + b as u16) / 10) as u8
+    /// A sixth of the way from the panel to the accent: the selected fill is the panel with the
+    /// app's colour in it, never a block of saturated colour.
+    const fn sixth(a: u8, b: u8) -> u8 {
+        ((a as u16 * 5 + b as u16) / 6) as u8
     }
     p.surface_window = rgb(25, 27, 33);
     p.surface_panel = rgb(36, 39, 48);
@@ -266,8 +275,8 @@ pub const fn lifted_dark(mut p: Palette) -> Palette {
     p.control_bg_disabled = rgb(36, 39, 48);
     p.control_field_bg = rgb(30, 32, 40);
     p.selection_bg_inactive = rgb(45, 49, 60);
-    let (s, a) = (p.accent_subtle, p.accent_default);
-    p.accent_subtle = rgb(tenth(s.r, a.r), tenth(s.g, a.g), tenth(s.b, a.b));
+    let (s, a) = (p.surface_panel, p.accent_default);
+    p.accent_subtle = rgb(sixth(s.r, a.r), sixth(s.g, a.g), sixth(s.b, a.b));
     p.selection_bg = p.accent_subtle;
     p
 }
@@ -320,6 +329,9 @@ pub struct Look {
     /// Whether ribbon tools and menu rows draw the coloured drafting icon of the name they are
     /// given, larger than a flat one, when there is one. Off by default.
     pub drafting: bool,
+    /// Whether the ribbon's tools take a CAD editor's tall cell, with a larger icon and label.
+    /// Off by default.
+    pub tall: bool,
 }
 
 impl Look {
@@ -327,6 +339,7 @@ impl Look {
         Look {
             palette,
             drafting: false,
+            tall: false,
         }
     }
 
@@ -335,6 +348,31 @@ impl Look {
     pub fn with_drafting(mut self) -> Self {
         self.drafting = true;
         self
+    }
+
+    /// The same look with the tall ribbon of a CAD editor.
+    pub fn with_tall_ribbon(mut self) -> Self {
+        self.tall = true;
+        self
+    }
+
+    /// A ribbon tool's cell.
+    pub fn tool(&self) -> egui::Vec2 {
+        if self.tall {
+            layout::TOOL_TALL
+        } else {
+            layout::TOOL
+        }
+    }
+
+    /// The font of a ribbon tool's label.
+    pub fn tool_label(&self) -> FontId {
+        let size = if self.tall {
+            size::BODY
+        } else {
+            size::CAPTION + 0.5
+        };
+        FontId::new(size, FontFamily::Proportional)
     }
 }
 
@@ -592,32 +630,50 @@ pub fn ribbon_tabs(
 
 /// The size of a ribbon tool: the standard cell, widened when its label needs more room so two
 /// neighbouring labels never overlap ("Compare" next to "Save report").
-fn tool_size(ui: &Ui, text: &str) -> egui::Vec2 {
+fn tool_size(ui: &Ui, look: &Look, text: &str) -> egui::Vec2 {
     let label = ui.painter().layout_no_wrap(
         text.to_owned(),
-        FontId::new(size::CAPTION + 0.5, FontFamily::Proportional),
+        look.tool_label(),
         egui::Color32::PLACEHOLDER,
     );
-    vec2(layout::TOOL.x.max(label.size().x + 14.0), layout::TOOL.y)
+    let cell = look.tool();
+    vec2(cell.x.max(label.size().x + 14.0), cell.y)
+}
+
+/// The surface of a ribbon tool: the accent's tint, with its edge under it, while the tool runs.
+fn tool_surface(painter: &egui::Painter, rect: Rect, look: &Look, active: bool, hovered: bool) {
+    let p = &look.palette;
+    if active {
+        if look.tall {
+            // The edge is the bottom of the same rounded shape, so it follows the corners.
+            painter.rect_filled(rect, layout::ROW_RADIUS, color(p.accent_default));
+            let clip = rect
+                .with_max_y(rect.bottom() - 2.0)
+                .intersect(painter.clip_rect());
+            let top = painter.with_clip_rect(clip);
+            top.rect_filled(rect, layout::ROW_RADIUS, color(p.surface_panel));
+            top.rect_filled(rect, layout::ROW_RADIUS, color(p.accent_subtle));
+        } else {
+            painter.rect_filled(rect, layout::ROW_RADIUS, color(p.accent_subtle));
+        }
+    } else if hovered {
+        painter.rect_filled(rect, layout::ROW_RADIUS, color(p.control_bg_hover));
+    }
 }
 
 /// A ribbon tool: a 22 pt CAD icon (accent parts tinted) over a one-line label.
 pub fn ribbon_tool(ui: &mut Ui, look: &Look, icon: &str, text: &str, active: bool) -> Response {
     let p = &look.palette;
-    let (rect, resp) = ui.allocate_exact_size(tool_size(ui, text), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(tool_size(ui, look, text), Sense::click());
     resp.widget_info(|| WidgetInfo::selected(Role::Button, true, active, text));
     let painter = ui.painter();
-    if active {
-        painter.rect_filled(rect, layout::ROW_RADIUS, color(p.accent_subtle));
-    } else if resp.hovered() {
-        painter.rect_filled(rect, layout::ROW_RADIUS, color(p.control_bg_hover));
-    }
+    tool_surface(painter, rect, look, active, resp.hovered());
     let label = paint_large_tool(painter, rect, look, icon);
     painter.text(
         pos2(rect.center().x, rect.bottom() - label),
         Align2::CENTER_CENTER,
         text,
-        FontId::new(size::CAPTION + 0.5, FontFamily::Proportional),
+        look.tool_label(),
         color(p.text_primary),
     );
     resp
@@ -627,17 +683,21 @@ pub fn ribbon_tool(ui: &mut Ui, look: &Look, icon: &str, text: &str, active: boo
 /// bottom its label is centred. The drafting icon is taller than the flat one, and every tool of
 /// a drafting look leaves it the same room, so labels stay on one line.
 fn paint_large_tool(painter: &egui::Painter, cell: Rect, look: &Look, icon: &str) -> f32 {
-    let at = |side: f32| {
+    let at = |side: f32, top: f32| {
         Rect::from_center_size(
-            pos2(cell.center().x, cell.top() + 1.0 + side / 2.0),
+            pos2(cell.center().x, cell.top() + top + side / 2.0),
             vec2(side, side),
         )
     };
-    if look.drafting && paint_drafting(painter, at(30.0), look, icon) {
-        return 7.0;
+    let (side, top) = if look.tall { (32.0, 4.0) } else { (30.0, 1.0) };
+    if look.drafting && paint_drafting(painter, at(side, top), look, icon) {
+        return if look.tall { 13.0 } else { 7.0 };
     }
-    let flat = Rect::from_center_size(pos2(cell.center().x, cell.top() + 16.0), vec2(22.0, 22.0));
-    paint_flat_tool(painter, flat, look, icon);
+    if look.tall {
+        paint_flat_tool(painter, at(26.0, 7.0), look, icon);
+        return 13.0;
+    }
+    paint_flat_tool(painter, at(22.0, 5.0), look, icon);
     if look.drafting {
         7.0
     } else {
@@ -714,23 +774,24 @@ pub fn paint_volumetric(painter: &egui::Painter, rect: Rect, look: &Look, name: 
 /// icon of the same name when there is no volumetric one.
 pub fn ribbon_tool_3d(ui: &mut Ui, look: &Look, icon: &str, text: &str, active: bool) -> Response {
     let p = &look.palette;
-    let (rect, resp) = ui.allocate_exact_size(tool_size(ui, text), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(tool_size(ui, look, text), Sense::click());
     resp.widget_info(|| WidgetInfo::selected(Role::Button, true, active, text));
     let painter = ui.painter();
-    if active {
-        painter.rect_filled(rect, layout::ROW_RADIUS, color(p.accent_subtle));
-    } else if resp.hovered() {
-        painter.rect_filled(rect, layout::ROW_RADIUS, color(p.control_bg_hover));
-    }
-    let r = Rect::from_center_size(pos2(rect.center().x, rect.top() + 17.0), vec2(30.0, 30.0));
+    tool_surface(painter, rect, look, active, resp.hovered());
+    let (middle, side, label) = if look.tall {
+        (20.0, 34.0, 13.0)
+    } else {
+        (17.0, 30.0, 7.0)
+    };
+    let r = Rect::from_center_size(pos2(rect.center().x, rect.top() + middle), vec2(side, side));
     if !paint_volumetric(painter, r, look, icon) {
         paint_flat_tool(painter, r.shrink(4.0), look, icon);
     }
     painter.text(
-        pos2(rect.center().x, rect.bottom() - 7.0),
+        pos2(rect.center().x, rect.bottom() - label),
         Align2::CENTER_CENTER,
         text,
-        FontId::new(size::CAPTION + 0.5, FontFamily::Proportional),
+        look.tool_label(),
         color(p.text_primary),
     );
     resp
@@ -765,7 +826,7 @@ pub fn ribbon_group<R>(
             row.inner
         })
         .inner;
-    let (rect, _) = ui.allocate_exact_size(vec2(9.0, layout::TOOL.y + 14.0), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(vec2(9.0, look.tool().y + 14.0), Sense::hover());
     ui.painter().line_segment(
         [
             pos2(rect.center().x, rect.top() + 6.0),
@@ -866,19 +927,43 @@ pub struct TitleOutput {
     pub targets: Vec<(TitleAction, Rect)>,
 }
 
+/// A button of the title bar, with the system's icon.
 fn icon_button(ui: &mut Ui, look: &Look, icon: &str, label: &str, size: f32) -> Response {
     let p = &look.palette;
     let (rect, resp) = ui.allocate_exact_size(vec2(size, size), Sense::click());
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), label));
     let painter = ui.painter();
+    let ink = if resp.hovered() {
+        p.text_primary
+    } else {
+        p.text_secondary
+    };
     if resp.hovered() {
         painter.rect_filled(rect, layout::ROW_RADIUS, color(p.control_bg_hover));
     }
-    if let Some(glyph) = icons::get(icon) {
-        let r = Rect::from_center_size(rect.center(), vec2(18.0, 18.0));
-        paint_system(painter, r, look, glyph, color(p.text_primary));
-    }
+    let r = Rect::from_center_size(rect.center(), vec2(18.0, 18.0));
+    paint_named(painter, r, look, icon, color(ink));
     resp
+}
+
+/// Paints the icon called `name` as the suite does: a glyph as [`paint_system`], and a drawing with
+/// no glyph (a module's) with every piece in its colour. False when there is no such icon.
+pub(crate) fn paint_named(
+    painter: &egui::Painter,
+    rect: Rect,
+    look: &Look,
+    name: &str,
+    ink: egui::Color32,
+) -> bool {
+    if let Some(glyph) = icons::get(name) {
+        paint_system(painter, rect, look, glyph, ink);
+    } else if let Some(drawing) = icons::suite::get(name) {
+        let accent = color(look.palette.accent_default);
+        icons::suite::paint_color_drawing(painter, rect, drawing, ink, accent);
+    } else {
+        return paint_drafting(painter, rect, look, name);
+    }
+    true
 }
 
 /// Paints a glyph of the window's own controls (title bar, view bar, settings) as every Nodalia
@@ -915,7 +1000,11 @@ fn text_button(ui: &mut Ui, look: &Look, text: &str) -> Response {
         Align2::CENTER_CENTER,
         text,
         label(),
-        color(p.text_primary),
+        color(if resp.hovered() {
+            p.text_primary
+        } else {
+            p.text_secondary
+        }),
     );
     resp
 }
@@ -939,9 +1028,13 @@ fn document_tab(
     } else {
         p.text_secondary
     };
+    let font = if active {
+        FontId::new(label().size, FontFamily::Name(SEMIBOLD.into()))
+    } else {
+        label()
+    };
     // 12 of padding before the name, 30 for the close button after it.
-    let mut job =
-        egui::text::LayoutJob::simple_singleline(doc.name.to_owned(), label(), color(ink));
+    let mut job = egui::text::LayoutJob::simple_singleline(doc.name.to_owned(), font, color(ink));
     job.wrap = egui::text::TextWrapping::truncate_at_width(TAB_MAX - 42.0);
     let galley = ui.ctx().fonts_mut(|f| f.layout_job(job));
     let width = (galley.size().x + 52.0).clamp(96.0, TAB_MAX);
@@ -962,18 +1055,42 @@ fn document_tab(
     if close_resp.hovered() {
         painter.rect_filled(x, 6.0, color(p.control_bg_pressed));
     }
+    // A tab behind shows its × only under the pointer.
+    let over = resp.hovered() || close_resp.hovered();
     if doc.modified && !close_resp.hovered() {
         painter.circle_filled(x.center(), 3.5, color(p.text_secondary));
-    } else if let Some(glyph) = icons::get("close") {
+    } else if let Some(glyph) = icons::get("close").filter(|_| active || over) {
         let r = Rect::from_center_size(x.center(), vec2(12.0, 12.0));
         icons::paint(painter, r, glyph, icons::Style::bold(color(ink)));
     }
     (resp, close_resp.clicked(), x)
 }
 
+/// The command search's widest in the [`title_bar`], and its width as a lone magnifier.
+const SEARCH_WIDTH: egui::Rangef = egui::Rangef {
+    min: 30.0,
+    max: 360.0,
+};
+
+/// Where the command search goes: in the middle of the window, moved aside and then narrowed
+/// when the tabs or the buttons at the right leave no room there. `free` is what they leave and
+/// `whole` the width its words need: with less than that it is a magnifier alone, never half a
+/// word.
+fn search_rect(middle: egui::Pos2, free: egui::Rangef, whole: f32) -> Rect {
+    let (left, right) = (free.min + 12.0, free.max - 8.0);
+    let room = right - left;
+    let width = if room < whole {
+        SEARCH_WIDTH.min
+    } else {
+        room.min(SEARCH_WIDTH.max)
+    };
+    let x = (middle.x - width / 2.0).max(left).min(right - width);
+    Rect::from_min_size(pos2(x, middle.y - 15.0), vec2(width, 30.0))
+}
+
 /// The window's title bar ([`layout::TITLE_BAR`] high): app name, Home, File, quick access
-/// (save, undo, redo), document tabs with a new-document button, then from the right the
-/// window controls' space, the menu and the command search.
+/// (save, undo, redo), document tabs with a new-document button, the command search in the
+/// middle of the window, then from the right the window controls' space and the menu.
 pub fn title_bar(ui: &mut Ui, look: &Look, bar: &TitleBar) -> TitleOutput {
     title_bar_with(ui, look, bar, |ui, rect| {
         ui.interact(
@@ -1065,7 +1182,10 @@ pub fn title_bar_trailing(
             action = Some(a);
         }
     }
-    ui.add_space(8.0);
+    ui.add_space(6.0);
+    let (line, _) = ui.allocate_exact_size(vec2(1.0, 20.0), Sense::hover());
+    ui.painter().rect_filled(line, 0.0, color(p.border_default));
+    ui.add_space(6.0);
     for (i, doc) in bar.documents.iter().enumerate() {
         let (tab, closed, x) = document_tab(ui, look, doc, bar.active == Some(i), l.close_document);
         targets.push((TitleAction::Document(i), tab.rect));
@@ -1089,27 +1209,47 @@ pub fn title_bar_trailing(
             action = Some(TitleAction::Menu);
         }
         trailing(ui);
-        ui.add_space(4.0);
-        let (r, search) = ui.allocate_exact_size(vec2(200.0, 28.0), Sense::click());
+        let words =
+            ui.painter()
+                .layout_no_wrap(l.search.to_owned(), body(), color(p.text_tertiary));
+        // The magnifier before the words, and room for a key cap after them.
+        let whole = 30.0 + words.size().x + 40.0;
+        let r = search_rect(
+            rect.center(),
+            ui.available_rect_before_wrap().x_range(),
+            whole,
+        );
+        let alone = r.width() < whole.min(SEARCH_WIDTH.max);
+        let search = ui.interact(
+            r,
+            ui.scope_id().with("ndl_eng_title_search"),
+            Sense::click(),
+        );
         search.widget_info(|| WidgetInfo::labeled(Role::SearchInput, true, l.search));
         let painter = ui.painter();
-        let fill = if search.hovered() {
-            p.control_bg_hover
+        let border = if search.hovered() {
+            p.border_default
         } else {
-            p.control_field_bg
+            p.border_subtle
         };
-        painter.rect_filled(r, 14.0, color(fill));
+        painter.rect(
+            r,
+            layout::ROW_RADIUS,
+            color(p.surface_panel),
+            Stroke::new(1.0, color(border)),
+            egui::StrokeKind::Inside,
+        );
         if let Some(glyph) = icons::get("search") {
-            let g = Rect::from_center_size(pos2(r.left() + 16.0, r.center().y), vec2(14.0, 14.0));
+            let x = if alone { r.center().x } else { r.left() + 16.0 };
+            let g = Rect::from_center_size(pos2(x, r.center().y), vec2(14.0, 14.0));
             paint_system(painter, g, look, glyph, color(p.text_secondary));
         }
-        painter.text(
-            pos2(r.left() + 30.0, r.center().y),
-            Align2::LEFT_CENTER,
-            l.search,
-            body(),
-            color(p.text_tertiary),
-        );
+        if !alone {
+            let at = pos2(r.left() + 30.0, r.center().y - words.size().y / 2.0);
+            painter
+                .with_clip_rect(r)
+                .galley(at, words, color(p.text_tertiary));
+        }
         targets.push((TitleAction::Search, r));
         if search.clicked() {
             action = Some(TitleAction::Search);
@@ -1541,6 +1681,18 @@ pub fn recent_documents_with(
 #[cfg(test)]
 mod shell_tests {
     use super::*;
+
+    #[test]
+    fn the_header_search_shows_its_words_whole_or_only_the_magnifier() {
+        let middle = pos2(500.0, 22.0);
+        let roomy = search_rect(middle, egui::Rangef::new(200.0, 900.0), 180.0);
+        assert_eq!((roomy.center().x, roomy.width()), (500.0, 360.0));
+        let tight = search_rect(middle, egui::Rangef::new(600.0, 800.0), 180.0);
+        assert_eq!((tight.left(), tight.right()), (612.0, 792.0));
+        // One point less than the words need.
+        let alone = search_rect(middle, egui::Rangef::new(601.0, 800.0), 180.0);
+        assert_eq!((alone.left(), alone.width()), (613.0, 30.0));
+    }
 
     #[test]
     fn a_recent_thumbnail_is_seen_whole_and_undistorted() {

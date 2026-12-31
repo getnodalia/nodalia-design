@@ -761,3 +761,204 @@ fn apply_dresses_egui_with_the_suite_palette_text_sizes_and_flat_controls() {
         }
     }
 }
+
+/// The command search sits in the middle of the window, and gives way to the tabs and the menu
+/// instead of covering them.
+#[test]
+fn the_title_bar_keeps_the_search_in_the_middle_and_clear_of_the_tabs() {
+    use eng::{Document, TitleAction, TitleBar, TitleLabels};
+    let ctx = egui::Context::default();
+    eng::install_fonts(&ctx);
+    let look = Look::new(Mode::Light.palette_with(Accent::Torno));
+    let documents: [Document; 5] = std::array::from_fn(|_| Document {
+        name: "Soporte de rodamiento",
+        modified: false,
+    });
+    for (width, tabs) in [(1440.0, 1), (1440.0, 5), (1100.0, 2), (900.0, 1)] {
+        let bar = TitleBar {
+            app: "Torno",
+            icon: None,
+            documents: &documents[..tabs],
+            active: Some(0),
+            labels: TitleLabels {
+                home: "Home",
+                file: "File",
+                save: "Save",
+                undo: "Undo",
+                redo: "Redo",
+                new_document: "New",
+                close_document: "Close",
+                search: "Search commands",
+                menu: "Menu",
+            },
+            quick_access: &[],
+            controls_width: 0.0,
+            leading_width: 0.0,
+        };
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(width, 200.0),
+            )),
+            ..Default::default()
+        };
+        let mut targets = Vec::new();
+        let mut out = ctx.run_ui(input, |ui| {
+            targets = eng::title_bar(ui, &look, &bar).targets;
+        });
+        out.textures_delta.clear();
+        let place = |wanted: TitleAction| {
+            targets
+                .iter()
+                .find(|(a, _)| *a == wanted)
+                .map(|(_, r)| *r)
+                .expect("the bar has it")
+        };
+        let search = place(TitleAction::Search);
+        assert!(
+            search.right() < place(TitleAction::Menu).left(),
+            "{width} {tabs}: {search:?}"
+        );
+        assert!(
+            search.left() > place(TitleAction::NewDocument).right(),
+            "{width} {tabs}: {search:?}"
+        );
+        if tabs == 1 && width > 1400.0 {
+            assert!((search.center().x - width / 2.0).abs() < 1.0);
+            assert_eq!(search.width(), 360.0);
+        }
+    }
+}
+
+/// The mode selector opens its list from either form of the island and reports the mode picked;
+/// the tall ribbon's tools are taller than the standard ones.
+#[test]
+fn the_mode_island_opens_its_list_and_reports_the_mode_picked() {
+    use egui::{pos2, vec2, Event, PointerButton, Rect};
+    let ctx = egui::Context::default();
+    eng::install_fonts(&ctx);
+    let look = Look::new(eng::palette(Mode::Light, Accent::Forja));
+    let modes = [
+        eng::mode::Entry {
+            icon: "module-draft",
+            name: "Drawing",
+            line: "2D drafting",
+        },
+        eng::mode::Entry {
+            icon: "module-solid",
+            name: "3D modelling",
+            line: "Solids",
+        },
+    ];
+    let selector = eng::mode::Selector {
+        label: "Mode",
+        modes: &modes,
+        selected: 0,
+    };
+    for size in [
+        vec2(eng::mode::WIDTH, eng::layout::RIBBON_TALL),
+        vec2(180.0, 48.0),
+    ] {
+        let rect = Rect::from_min_size(pos2(8.0, 8.0), size);
+        let frame = |events: Vec<Event>| {
+            let mut picked = None;
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0, 600.0))),
+                events,
+                ..Default::default()
+            };
+            let mut out = ctx.run_ui(input, |ui| {
+                picked = eng::mode::island(ui, &look, rect, &selector);
+            });
+            out.textures_delta.clear();
+            picked
+        };
+        let press = |pos, pressed| Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let click = |pos| {
+            frame(vec![Event::PointerMoved(pos)]);
+            frame(vec![press(pos, true)]);
+            let picked = frame(vec![press(pos, false)]);
+            picked.or_else(|| frame(vec![]))
+        };
+        assert_eq!(click(rect.center()), None, "a click only opens the list");
+        // The second row of the list under the island.
+        let second = pos2(rect.left() + 40.0, rect.bottom() + 8.0 + 46.0 + 20.0);
+        assert_eq!(click(second), Some(1), "{size:?}");
+        // The list is as wide as its rows need, not as the window lets it grow.
+        click(rect.center());
+        let beside = pos2(rect.left() + 400.0, second.y);
+        assert_eq!(click(beside), None, "{size:?}: the list is too wide");
+    }
+    assert!(look.clone().with_tall_ribbon().tool().y > look.tool().y);
+}
+
+/// The steps bar opens the step clicked at every width, never the one already open, and each step
+/// is a tab with its state in its name for a screen reader.
+#[test]
+fn the_steps_bar_opens_the_step_clicked_at_every_width() {
+    use egui::{pos2, vec2, Event, PointerButton, Rect};
+    use eng::steps::{self, State, Step};
+    let ctx = egui::Context::default();
+    eng::install_fonts(&ctx);
+    let look = Look::new(eng::palette(Mode::Dark, Accent::Vortia)).with_drafting();
+    let step = |icon, name, detail, state| Step {
+        icon,
+        name,
+        detail,
+        state,
+    };
+    let items = [
+        step("flow-boundary", "Geometry", "5 patches", State::Done),
+        step("flow-mesh", "Mesh", "7 500 cells", State::Attention),
+        step("flow-solve", "Calculation", "Step 12", State::Running),
+        step("flow-contour", "Results", "", State::Waiting),
+    ];
+    for s in &items {
+        assert!(
+            nodalia_theme::icons::drafting::get(s.icon).is_some(),
+            "{} is not a drafting drawing",
+            s.icon
+        );
+    }
+    for width in [1216.0, 560.0, 260.0] {
+        let rect = Rect::from_min_size(pos2(8.0, 8.0), vec2(width, steps::HEIGHT));
+        let frame = |events: Vec<Event>| {
+            let mut picked = None;
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(1300.0, 600.0))),
+                events,
+                ..Default::default()
+            };
+            let mut out = ctx.run_ui(input, |ui| {
+                picked = steps::bar(ui, &look, rect, &items, 0);
+            });
+            out.textures_delta.clear();
+            picked
+        };
+        let click = |x: f32| {
+            let pos = pos2(x, rect.center().y);
+            let press = |pressed| Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            frame(vec![Event::PointerMoved(pos)]);
+            frame(vec![press(true)]);
+            frame(vec![press(false)])
+        };
+        assert_eq!(click(rect.right() - 10.0), Some(3), "{width}");
+        assert_eq!(click(rect.left() + 10.0), None, "{width}: it is open");
+        assert_eq!(click(rect.right() + 10.0), None, "{width}: outside");
+    }
+    let rect = Rect::from_min_size(pos2(8.0, 8.0), vec2(300.0, steps::HEIGHT));
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        assert_eq!(steps::bar(ui, &look, rect, &[], 0), None, "an empty bar");
+    });
+    out.textures_delta.clear();
+}

@@ -75,12 +75,16 @@ Cada icono se dibuja una vez y tiene dos acabados. El acabado lo decide la suite
 
 Normas para dibujar uno nuevo:
 
-- Se añade en el archivo de la suite para la que nace, dentro de `packages/icons/suite` (`office.mjs`, `creator.mjs`; el sonido en `audio.mjs`, que es parte de Creator); cualquier otra app puede usarlo después. Los ayudantes y las opciones de cada pieza están en `kit.mjs`.
+- Se añade en el archivo de la suite para la que nace, dentro de `packages/icons/suite` (`office.mjs`, `creator.mjs`; el sonido en `audio.mjs`, que es parte de Creator; los módulos en `modules.mjs`, que es parte de Engineering); cualquier otra app puede usarlo después. Los ayudantes y las opciones de cada pieza están en `kit.mjs`.
 - Si el juego funcional ya dibuja esa acción, el icono de suite lleva el mismo nombre. Así una app pasa de uno a otro sin tabla de equivalencias.
 - Tiene que haber un nodo y solo uno por idea. Si hacen falta dos colores para entenderlo en Nodo, el dibujo sobra de detalle.
 - Se mira a 20 px antes de darlo por bueno, en claro y en oscuro.
 - Los colores salen de `TINTS`; un dibujo nunca lleva un color escrito. `accent` es el de la app.
 - Son dibujos originales. No se calca ni se redibuja el icono de otro programa.
+
+### Iconos de módulo
+
+Los selectores de módulo de las apps de ingeniería (Diseño, Render, Fabricación… en Torno; Dibujo, Civil… en Forja) usan los dibujos `module-*` de `modules.mjs`, que se ven a 40 pt o más. Son la pieza sola: ni placa, ni marco, ni un cuadrado con un dibujo dentro. Una de las piezas lleva el acento de la app. Se pintan con `icons::suite::paint_color_drawing`.
 
 La generación corta las juntas y los agujeros de cada pieza y deja solo polígonos rellenos, sin máscaras ni trazos, para que se vean igual en cualquier sistema de dibujo. `npm run build` escribe:
 
@@ -125,6 +129,8 @@ Los editores CAD de Forja y Vortia usan para sus herramientas 2D un juego propio
 - Cada app los ve en sus colores: `drafting::Roles::new` recibe el acento y la superficie. Si el acento ya es azul, como el de Vortia, lo que elige la persona pasa a naranja para que las dos cosas no se confundan.
 - Cada icono tiene dos dibujos sobre una caja de 32: el completo y uno más simple, con trazo más grueso, por debajo de 26 pt.
 - Planos: relleno de un solo tono, sin degradados ni brillos. El volumen sigue siendo solo para los sólidos en 3D.
+- Las apps que calculan usan el mismo lenguaje: `flow-*` para Vortia (contornos, líneas de corriente, malla, condiciones, residuos), `math-*` para Ábaco (con `signal-*` para lo que hace cada bloque de un diagrama, sin caja alrededor, en `blocks.mjs`) y `circuit-*` para Circuito, en `packages/icons/drafting/engineering.mjs`. Los símbolos de los componentes electrónicos (resistencia, condensador...) no son de este juego: Circuito usa los del sistema.
+- El boceto de Torno también es dibujo 2D y usa este mismo juego, con las herramientas y restricciones que solo tiene un boceto paramétrico en `packages/icons/drafting/sketch.mjs`. El volumen queda para las herramientas 3D: una herramienta de boceto nunca es una lámina en perspectiva con un dibujo encima.
 - Para egui, `nodalia_theme::icons::drafting` los dibuja desde datos generados (`packages/egui/scripts/build.mjs`) y ajusta trazos y bordes rectos a los píxeles de la pantalla. `engineering::Look::with_drafting` los activa en la cinta y sus menús, a 30 pt en las herramientas grandes y 20 pt en las pequeñas; `engineering::paint_drafting` pinta uno suelto. `npm run build` escribe los SVG en `dist/drafting/` y `dist/drafting/dark/`.
 
 ## Iconos volumétricos de CAD
