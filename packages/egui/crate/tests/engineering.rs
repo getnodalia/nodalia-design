@@ -860,7 +860,7 @@ fn the_mode_island_opens_its_list_and_reports_the_mode_picked() {
         vec2(180.0, 48.0),
     ] {
         let rect = Rect::from_min_size(pos2(8.0, 8.0), size);
-        let mut frame = |events: Vec<Event>| {
+        let frame = |events: Vec<Event>| {
             let mut picked = None;
             let input = egui::RawInput {
                 screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0, 600.0))),
@@ -879,7 +879,7 @@ fn the_mode_island_opens_its_list_and_reports_the_mode_picked() {
             pressed,
             modifiers: egui::Modifiers::NONE,
         };
-        let mut click = |pos| {
+        let click = |pos| {
             frame(vec![Event::PointerMoved(pos)]);
             frame(vec![press(pos, true)]);
             let picked = frame(vec![press(pos, false)]);

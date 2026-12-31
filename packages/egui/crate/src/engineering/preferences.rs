@@ -3,8 +3,13 @@
 //! through every setting, and a content column of sections and rows. One component, so Forja,
 //! Torno, Vortia, Ábaco, Circuito and Nexo have the same Preferences.
 //!
-//! The rows are flat: the label and its hint on the left, the control on the right, separated by
-//! a hairline. Nothing is outlined; a control that needs a surface gets the field fill.
+//! A section is a name and a card. Its rows are flat: the label and its hint on the left, the
+//! control on the right, a hairline between one and the next. A control that needs a surface gets
+//! the field fill.
+//!
+//! [`window`] is the whole window, the same in every app: the title and the search along the top,
+//! the pages down the side, the settings and a line at the foot. [`show`] is only the pages and
+//! the settings, for a place that has a title of its own.
 //!
 //! A setting that changes how something looks is picked from pictures ([`Cx::cards`],
 //! [`Cx::tiles`]) with the drawings of [`pictures`] or the app's own; a few short words are a
@@ -27,13 +32,16 @@
 
 mod cards;
 pub mod pictures;
+mod window;
 
 pub use cards::{Card, Picture};
+pub use window::{frame, window, Answer, Window};
 
 use std::cell::{Cell, RefCell};
 
-use egui::{vec2, Color32, CornerRadius, Rect, RichText, Sense, Ui, UiBuilder};
+use egui::{pos2, vec2, Rect, RichText, Role, Sense, Stroke, Ui, UiBuilder, WidgetInfo};
 
+use super::home::{nav_row, Nav};
 use super::{body, caption, dialog_title, field, layout, panel_title, Look};
 use crate::{for_egui::color, icons};
 
@@ -98,8 +106,6 @@ pub struct State {
 
 /// Width of the sidebar.
 pub const SIDEBAR_WIDTH: f32 = 220.0;
-/// Height of a row of the sidebar.
-pub const NAV_ROW: f32 = 30.0;
 /// Height of a setting row.
 pub const ROW: f32 = 44.0;
 
@@ -109,6 +115,9 @@ const MIN_TEXT: f32 = 160.0;
 const GAP: f32 = 16.0;
 /// Between the label and its hint.
 const HINT_GAP: f32 = 2.0;
+/// Between the side of a section's card and its rows.
+const CARD_SIDE: f32 = 14.0;
+const CARD_ROUND: f32 = 10.0;
 
 /// Whether a setting with this label and hint answers the (already lower-cased) query.
 pub fn matches(query: &str, label: &str, hint: &str) -> bool {
@@ -123,9 +132,24 @@ pub struct Cx<'a> {
     query: String,
     pending: RefCell<Option<String>>,
     drawn: Cell<usize>,
+    /// The card of the section being drawn: where its surface is painted and where it starts.
+    card: Cell<Option<(egui::layers::ShapeIdx, f32)>>,
+    /// Nothing is in the card yet, so what comes next has no hairline over it.
+    first: Cell<bool>,
 }
 
-impl Cx<'_> {
+impl<'a> Cx<'a> {
+    fn new(look: &'a Look, query: String) -> Self {
+        Cx {
+            look,
+            query,
+            pending: RefCell::new(None),
+            drawn: Cell::new(0),
+            card: Cell::new(None),
+            first: Cell::new(true),
+        }
+    }
+
     /// The colours, for a page that draws something of its own.
     pub fn look(&self) -> &Look {
         self.look
@@ -136,11 +160,46 @@ impl Cx<'_> {
         self.drawn.get()
     }
 
-    /// A titled group of rows. The title is drawn only if one of its rows is.
+    /// A titled group of rows, in a card. Neither is drawn unless one of its rows is.
     pub fn section(&self, ui: &mut Ui, title: &str, rows: impl FnOnce(&mut Ui)) {
         *self.pending.borrow_mut() = Some(title.to_owned());
-        rows(ui);
+        let room = ui.available_rect_before_wrap();
+        let mut inside = ui.new_child(
+            UiBuilder::new()
+                .id_salt((title, "section"))
+                .max_rect(room.shrink2(vec2(CARD_SIDE, 0.0)))
+                .layout(egui::Layout::top_down(egui::Align::Min)),
+        );
+        rows(&mut inside);
         self.pending.borrow_mut().take();
+        // What is wider than the card widens it; a fraction of a point is only rounding.
+        let mut used = inside.min_rect();
+        if used.right() <= room.right() - CARD_SIDE + 1.0 {
+            used.set_right(room.right() - CARD_SIDE);
+        }
+        if let Some((surface, top)) = self.card.take() {
+            let p = &self.look.palette;
+            let card = Rect::from_min_max(
+                pos2(room.left(), top),
+                pos2(used.right() + CARD_SIDE, used.bottom()),
+            );
+            ui.painter().set(
+                surface,
+                egui::epaint::RectShape::new(
+                    card,
+                    CARD_ROUND,
+                    color(p.surface_raised),
+                    Stroke::new(1.0, color(p.border_subtle)),
+                    egui::StrokeKind::Inside,
+                ),
+            );
+        }
+        if used.height() > 0.0 {
+            ui.advance_cursor_after_rect(Rect::from_min_max(
+                room.min,
+                pos2(used.right() + CARD_SIDE, used.bottom()),
+            ));
+        }
     }
 
     /// Existing controls drawn as they are, for an app that has not moved its rows to
@@ -148,8 +207,11 @@ impl Cx<'_> {
     /// the block, space separated) match it.
     pub fn block(&self, ui: &mut Ui, keywords: &str, content: impl FnOnce(&mut Ui)) {
         if self.query.is_empty() || keywords.to_lowercase().contains(&self.query) {
+            self.heading(ui);
             self.drawn.set(self.drawn.get() + 1);
+            ui.add_space(10.0);
             content(ui);
+            ui.add_space(10.0);
         }
     }
 
@@ -168,18 +230,37 @@ impl Cx<'_> {
         Some(self.row_always(ui, label, hint, control))
     }
 
-    /// The title of the section, before its first row that is on screen.
+    /// What goes over a row: the title of the section and the top of its card before the first
+    /// one on screen, a hairline before the others.
     fn heading(&self, ui: &mut Ui) {
-        let Some(title) = self.pending.borrow_mut().take() else {
-            return;
-        };
-        ui.add_space(18.0);
-        ui.label(
-            RichText::new(title)
-                .font(panel_title())
-                .color(color(self.look.palette.text_primary)),
-        );
-        ui.add_space(2.0);
+        let p = &self.look.palette;
+        if let Some(title) = self.pending.borrow_mut().take() {
+            ui.add_space(18.0);
+            let ink = color(p.text_primary);
+            let words = ui
+                .painter()
+                .layout_no_wrap(title.clone(), panel_title(), ink);
+            let (rect, response) =
+                ui.allocate_exact_size(vec2(ui.available_width(), words.size().y), Sense::hover());
+            response.widget_info(|| WidgetInfo::labeled(Role::Heading, true, &title));
+            let at = pos2(rect.left() - CARD_SIDE + 2.0, rect.top());
+            ui.painter().galley(at, words, ink);
+            ui.add_space(5.0);
+            let surface = ui.painter().add(egui::Shape::Noop);
+            self.card.set(Some((surface, ui.cursor().top())));
+            self.first.set(true);
+        }
+        if !self.first.replace(false) {
+            let y = ui.cursor().top() - ui.spacing().item_spacing.y / 2.0;
+            let line = Stroke::new(1.0, color(p.border_subtle));
+            let across = ui.max_rect().x_range();
+            let across = if self.card.get().is_some() {
+                egui::Rangef::new(across.min - CARD_SIDE + 1.0, across.max + CARD_SIDE - 1.0)
+            } else {
+                across
+            };
+            ui.painter().hline(across, y, line);
+        }
     }
 
     /// [`Cx::row`] once the search has been answered.
@@ -246,48 +327,120 @@ impl Cx<'_> {
             );
         }
         ui.advance_cursor_after_rect(row);
-        ui.painter().hline(
-            row.x_range(),
-            row.bottom(),
-            egui::Stroke::new(1.0, color(p.border_subtle)),
-        );
         out
     }
 }
 
-fn nav_row(ui: &mut Ui, look: &Look, text: &str, icon: &str, selected: bool) -> egui::Response {
-    let p = &look.palette;
-    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), NAV_ROW), Sense::click());
-    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, selected, text));
-    let fill = if selected {
-        color(p.control_bg_hover)
-    } else if resp.hovered() {
-        color(p.control_bg_hover).gamma_multiply(0.5)
-    } else {
-        Color32::TRANSPARENT
-    };
-    ui.painter()
-        .rect_filled(rect, CornerRadius::same(layout::ROW_RADIUS as u8), fill);
-    let ink = if selected || resp.hovered() {
-        color(p.text_primary)
-    } else {
-        color(p.text_secondary)
-    };
-    let mut x = 10.0;
-    if let Some(icon) = icons::get(icon) {
-        let at = Rect::from_center_size(rect.left_center() + vec2(18.0, 0.0), vec2(16.0, 16.0));
-        let tint = if selected { color(p.accent_text) } else { ink };
-        super::paint_system(ui.painter(), at, look, icon, tint);
-        x = 34.0;
+/// The pages down the side, each group under its name.
+fn sidebar(ui: &mut Ui, look: &Look, pages: &[Page], state: &mut State) {
+    ui.spacing_mut().item_spacing.y = 2.0;
+    let searching = !state.query.trim().is_empty();
+    // One group needs no name: the title of the window says what the pages are.
+    let named = pages.windows(2).any(|w| w[0].group != w[1].group);
+    let mut group = "";
+    for x in pages {
+        if named && x.group != group {
+            group = x.group;
+            nav_row(ui, look, &Nav::Heading(group), None);
+        }
+        let row = Nav::Item {
+            id: x.id,
+            label: x.label,
+            icon: x.icon,
+            count: "",
+        };
+        let selected = (!searching).then_some(state.page.as_str());
+        if nav_row(ui, look, &row, selected).is_some_and(|(_, r)| r.clicked()) {
+            state.page = x.id.to_owned();
+            state.query.clear();
+        }
     }
-    ui.painter().text(
-        rect.left_center() + vec2(x, 0.0),
-        egui::Align2::LEFT_CENTER,
-        text,
-        body(),
-        ink,
+}
+
+/// The search field, `width` wide.
+fn search(ui: &mut Ui, look: &Look, state: &mut State, labels: &Labels, width: f32) {
+    let mut around = field(look);
+    around.inner_margin.left = 30;
+    let field = ui.add(
+        egui::TextEdit::singleline(&mut state.query)
+            .hint_text(labels.search)
+            .frame(around)
+            .desired_width(width),
     );
-    resp
+    if let Some(glass) = icons::get("search") {
+        let at =
+            Rect::from_center_size(field.rect.left_center() + vec2(16.0, 0.0), vec2(14.0, 14.0));
+        let ink = color(look.palette.text_secondary);
+        icons::paint(ui.painter(), at, glass, icons::Style::regular(ink));
+    }
+    // A screen reader names the field by its purpose, not only by the hint.
+    field.widget_info(|| WidgetInfo::labeled(Role::TextInput, true, labels.search));
+}
+
+/// The selected page or, while searching, every page's rows that answer, in the room `ui` has.
+/// `title` is for a place where the page's name is nowhere else.
+fn column(
+    ui: &mut Ui,
+    look: &Look,
+    pages: &[Page],
+    state: &State,
+    labels: &Labels,
+    title: bool,
+    mut page: impl FnMut(&mut Ui, &Cx, &str),
+) {
+    let p = &look.palette;
+    // The app's own drop-downs, buttons and numbers get the shape of the field beside them.
+    let widgets = &mut ui.visuals_mut().widgets;
+    for w in [
+        &mut widgets.noninteractive,
+        &mut widgets.inactive,
+        &mut widgets.hovered,
+        &mut widgets.active,
+        &mut widgets.open,
+    ] {
+        w.corner_radius = egui::CornerRadius::same(layout::ROW_RADIUS as u8);
+    }
+    ui.spacing_mut().button_padding.y = ui.spacing().button_padding.y.max(5.0);
+    let cx = Cx::new(look, state.query.trim().to_lowercase());
+    let line = |ui: &mut Ui, text: &str, font, ink| {
+        ui.add(egui::Label::new(RichText::new(text).font(font).color(color(ink))).wrap());
+    };
+    if !cx.query.is_empty() {
+        for x in pages {
+            page(ui, &cx, x.id);
+        }
+        if cx.drawn() == 0 {
+            ui.add_space(24.0);
+            line(ui, labels.no_match, body(), p.text_secondary);
+        }
+        return;
+    }
+    if let Some(x) = pages.iter().find(|x| x.id == state.page) {
+        if title {
+            line(ui, x.label, dialog_title(), p.text_primary);
+        }
+        if !x.about.is_empty() {
+            line(ui, x.about, body(), p.text_secondary);
+        }
+    }
+    page(ui, &cx, &state.page);
+}
+
+/// Selects the first page when the one in `state` is not there.
+fn settle(pages: &[Page], state: &mut State) {
+    if !pages.iter().any(|x| x.id == state.page) {
+        state.page = pages.first().map(|x| x.id.to_owned()).unwrap_or_default();
+    }
+}
+
+/// The scroll area of the settings. Each page keeps its own place, so a page never opens half way
+/// down.
+fn scroll(state: &State) -> egui::ScrollArea {
+    let searching = !state.query.trim().is_empty();
+    let place = if searching { "" } else { state.page.as_str() };
+    egui::ScrollArea::both()
+        .id_salt(("ndl_eng_preferences", place))
+        .auto_shrink([false, false])
 }
 
 /// Draw the Preferences: the sidebar on the left, the selected page (or, while searching, every
@@ -298,101 +451,30 @@ pub fn show(
     pages: &[Page],
     state: &mut State,
     labels: &Labels,
-    mut page: impl FnMut(&mut Ui, &Cx, &str),
+    page: impl FnMut(&mut Ui, &Cx, &str),
 ) {
-    let p = &look.palette;
-    if !pages.iter().any(|x| x.id == state.page) {
-        state.page = pages.first().map(|x| x.id.to_owned()).unwrap_or_default();
-    }
+    settle(pages, state);
     let height = ui.available_height().max(240.0);
     ui.horizontal_top(|ui| {
         ui.allocate_ui_with_layout(
             vec2(SIDEBAR_WIDTH, height),
             egui::Layout::top_down(egui::Align::Min),
             |ui| {
-                let search = ui.add(
-                    egui::TextEdit::singleline(&mut state.query)
-                        .hint_text(labels.search)
-                        .frame(field(look))
-                        .desired_width(SIDEBAR_WIDTH),
-                );
-                // A screen reader names the field by its purpose, not only by the hint.
-                search.widget_info(|| {
-                    egui::WidgetInfo::labeled(egui::accesskit::Role::TextInput, true, labels.search)
-                });
+                search(ui, look, state, labels, SIDEBAR_WIDTH);
                 ui.add_space(8.0);
-                let searching = !state.query.trim().is_empty();
-                let mut group = "";
-                for x in pages {
-                    if x.group != group {
-                        group = x.group;
-                        ui.add_space(8.0);
-                        ui.label(
-                            RichText::new(group.to_uppercase())
-                                .font(caption())
-                                .color(color(p.text_tertiary)),
-                        );
-                        ui.add_space(2.0);
-                    }
-                    let selected = !searching && state.page == x.id;
-                    if nav_row(ui, look, x.label, x.icon, selected).clicked() {
-                        state.page = x.id.to_owned();
-                        state.query.clear();
-                    }
-                }
+                sidebar(ui, look, pages, state);
             },
         );
         ui.add_space(12.0);
         // The column takes the room it is given and no more, so the window keeps its size from
         // page to page. A page that is too wide scrolls instead of widening the window.
-        let column = egui::Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), height));
+        let room = Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), height));
         ui.scope_builder(
-            egui::UiBuilder::new()
-                .max_rect(column)
+            UiBuilder::new()
+                .max_rect(room)
                 .layout(egui::Layout::top_down(egui::Align::Min)),
             |ui| {
-                let query = state.query.trim().to_lowercase();
-                let cx = Cx {
-                    look,
-                    query: query.clone(),
-                    pending: RefCell::new(None),
-                    drawn: Cell::new(0),
-                };
-                // Each page keeps its own place, so a page never opens half way down.
-                let place = if query.is_empty() { &state.page } else { "" };
-                egui::ScrollArea::both()
-                    .id_salt(("ndl_eng_preferences", place))
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
-                        if query.is_empty() {
-                            if let Some(x) = pages.iter().find(|x| x.id == state.page) {
-                                ui.label(
-                                    RichText::new(x.label)
-                                        .font(dialog_title())
-                                        .color(color(p.text_primary)),
-                                );
-                                if !x.about.is_empty() {
-                                    let about = RichText::new(x.about)
-                                        .font(body())
-                                        .color(color(p.text_secondary));
-                                    ui.add(egui::Label::new(about).wrap());
-                                }
-                            }
-                            page(ui, &cx, &state.page);
-                        } else {
-                            for x in pages {
-                                page(ui, &cx, x.id);
-                            }
-                            if cx.drawn() == 0 {
-                                ui.add_space(24.0);
-                                ui.label(
-                                    RichText::new(labels.no_match)
-                                        .font(body())
-                                        .color(color(p.text_secondary)),
-                                );
-                            }
-                        }
-                    });
+                scroll(state).show(ui, |ui| column(ui, look, pages, state, labels, true, page));
             },
         );
     });
@@ -504,12 +586,7 @@ mod tests {
         let look = Look::new(crate::Mode::Light.palette_with(crate::Accent::Circuito));
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
             ui.set_max_width(420.0);
-            let cx = Cx {
-                look: &look,
-                query: String::new(),
-                pending: RefCell::new(None),
-                drawn: Cell::new(0),
-            };
+            let cx = Cx::new(&look, String::new());
             let top = ui.cursor().top();
             let hint = "Scales the text and the controls of the whole window, menus included";
             cx.row(ui, "Interface size", hint, |ui| {

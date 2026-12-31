@@ -227,12 +227,6 @@ impl Cx<'_> {
         }
         let out = ui.push_id((label, "stacked"), content).inner;
         ui.add_space(12.0);
-        let y = ui.cursor().top();
-        ui.painter().hline(
-            ui.max_rect().x_range(),
-            y,
-            Stroke::new(1.0, color(p.border_subtle)),
-        );
         out
     }
 

@@ -23,11 +23,9 @@
 //! # }
 //! ```
 
-use egui::{
-    pos2, vec2, Align2, FontFamily, FontId, Rect, Response, Role, Sense, Stroke, Ui, WidgetInfo,
-};
+use egui::{pos2, vec2, Align2, Rect, Response, Role, Sense, Stroke, Ui, WidgetInfo};
 
-use super::{caption, layout, menu, size, Look};
+use super::{caption, layout, menu, Look};
 use crate::{for_egui::color, icons};
 
 /// The part of a large split tool that runs it: the icon. The rest (label and arrow) is the menu.

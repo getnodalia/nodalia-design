@@ -137,7 +137,7 @@ fn nav_height(row: &Nav) -> f32 {
     }
 }
 
-fn nav_row<'a>(
+pub(super) fn nav_row<'a>(
     ui: &mut Ui,
     look: &Look,
     row: &Nav<'a>,
