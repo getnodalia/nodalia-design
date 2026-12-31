@@ -45,8 +45,11 @@
 pub mod account;
 pub mod backend;
 pub mod browser;
+pub mod copies;
+pub mod device;
 pub mod folder;
 pub mod mirror;
+pub mod pairing;
 
 pub mod path;
 pub mod secrets;

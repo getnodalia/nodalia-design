@@ -1,8 +1,10 @@
 # nodalia-cloud
 
+[Servidor propio, cuenta web opcional, cliente de carpeta y Docker Compose](server/README.md). En alfa, con pruebas locales de protocolo. Las apps pueden usar `device::working_copy` para respetar la elección por app, `device::link_device` para guardar una clave en el llavero y `device::CREATE_ACCOUNT` para el alta voluntaria. El servicio público sigue pendiente.
+
 Archivos en la nube de cada persona, para todas las apps de Nodalia: se conecta una nube una vez y Letra, Celdas, Lámina, Papel y el resto ven los mismos archivos desde cualquier equipo.
 
-- **Sin backend y sin coste para Nodalia.** Los archivos viajan solo entre el equipo de la persona y su propia nube.
+- **Modo de nube propia.** Los archivos viajan solo entre el equipo de la persona y su propia nube.
 - **Nubes:** un servidor WebDAV (Nextcloud, ownCloud, un NAS) o una carpeta que otro programa ya sincroniza (iCloud Drive, Dropbox, OneDrive, Syncthing). Cada una implementa [`Backend`](crate/src/backend.rs); las apps no saben cuál hay debajo.
 - **Cuentas compartidas por la suite.** [`Accounts`](crate/src/account.rs) vive en `…/nodalia/cloud.json`, que el Launcher y cada app leen y escriben, así que no hay protocolo entre ellos y funciona sin el Launcher. El archivo no guarda ningún secreto: las contraseñas están en el llavero del sistema bajo el servicio «Nodalia Cloud» (`nodalia-secrets` en macOS, `keyring` en Linux y Windows). Una app puede elegir otra nube, o ninguna, en `…/nodalia/apps/<app>.json`.
 - **Copia de trabajo local.** [`Mirror`](crate/src/mirror.rs) abre y guarda sobre un archivo en la caché: `open` solo descarga si la marca (ETag) del archivo cambió, `save` encola la subida y `flush` envía lo pendiente al volver la conexión. La cola y el último listado de cada carpeta sobreviven a un reinicio, y varias apps abiertas a la vez con la misma cuenta los comparten sin pisarse.

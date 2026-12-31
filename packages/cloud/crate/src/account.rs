@@ -241,8 +241,8 @@ impl Accounts {
         match choice {
             AppChoice::Shared => self.default_account(),
             AppChoice::None => None,
-            // A choice whose account was removed falls back to the shared one.
-            AppChoice::Account(id) => self.get(id).or_else(|| self.default_account()),
+            // Removing a pinned account must never redirect writes to another provider.
+            AppChoice::Account(id) => self.get(id),
         }
     }
 }
@@ -494,9 +494,13 @@ mod tests {
         AppChoice::Shared.save_to(&path).unwrap();
         assert_eq!(AppChoice::load_from(&path), AppChoice::Shared);
         assert!(std::fs::read_to_string(&path).unwrap().contains("ollama"));
-        // An account that was removed falls back to the shared one.
+        // A disconnected private cloud is not consent to switch to a shared provider.
         let gone = AppChoice::Account("gone".into());
-        assert_eq!(accounts.resolve(&gone).unwrap().name, "Dropbox");
+        assert_eq!(accounts.resolve(&gone), None);
+        assert_eq!(
+            accounts.resolve(&AppChoice::Shared).unwrap().name,
+            "Dropbox"
+        );
         let _ = std::fs::remove_dir_all(dir);
     }
 
