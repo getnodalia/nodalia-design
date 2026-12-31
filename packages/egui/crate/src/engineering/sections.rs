@@ -100,11 +100,9 @@ pub fn section_nav(ui: &mut Ui, look: &Look, selected: usize, sections: &[Sectio
         }
         let ink = color(p.text_primary);
         let strong = FontId::new(super::size::BODY, family(Some(SEMIBOLD)));
-        if let Some(glyph) = icons::get(section.icon) {
-            let at = pos2(rect.left() + 19.0, rect.center().y);
-            let r = Rect::from_center_size(at, vec2(16.0, 16.0));
-            icons::paint(painter, r, glyph, icons::Style::regular(ink));
-        }
+        let at = pos2(rect.left() + 19.0, rect.center().y);
+        let r = Rect::from_center_size(at, vec2(18.0, 18.0));
+        super::paint_named(painter, r, look, section.icon, ink);
         painter.text(
             pos2(rect.left() + 38.0, rect.center().y),
             Align2::LEFT_CENTER,

@@ -12,7 +12,7 @@ use egui::{
 use super::{
     body, caption, family, fitted, is_dark, label, layout, whole_in, Look, BOLD, SEMIBOLD,
 };
-use crate::{for_egui::color, icons};
+use crate::for_egui::color;
 
 /// The navigation island's width.
 pub const NAV_WIDTH: f32 = 232.0;
@@ -46,7 +46,7 @@ pub enum Nav<'a> {
     Item {
         id: &'a str,
         label: &'a str,
-        /// An NDL icon name, drawn as an outline; an unknown name draws none.
+        /// An NDL icon name, or a module's drawing; an unknown name draws none.
         icon: &'a str,
         /// How many there are, at the end of the row. Empty for none.
         count: &'a str,
@@ -201,10 +201,8 @@ pub(super) fn nav_row<'a>(
             (38.0, "")
         }
         Nav::Item { icon, count, .. } => {
-            if let Some(glyph) = icons::get(icon) {
-                let at = Rect::from_center_size(pos2(rect.left() + 19.0, y), vec2(16.0, 16.0));
-                icons::paint(painter, at, glyph, icons::Style::regular(ink));
-            }
+            let at = Rect::from_center_size(pos2(rect.left() + 19.0, y), vec2(18.0, 18.0));
+            super::paint_named(painter, at, look, icon, ink);
             (38.0, count)
         }
         Nav::Heading(_) | Nav::Rule => (0.0, ""),
@@ -464,10 +462,10 @@ pub fn documents(
                     } else {
                         picture(ui.painter(), texture, whole, WHOLE, 0.0);
                     }
-                } else if let Some(glyph) = icons::get(document.icon) {
-                    let at = Rect::from_center_size(well.center(), vec2(28.0, 28.0));
+                } else {
+                    let at = Rect::from_center_size(well.center(), vec2(32.0, 32.0));
                     let ink = color(p.text_tertiary);
-                    icons::paint(ui.painter(), at, glyph, icons::Style::regular(ink));
+                    super::paint_named(ui.painter(), at, look, document.icon, ink);
                 }
                 ui.painter().hline(
                     rect.x_range().shrink(1.0),

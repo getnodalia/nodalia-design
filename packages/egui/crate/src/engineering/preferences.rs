@@ -371,7 +371,7 @@ fn search(ui: &mut Ui, look: &Look, state: &mut State, labels: &Labels, width: f
         let at =
             Rect::from_center_size(field.rect.left_center() + vec2(16.0, 0.0), vec2(14.0, 14.0));
         let ink = color(look.palette.text_secondary);
-        icons::paint(ui.painter(), at, glass, icons::Style::regular(ink));
+        super::paint_system(ui.painter(), at, look, glass, ink);
     }
     // A screen reader names the field by its purpose, not only by the hint.
     field.widget_info(|| WidgetInfo::labeled(Role::TextInput, true, labels.search));

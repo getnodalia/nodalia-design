@@ -927,7 +927,7 @@ pub struct TitleOutput {
     pub targets: Vec<(TitleAction, Rect)>,
 }
 
-/// A button of the title bar: a quiet outline, so the bar never competes with the tools.
+/// A button of the title bar, with the system's icon.
 fn icon_button(ui: &mut Ui, look: &Look, icon: &str, label: &str, size: f32) -> Response {
     let p = &look.palette;
     let (rect, resp) = ui.allocate_exact_size(vec2(size, size), Sense::click());
@@ -941,11 +941,29 @@ fn icon_button(ui: &mut Ui, look: &Look, icon: &str, label: &str, size: f32) -> 
     if resp.hovered() {
         painter.rect_filled(rect, layout::ROW_RADIUS, color(p.control_bg_hover));
     }
-    if let Some(glyph) = icons::get(icon) {
-        let r = Rect::from_center_size(rect.center(), vec2(18.0, 18.0));
-        icons::paint(painter, r, glyph, icons::Style::regular(color(ink)));
-    }
+    let r = Rect::from_center_size(rect.center(), vec2(18.0, 18.0));
+    paint_named(painter, r, look, icon, color(ink));
     resp
+}
+
+/// Paints the icon called `name` as the suite does: a glyph as [`paint_system`], and a drawing with
+/// no glyph (a module's) with every piece in its colour. False when there is no such icon.
+pub(crate) fn paint_named(
+    painter: &egui::Painter,
+    rect: Rect,
+    look: &Look,
+    name: &str,
+    ink: egui::Color32,
+) -> bool {
+    if let Some(glyph) = icons::get(name) {
+        paint_system(painter, rect, look, glyph, ink);
+    } else if let Some(drawing) = icons::suite::get(name) {
+        let accent = color(look.palette.accent_default);
+        icons::suite::paint_color_drawing(painter, rect, drawing, ink, accent);
+    } else {
+        return false;
+    }
+    true
 }
 
 /// Paints a glyph of the window's own controls (title bar, view bar, settings) as every Nodalia
@@ -1224,12 +1242,7 @@ pub fn title_bar_trailing(
         if let Some(glyph) = icons::get("search") {
             let x = if alone { r.center().x } else { r.left() + 16.0 };
             let g = Rect::from_center_size(pos2(x, r.center().y), vec2(14.0, 14.0));
-            icons::paint(
-                painter,
-                g,
-                glyph,
-                icons::Style::regular(color(p.text_secondary)),
-            );
+            paint_system(painter, g, look, glyph, color(p.text_secondary));
         }
         if !alone {
             let at = pos2(r.left() + 30.0, r.center().y - words.size().y / 2.0);
