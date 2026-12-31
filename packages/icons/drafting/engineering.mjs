@@ -36,7 +36,7 @@ export const ENGINEERING = {
   'math-fraction': ['maths', (k) => { k.shape(rect(11,4,10,8,1.2)); k.old('M6 16h20'); k.plate(rect(11,20,10,8,1.2),'pick'); }],
   'math-power': ['maths', (k) => { k.plate(rect(5,13,13,14,1.5)); k.shape(rect(20.5,4.5,7.5,8,1.2)); }],
   'math-root': ['maths', (k) => { k.old('M3.5 18l3-1.5 4.5 10L16 5.5h12.5'); k.shape(rect(17.5,11,9.5,14,1.2)); }],
-  'math-matrix': ['maths', (k) => { k.old('M9 4.5H5v23h4M23 4.5h4v23h-4'); for(const y of [10,16,22])for(const x of [11,16,21])k.solid(circle(x,y,x===21&&y===10||x===16&&y===16||x===11&&y===22?1.9:1.9),x===y+0||(x===11&&y===10)||(x===21&&y===22)?'made':'old'); }],
+  'math-matrix': ['maths', (k) => { k.old('M9 4.5H5v23h4M23 4.5h4v23h-4'); for(const y of [10,16,22])for(const x of [11,16,21])k.solid(circle(x,y,1.9),x===y||(x===11&&y===10)||(x===21&&y===22)?'made':'old'); }],
   'math-integral': ['maths', (k) => { k.made('M20.5 6.5c-.6-2-4.5-2.4-5.2 1.5L12.7 24c-.7 4-4.5 3.5-5.2 1.5'); k.plate(rect(19,12.5,9,9,1.2)); }],
   'math-derivative': ['maths', (k) => { k.old('M4 25C12 25 14 7 28 7'); k.made('M7.5 24L25 6.5'); k.snap(16,15.5); }],
   'math-sum': ['maths', (k) => { k.made('M17 9V6H4L11 16L4 26H17V23'); k.plate(rect(20, 11.5, 8.5, 9, 1.2)); }],
