@@ -232,6 +232,8 @@ pub fn file_view_with(
             },
         ))
         .show(ui, |ui| {
+            // The fade at the edges is a rectangle: it would paint over the island's round corners.
+            ui.spacing_mut().scroll.fade.strength = 0.0;
             egui::ScrollArea::vertical()
                 .id_salt("ndl_office_page")
                 .auto_shrink([false, false])
@@ -676,6 +678,37 @@ mod tests {
         };
         let mut output = ctx.run_ui(input, |ui| f(ui));
         output.textures_delta.clear();
+    }
+
+    #[test]
+    fn a_page_that_scrolls_leaves_the_round_corners_alone() {
+        let look = Look::new(Mode::Light.palette_with(Accent::Celdas));
+        let nav = Nav {
+            back: "Back",
+            top: vec![Entry::item("home", "Home", "home")],
+            bottom: vec![],
+            selected: Some("home"),
+        };
+        let ctx = egui::Context::default();
+        let mut meshes = 0;
+        for _ in 0..3 {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(900.0, 400.0))),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                file_view(ui, &look, &nav, |ui| ui.add_space(2000.0));
+            });
+            output.textures_delta.clear();
+            let corner = pos2(900.0 - GAP - 1.0, 400.0 - GAP - 1.0);
+            meshes = output
+                .shapes
+                .iter()
+                .filter(|s| matches!(s.shape, egui::Shape::Mesh(_)))
+                .filter(|s| s.shape.visual_bounding_rect().contains(corner))
+                .count();
+        }
+        assert_eq!(meshes, 0, "a fade paints over the island's corner");
     }
 
     #[test]

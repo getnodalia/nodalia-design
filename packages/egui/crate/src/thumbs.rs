@@ -41,6 +41,13 @@ use egui::{ColorImage, Context, TextureHandle, TextureId, TextureOptions, Vec2};
 /// them are about two megabytes of memory.
 pub const SIZE: u32 = 256;
 
+/// The longer side of a large picture ([`Thumbs::large`]), in pixels: the last document of an office
+/// Home, 420 points wide on a 2x screen.
+pub const LARGE: u32 = 900;
+
+/// Most large pictures the disk cache keeps: Home shows one, so a few cover going back and forth.
+pub const MAX_LARGE: usize = 4;
+
 /// Most files the disk cache keeps.
 pub const MAX_ENTRIES: usize = 300;
 
@@ -66,12 +73,12 @@ pub struct Thumbnail {
 
 impl Thumbnail {
     /// A thumbnail from pixels, or `None` when the size and the data disagree, or it is empty or
-    /// larger than [`SIZE`].
+    /// larger than [`LARGE`].
     pub fn new(width: u32, height: u32, rgba: Vec<u8>) -> Option<Self> {
         let want = (width as usize)
             .checked_mul(height as usize)?
             .checked_mul(4)?;
-        let ok = width > 0 && height > 0 && width.max(height) <= SIZE && rgba.len() == want;
+        let ok = width > 0 && height > 0 && width.max(height) <= LARGE && rgba.len() == want;
         ok.then_some(Self {
             width,
             height,
@@ -83,6 +90,13 @@ impl Thumbnail {
     /// as it is when it already fits. `None` for empty or inconsistent input. Use it when the
     /// app only has a full-size picture.
     pub fn fit(width: u32, height: u32, rgba: &[u8]) -> Option<Self> {
+        Self::fit_to(SIZE, width, height, rgba)
+    }
+
+    /// [`fit`](Self::fit) to another longer side, at most [`LARGE`]: what a [`Thumbs::large`]
+    /// renderer returns.
+    pub fn fit_to(side: u32, width: u32, height: u32, rgba: &[u8]) -> Option<Self> {
+        let side = side.clamp(1, LARGE);
         let want = (width as usize)
             .checked_mul(height as usize)?
             .checked_mul(4)?;
@@ -90,12 +104,12 @@ impl Thumbnail {
             return None;
         }
         let longer = width.max(height);
-        if longer <= SIZE {
+        if longer <= side {
             return Self::new(width, height, rgba.to_vec());
         }
-        let scale = f64::from(SIZE) / f64::from(longer);
-        let w = ((f64::from(width) * scale).round() as u32).clamp(1, SIZE);
-        let h = ((f64::from(height) * scale).round() as u32).clamp(1, SIZE);
+        let scale = f64::from(side) / f64::from(longer);
+        let w = ((f64::from(width) * scale).round() as u32).clamp(1, side);
+        let h = ((f64::from(height) * scale).round() as u32).clamp(1, side);
         let mut out = Vec::with_capacity(w as usize * h as usize * 4);
         for y in 0..h {
             let y0 = (u64::from(y) * u64::from(height) / u64::from(h)) as usize;
@@ -236,13 +250,50 @@ pub struct Thumbs {
     /// Keys in the order they were last asked for, oldest first.
     used: VecDeque<Key>,
     pruned: bool,
+    limits: Limits,
 }
+
+/// How big the pictures are and how many are kept.
+#[derive(Clone, Copy)]
+struct Limits {
+    side: u32,
+    entries: usize,
+    textures: usize,
+}
+
+const SMALL_LIMITS: Limits = Limits {
+    side: SIZE,
+    entries: MAX_ENTRIES,
+    textures: MAX_TEXTURES,
+};
 
 impl Thumbs {
     /// The thumbnails of the app named `app` (`"pluma"`), drawn by `renderer`, cached under the
     /// user's cache folder. Enabled.
     pub fn new(app: &str, renderer: Renderer) -> Self {
         Self::in_dir(cache_dir(app), renderer)
+    }
+
+    /// Large pictures, up to [`LARGE`] pixels, for the one document a Home shows big. `renderer`
+    /// scales with [`Thumbnail::fit_to`]. A cache of its own beside the small ones, of
+    /// [`MAX_LARGE`] files.
+    pub fn large(app: &str, renderer: Renderer) -> Self {
+        Self::large_in_dir(
+            cache_dir(app).map(|d| d.with_file_name("previews")),
+            renderer,
+        )
+    }
+
+    /// Like [`large`](Self::large) with the cache in `dir` (`None`: memory only).
+    pub fn large_in_dir(dir: Option<PathBuf>, renderer: Renderer) -> Self {
+        Self {
+            limits: Limits {
+                side: LARGE,
+                entries: MAX_LARGE,
+                textures: 2,
+            },
+            ..Self::in_dir(dir, renderer)
+        }
     }
 
     /// Like [`new`](Self::new) with the cache in `dir` (`None`: no disk cache, memory only).
@@ -255,6 +306,7 @@ impl Thumbs {
             shown: HashMap::new(),
             used: VecDeque::new(),
             pruned: false,
+            limits: SMALL_LIMITS,
         }
     }
 
@@ -341,7 +393,7 @@ impl Thumbs {
             self.used.remove(i);
         }
         self.used.push_back(key.clone());
-        while self.used.len() > MAX_TEXTURES {
+        while self.used.len() > self.limits.textures {
             if let Some(old) = self.used.pop_front() {
                 self.shown.remove(&old);
             }
@@ -392,9 +444,10 @@ impl Thumbs {
         let dir = self.dir.clone();
         let prune = !std::mem::replace(&mut self.pruned, true);
         let ctx = ctx.clone();
+        let limits = self.limits;
         let started = std::thread::Builder::new()
             .name("nodalia-thumbs".into())
-            .spawn(move || worker(&shared, &renderer, dir.as_deref(), prune, &ctx));
+            .spawn(move || worker(&shared, &renderer, dir.as_deref(), limits, prune, &ctx));
         if started.is_err() {
             // No thread to be had: the cards keep their glyph.
             let mut shared = lock(&self.shared);
@@ -412,11 +465,12 @@ fn worker(
     shared: &Mutex<Shared>,
     renderer: &Renderer,
     dir: Option<&Path>,
+    limits: Limits,
     prune_first: bool,
     ctx: &Context,
 ) {
     if let (true, Some(dir)) = (prune_first, dir) {
-        prune(dir, MAX_ENTRIES, MAX_BYTES);
+        prune(dir, limits.entries, MAX_BYTES);
     }
     loop {
         let key = {
@@ -429,14 +483,14 @@ fn worker(
                 }
             }
         };
-        let outcome = draw(renderer, dir, &key);
+        let outcome = draw(renderer, dir, limits, &key);
         lock(shared).done.push(Done { key, outcome });
         ctx.request_repaint();
     }
 }
 
 /// The picture of `key` from the disk cache, or drawn now and kept there.
-fn draw(renderer: &Renderer, dir: Option<&Path>, key: &Key) -> Outcome {
+fn draw(renderer: &Renderer, dir: Option<&Path>, limits: Limits, key: &Key) -> Outcome {
     if let Some(thumb) = cached(dir, key) {
         return Outcome::Drawn(thumb);
     }
@@ -448,10 +502,14 @@ fn draw(renderer: &Renderer, dir: Option<&Path>, key: &Key) -> Outcome {
         .ok()
         .flatten()
         // A renderer that ignores the size limit gets scaled down, not trusted.
-        .and_then(|t| Thumbnail::fit(t.width, t.height, &t.rgba));
+        .and_then(|t| Thumbnail::fit_to(limits.side, t.width, t.height, &t.rgba));
     match drawn {
         Some(thumb) => {
             store(dir, key, &thumb);
+            // Large pictures are megabytes each, so their few are kept few as they are written.
+            if let (true, Some(dir)) = (limits.side > SIZE, dir) {
+                prune(dir, limits.entries, MAX_BYTES);
+            }
             Outcome::Drawn(thumb)
         }
         None => Outcome::Nothing,
@@ -483,9 +541,33 @@ pub fn paint(
     height: u32,
     fonts: Option<egui::FontDefinitions>,
     background: egui::Color32,
+    draw: impl FnMut(&egui::Painter, egui::Rect),
+) -> Option<Thumbnail> {
+    paint_scaled(width, height, 1.0, SIZE, fonts, background, draw)
+}
+
+/// [`paint`] at `scale` pixels per point (1 to 4), scaled down to `side` pixels: for a large
+/// picture whose text must stay sharp.
+pub fn paint_scaled(
+    width: u32,
+    height: u32,
+    scale: f32,
+    side: u32,
+    fonts: Option<egui::FontDefinitions>,
+    background: egui::Color32,
     mut draw: impl FnMut(&egui::Painter, egui::Rect),
 ) -> Option<Thumbnail> {
-    if width == 0 || height == 0 || width.max(height) > MAX_CANVAS {
+    let scale = if scale.is_finite() {
+        scale.clamp(1.0, 4.0)
+    } else {
+        1.0
+    };
+    let pixels_of = |points: u32| (points as f32 * scale).round() as u32;
+    if width == 0
+        || height == 0
+        || width.max(height) > MAX_CANVAS
+        || pixels_of(width.max(height)) > MAX_CANVAS
+    {
         return None;
     }
     let ctx = Context::default();
@@ -494,10 +576,13 @@ pub fn paint(
     }
     let canvas =
         egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(width as f32, height as f32));
-    let input = egui::RawInput {
+    let mut input = egui::RawInput {
         screen_rect: Some(canvas),
         ..Default::default()
     };
+    if let Some(viewport) = input.viewports.get_mut(&egui::ViewportId::ROOT) {
+        viewport.native_pixels_per_point = Some(scale);
+    }
     let mut output = ctx.run_ui(input, |ui| {
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("thumbnail"));
         draw(&ui.ctx().layer_painter(layer), canvas);
@@ -509,22 +594,27 @@ pub fn paint(
         }
     }
     output.textures_delta.clear();
+    let (width, height) = (pixels_of(width), pixels_of(height));
     let (w, h) = (width as usize, height as usize);
     // Premultiplied, like everything egui hands over.
     let mut pixels = vec![background; w * h];
-    for primitive in ctx.tessellate(output.shapes, 1.0) {
-        let egui::epaint::Primitive::Mesh(mesh) = primitive.primitive else {
+    for primitive in ctx.tessellate(output.shapes, scale) {
+        let egui::epaint::Primitive::Mesh(mut mesh) = primitive.primitive else {
             continue;
         };
         if let Some(texture) = textures.get(&mesh.texture_id) {
-            fill_mesh(&mut pixels, w, h, &mesh, texture, primitive.clip_rect);
+            for v in &mut mesh.vertices {
+                v.pos = (v.pos.to_vec2() * scale).to_pos2();
+            }
+            let clip = primitive.clip_rect * scale;
+            fill_mesh(&mut pixels, w, h, &mesh, texture, clip);
         }
     }
     let rgba: Vec<u8> = pixels
         .iter()
         .flat_map(|p| p.to_srgba_unmultiplied())
         .collect();
-    Thumbnail::fit(width, height, &rgba)
+    Thumbnail::fit_to(side, width, height, &rgba)
 }
 
 /// A whole texture, or a patch of one that is already here.
@@ -885,7 +975,7 @@ mod tests {
     fn new_rejects_mismatched_and_oversized_pixels() {
         assert!(Thumbnail::new(0, 4, vec![]).is_none());
         assert!(Thumbnail::new(2, 2, vec![0; 15]).is_none());
-        assert!(Thumbnail::new(SIZE + 1, 1, vec![0; ((SIZE + 1) * 4) as usize]).is_none());
+        assert!(Thumbnail::new(LARGE + 1, 1, vec![0; ((LARGE + 1) * 4) as usize]).is_none());
         assert!(Thumbnail::new(u32::MAX, u32::MAX, vec![]).is_none());
     }
 
@@ -899,6 +989,58 @@ mod tests {
         assert!(Thumbnail::fit(0, 5, &[]).is_none());
         assert!(Thumbnail::fit(2, 2, &[0; 3]).is_none());
         assert_eq!(Thumbnail::fit(2, 1, &[1; 8]).unwrap().rgba, vec![1; 8]);
+    }
+
+    #[test]
+    fn large_pictures_are_bigger_and_only_a_few_are_kept() {
+        let dir = scratch("large");
+        let files: Vec<PathBuf> = (0..MAX_LARGE + 2)
+            .map(|i| {
+                let file = dir.join(format!("{i}.doc"));
+                std::fs::write(&file, b"x").unwrap();
+                file
+            })
+            .collect();
+        let cache = dir.join("previews");
+        let renderer: Renderer =
+            Arc::new(|_: &Path| Thumbnail::fit_to(LARGE, 2000, 1000, &vec![9; 2000 * 1000 * 4]));
+        let mut thumbs = Thumbs::large_in_dir(Some(cache.clone()), renderer);
+        let ctx = Context::default();
+        for file in &files {
+            let size = wait_for(&mut thumbs, &ctx, file);
+            assert_eq!(size, Vec2::new(LARGE as f32, LARGE as f32 / 2.0));
+        }
+        let kept = std::fs::read_dir(&cache).unwrap().count();
+        assert!(kept <= MAX_LARGE, "{kept} files");
+        assert!(thumbs.shown.len() <= 2);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn wait_for(thumbs: &mut Thumbs, ctx: &Context, file: &Path) -> Vec2 {
+        for _ in 0..500 {
+            if let Some((_, size)) = thumbs.get(ctx, &file.display().to_string()) {
+                return size;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        panic!("no picture of {}", file.display());
+    }
+
+    #[test]
+    fn a_scaled_picture_has_more_pixels_in_the_same_places() {
+        let ink = egui::Color32::from_rgb(200, 30, 40);
+        let paper = egui::Color32::WHITE;
+        let t = paint_scaled(100, 60, 2.0, LARGE, None, paper, |p, canvas| {
+            assert_eq!(canvas.size(), Vec2::new(100.0, 60.0));
+            let half = egui::Rect::from_min_size(canvas.min, Vec2::new(50.0, 60.0));
+            p.rect_filled(half, 0.0, ink);
+        })
+        .unwrap();
+        assert_eq!((t.width, t.height), (200, 120));
+        let at = |x: usize, y: usize| t.rgba[(y * 200 + x) * 4..][..3].to_vec();
+        assert_eq!(at(90, 110), vec![200, 30, 40]);
+        assert_eq!(at(110, 110), vec![255, 255, 255]);
+        assert!(paint_scaled(MAX_CANVAS, 1, 2.0, LARGE, None, paper, |_, _| {}).is_none());
     }
 
     #[test]
