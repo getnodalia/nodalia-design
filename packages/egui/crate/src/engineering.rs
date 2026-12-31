@@ -23,6 +23,7 @@
 
 pub mod chart;
 pub mod density;
+pub mod home;
 pub mod menu;
 pub mod preferences;
 pub mod ribbon_fit;
