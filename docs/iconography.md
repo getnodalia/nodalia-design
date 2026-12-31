@@ -75,7 +75,7 @@ Cada icono se dibuja una vez y tiene dos acabados. El acabado lo decide la suite
 
 Normas para dibujar uno nuevo:
 
-- Se añade en el archivo de la suite para la que nace, dentro de `packages/icons/suite` (`office.mjs`, `creator.mjs`…); cualquier otra app puede usarlo después. Los ayudantes y las opciones de cada pieza están en `kit.mjs`.
+- Se añade en el archivo de la suite para la que nace, dentro de `packages/icons/suite` (`office.mjs`, `creator.mjs`; el sonido en `audio.mjs`, que es parte de Creator); cualquier otra app puede usarlo después. Los ayudantes y las opciones de cada pieza están en `kit.mjs`.
 - Si el juego funcional ya dibuja esa acción, el icono de suite lleva el mismo nombre. Así una app pasa de uno a otro sin tabla de equivalencias.
 - Tiene que haber un nodo y solo uno por idea. Si hacen falta dos colores para entenderlo en Nodo, el dibujo sobra de detalle.
 - Se mira a 20 px antes de darlo por bueno, en claro y en oscuro.
