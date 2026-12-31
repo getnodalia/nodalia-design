@@ -761,3 +761,71 @@ fn apply_dresses_egui_with_the_suite_palette_text_sizes_and_flat_controls() {
         }
     }
 }
+
+/// The command search sits in the middle of the window, and gives way to the tabs and the menu
+/// instead of covering them.
+#[test]
+fn the_title_bar_keeps_the_search_in_the_middle_and_clear_of_the_tabs() {
+    use eng::{Document, TitleAction, TitleBar, TitleLabels};
+    let ctx = egui::Context::default();
+    eng::install_fonts(&ctx);
+    let look = Look::new(Mode::Light.palette_with(Accent::Torno));
+    let documents: [Document; 5] = std::array::from_fn(|_| Document {
+        name: "Soporte de rodamiento",
+        modified: false,
+    });
+    for (width, tabs) in [(1440.0, 1), (1440.0, 5), (1100.0, 2), (900.0, 1)] {
+        let bar = TitleBar {
+            app: "Torno",
+            icon: None,
+            documents: &documents[..tabs],
+            active: Some(0),
+            labels: TitleLabels {
+                home: "Home",
+                file: "File",
+                save: "Save",
+                undo: "Undo",
+                redo: "Redo",
+                new_document: "New",
+                close_document: "Close",
+                search: "Search commands",
+                menu: "Menu",
+            },
+            quick_access: &[],
+            controls_width: 0.0,
+            leading_width: 0.0,
+        };
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(width, 200.0),
+            )),
+            ..Default::default()
+        };
+        let mut targets = Vec::new();
+        let mut out = ctx.run_ui(input, |ui| {
+            targets = eng::title_bar(ui, &look, &bar).targets;
+        });
+        out.textures_delta.clear();
+        let place = |wanted: TitleAction| {
+            targets
+                .iter()
+                .find(|(a, _)| *a == wanted)
+                .map(|(_, r)| *r)
+                .expect("the bar has it")
+        };
+        let search = place(TitleAction::Search);
+        assert!(
+            search.right() < place(TitleAction::Menu).left(),
+            "{width} {tabs}: {search:?}"
+        );
+        assert!(
+            search.left() > place(TitleAction::NewDocument).right(),
+            "{width} {tabs}: {search:?}"
+        );
+        if tabs == 1 && width > 1400.0 {
+            assert!((search.center().x - width / 2.0).abs() < 1.0);
+            assert_eq!(search.width(), 360.0);
+        }
+    }
+}

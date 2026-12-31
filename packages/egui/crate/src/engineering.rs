@@ -866,17 +866,23 @@ pub struct TitleOutput {
     pub targets: Vec<(TitleAction, Rect)>,
 }
 
+/// A button of the title bar: a quiet outline, so the bar never competes with the tools.
 fn icon_button(ui: &mut Ui, look: &Look, icon: &str, label: &str, size: f32) -> Response {
     let p = &look.palette;
     let (rect, resp) = ui.allocate_exact_size(vec2(size, size), Sense::click());
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), label));
     let painter = ui.painter();
+    let ink = if resp.hovered() {
+        p.text_primary
+    } else {
+        p.text_secondary
+    };
     if resp.hovered() {
         painter.rect_filled(rect, layout::ROW_RADIUS, color(p.control_bg_hover));
     }
     if let Some(glyph) = icons::get(icon) {
         let r = Rect::from_center_size(rect.center(), vec2(18.0, 18.0));
-        paint_system(painter, r, look, glyph, color(p.text_primary));
+        icons::paint(painter, r, glyph, icons::Style::regular(color(ink)));
     }
     resp
 }
@@ -915,7 +921,11 @@ fn text_button(ui: &mut Ui, look: &Look, text: &str) -> Response {
         Align2::CENTER_CENTER,
         text,
         label(),
-        color(p.text_primary),
+        color(if resp.hovered() {
+            p.text_primary
+        } else {
+            p.text_secondary
+        }),
     );
     resp
 }
@@ -939,9 +949,13 @@ fn document_tab(
     } else {
         p.text_secondary
     };
+    let font = if active {
+        FontId::new(label().size, FontFamily::Name(SEMIBOLD.into()))
+    } else {
+        label()
+    };
     // 12 of padding before the name, 30 for the close button after it.
-    let mut job =
-        egui::text::LayoutJob::simple_singleline(doc.name.to_owned(), label(), color(ink));
+    let mut job = egui::text::LayoutJob::simple_singleline(doc.name.to_owned(), font, color(ink));
     job.wrap = egui::text::TextWrapping::truncate_at_width(TAB_MAX - 42.0);
     let galley = ui.ctx().fonts_mut(|f| f.layout_job(job));
     let width = (galley.size().x + 52.0).clamp(96.0, TAB_MAX);
@@ -962,18 +976,35 @@ fn document_tab(
     if close_resp.hovered() {
         painter.rect_filled(x, 6.0, color(p.control_bg_pressed));
     }
+    // A tab behind shows its × only under the pointer.
+    let over = resp.hovered() || close_resp.hovered();
     if doc.modified && !close_resp.hovered() {
         painter.circle_filled(x.center(), 3.5, color(p.text_secondary));
-    } else if let Some(glyph) = icons::get("close") {
+    } else if let Some(glyph) = icons::get("close").filter(|_| active || over) {
         let r = Rect::from_center_size(x.center(), vec2(12.0, 12.0));
         icons::paint(painter, r, glyph, icons::Style::bold(color(ink)));
     }
     (resp, close_resp.clicked(), x)
 }
 
+/// The command search's widest and narrowest in the [`title_bar`].
+const SEARCH_WIDTH: egui::Rangef = egui::Rangef {
+    min: 120.0,
+    max: 360.0,
+};
+
+/// Where the command search goes: in the middle of the window, moved aside and then narrowed
+/// when the tabs or the buttons at the right leave no room there. `free` is what they leave.
+fn search_rect(middle: egui::Pos2, free: egui::Rangef) -> Rect {
+    let (left, right) = (free.min + 12.0, free.max - 8.0);
+    let width = (right - left).clamp(SEARCH_WIDTH.min, SEARCH_WIDTH.max);
+    let x = (middle.x - width / 2.0).max(left).min(right - width);
+    Rect::from_min_size(pos2(x, middle.y - 15.0), vec2(width, 30.0))
+}
+
 /// The window's title bar ([`layout::TITLE_BAR`] high): app name, Home, File, quick access
-/// (save, undo, redo), document tabs with a new-document button, then from the right the
-/// window controls' space, the menu and the command search.
+/// (save, undo, redo), document tabs with a new-document button, the command search in the
+/// middle of the window, then from the right the window controls' space and the menu.
 pub fn title_bar(ui: &mut Ui, look: &Look, bar: &TitleBar) -> TitleOutput {
     title_bar_with(ui, look, bar, |ui, rect| {
         ui.interact(
@@ -1065,7 +1096,10 @@ pub fn title_bar_trailing(
             action = Some(a);
         }
     }
-    ui.add_space(8.0);
+    ui.add_space(6.0);
+    let (line, _) = ui.allocate_exact_size(vec2(1.0, 20.0), Sense::hover());
+    ui.painter().rect_filled(line, 0.0, color(p.border_default));
+    ui.add_space(6.0);
     for (i, doc) in bar.documents.iter().enumerate() {
         let (tab, closed, x) = document_tab(ui, look, doc, bar.active == Some(i), l.close_document);
         targets.push((TitleAction::Document(i), tab.rect));
@@ -1089,21 +1123,36 @@ pub fn title_bar_trailing(
             action = Some(TitleAction::Menu);
         }
         trailing(ui);
-        ui.add_space(4.0);
-        let (r, search) = ui.allocate_exact_size(vec2(200.0, 28.0), Sense::click());
+        let r = search_rect(rect.center(), ui.available_rect_before_wrap().x_range());
+        let search = ui.interact(
+            r,
+            ui.scope_id().with("ndl_eng_title_search"),
+            Sense::click(),
+        );
         search.widget_info(|| WidgetInfo::labeled(Role::SearchInput, true, l.search));
         let painter = ui.painter();
-        let fill = if search.hovered() {
-            p.control_bg_hover
+        let border = if search.hovered() {
+            p.border_default
         } else {
-            p.control_field_bg
+            p.border_subtle
         };
-        painter.rect_filled(r, 14.0, color(fill));
+        painter.rect(
+            r,
+            layout::ROW_RADIUS,
+            color(p.surface_panel),
+            Stroke::new(1.0, color(border)),
+            egui::StrokeKind::Inside,
+        );
         if let Some(glyph) = icons::get("search") {
             let g = Rect::from_center_size(pos2(r.left() + 16.0, r.center().y), vec2(14.0, 14.0));
-            paint_system(painter, g, look, glyph, color(p.text_secondary));
+            icons::paint(
+                painter,
+                g,
+                glyph,
+                icons::Style::regular(color(p.text_secondary)),
+            );
         }
-        painter.text(
+        painter.with_clip_rect(r).text(
             pos2(r.left() + 30.0, r.center().y),
             Align2::LEFT_CENTER,
             l.search,

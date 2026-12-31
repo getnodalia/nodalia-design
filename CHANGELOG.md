@@ -27,6 +27,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - Iconos: `grow-font` y `shrink-font` (una A con un triángulo, en lugar de dos letras sueltas) y, para la pestaña Vista de las apps de oficina, `view-outline`, `view-sorter`, `view-reading` y `notes-pane`; todos con composición en color en `icons::composed` (también `fit`, `grayscale`, `gridlines`, `handout-master`, `moon`, `notes-master`, `slide-master`, `view-normal`, `view-notes-page` y `window`).
 
 ### Cambiado
+- `nodalia-theme`: la barra de título de Ingeniería lleva la búsqueda de comandos en el centro de la ventana, más ancha, y se aparta de las pestañas y del menú cuando falta sitio. Los iconos de la barra son de contorno y en gris, la pestaña activa va en negrita y las demás solo muestran su × bajo el puntero.
 - Iconos volumétricos: paleta nueva, con las caras grises de la suite, el oro más vivo y las guías en azul, el color con el que los iconos de dibujo señalan dónde se pincha.
 - `nodalia-theme`: la barra de título, la búsqueda, la barra de vistas y la navegación de Preferencias de Ingeniería, y todos los iconos de Enterprise, usan los dibujos de suite con la pieza en el acento de la app, como Creator y Office. La barra de estado los dibuja en una sola tinta.
 - `nodalia-theme`: en la pantalla de Inicio de las apps de creación la barra de desplazamiento va pegada al borde de la isla, sin cruzar la página ni meterse en las esquinas, y es una cápsula que se ve siempre (`for_egui::capsule_scroll_style`).
