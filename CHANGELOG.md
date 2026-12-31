@@ -6,6 +6,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ### Añadido
 - Acento de Onda (`Accent::Onda`, #14BFCB).
+- Icono de suite `close-file` (cerrar el documento), y `office::nav_icon`, que pinta el icono de una fila del menú Archivo para las apps que dibujan sus propias filas. `office::nav_row` acepta también dibujos de suite sin glifo en el juego funcional.
 - Iconos de suite de audio (`packages/icons/suite/audio.mjs`, suite Creator): 40 dibujos para Onda y cualquier app con sonido: metrónomo, bucle, mezclador, piano roll, vista de sesión, automatización, instrumentos (piano, sintetizador, pads, muestreador), buses y envíos, fundidos y fundido cruzado, cuantizar, transponer, estirar, normalizar, medidor y los efectos (ecualizador, compresor, limitador, puerta, reverb, delay, coro, phaser, filtro, trémolo, bitcrusher, saturación).
 - Iconos de escritorio (`packages/icons/desktop`): el juego del sistema de Nodalix, 540 iconos simbólicos, 83 en color (carpetas, archivos y dispositivos) y 18 de aplicación, dibujados con las piezas y la junta de los de suite. Los generadores escriben un tema de iconos freedesktop.
 - Iconos de suite: 58 dibujos nuevos para lo que aún se veía con el glifo plano: sistema (información, ayuda, cerrar sesión, enlace externo, actualizar, lista, código, teclado, reproducción…), Circuito (esquema, placa, huella, vía, ruta, etiqueta de red, análisis), Código (depurar y sus pasos) y Ábaco (bloques, documento, matriz, integral, suma, función de transferencia…).

@@ -32,8 +32,8 @@
 //! ```
 
 use egui::{
-    pos2, vec2, Align2, CornerRadius, FontFamily, FontId, Frame, Margin, Rect, Response, RichText,
-    Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo,
+    pos2, vec2, Align2, Color32, CornerRadius, FontFamily, FontId, Frame, Margin, Painter, Rect,
+    Response, RichText, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo,
 };
 
 use crate::{component, for_egui::color, icons, Palette};
@@ -335,16 +335,8 @@ pub fn nav_row_with(
         }
         color(p.text_primary)
     };
-    if let Some(icon) = icons::get(icon) {
-        let glyph =
-            Rect::from_center_size(pos2(rect.left() + 22.0, rect.center().y), vec2(18.0, 18.0));
-        let accent = if enabled {
-            color(p.accent_default)
-        } else {
-            ink
-        };
-        icons::suite::paint_tool(painter, glyph, icon, ink, accent);
-    }
+    let glyph = Rect::from_center_size(pos2(rect.left() + 22.0, rect.center().y), vec2(18.0, 18.0));
+    nav_icon(painter, look, glyph, icon, ink, enabled);
     let font = if selected {
         look.bold_font(14.0)
     } else {
@@ -358,6 +350,28 @@ pub fn nav_row_with(
         ink,
     );
     resp
+}
+
+/// The icon of a menu row, for an app that lays out its own rows: the suite drawing called `icon` in
+/// the row's `ink` with its node in the app's accent, or all in `ink` when the row is off.
+pub fn nav_icon(
+    painter: &Painter,
+    look: &Look,
+    rect: Rect,
+    icon: &str,
+    ink: Color32,
+    enabled: bool,
+) {
+    let accent = if enabled {
+        color(look.palette.accent_default)
+    } else {
+        ink
+    };
+    if let Some(icon) = icons::get(icon) {
+        icons::suite::paint_tool(painter, rect, icon, ink, accent);
+    } else if let Some(drawing) = icons::suite::get(icon) {
+        icons::suite::paint_drawing(painter, rect, drawing, ink, accent);
+    }
 }
 
 fn separator(ui: &mut Ui, look: &Look) {
@@ -846,6 +860,28 @@ mod tests {
             "settings",
         ] {
             assert!(icons::get(name).is_some(), "{name}");
+        }
+    }
+
+    /// The side menu of the three apps is one family: no row falls back to a stroked glyph.
+    #[test]
+    fn every_row_of_the_file_menu_has_a_suite_drawing() {
+        for name in [
+            "home",
+            "new",
+            "open",
+            "info",
+            "history",
+            "save",
+            "save-as",
+            "print",
+            "export",
+            "close-file",
+            "user",
+            "help",
+            "settings",
+        ] {
+            assert!(icons::suite::get(name).is_some(), "{name}");
         }
     }
 }
