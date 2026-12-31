@@ -6,6 +6,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ### Añadido
 - Iconos de módulo de ingeniería (`packages/icons/suite/modules.mjs`): 23 dibujos `module-*` para los selectores de módulo de Torno, Forja, Vortia, Ábaco y Circuito. Piezas sólidas sin placa ni marco, con una en el acento de la app. Tinte nuevo `mist` para las caras más claras.
+- `nodalia-theme`: `engineering::home`, la pantalla de Inicio común a la suite de Ingeniería: navegación (`Nav`), saludo, tarjetas para empezar, documentos recientes con su imagen y archivos en lista. Cada app pone sus textos y acciones.
+- `nodalia-suite` (crate nuevo, `packages/suite`): encuentra las otras apps de la suite instaladas en el equipo, las abre con un archivo y comparte entre ellas la lista de archivos recientes. Sin dependencias de interfaz.
 - Acento de Onda (`Accent::Onda`, #14BFCB).
 - Iconos de suite de audio (`packages/icons/suite/audio.mjs`, suite Creator): 40 dibujos para Onda y cualquier app con sonido: metrónomo, bucle, mezclador, piano roll, vista de sesión, automatización, instrumentos (piano, sintetizador, pads, muestreador), buses y envíos, fundidos y fundido cruzado, cuantizar, transponer, estirar, normalizar, medidor y los efectos (ecualizador, compresor, limitador, puerta, reverb, delay, coro, phaser, filtro, trémolo, bitcrusher, saturación).
 - Iconos de escritorio (`packages/icons/desktop`): el juego del sistema de Nodalix, 540 iconos simbólicos, 83 en color (carpetas, archivos y dispositivos) y 18 de aplicación, dibujados con las piezas y la junta de los de suite. Los generadores escriben un tema de iconos freedesktop.
@@ -27,6 +29,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - Iconos: `grow-font` y `shrink-font` (una A con un triángulo, en lugar de dos letras sueltas) y, para la pestaña Vista de las apps de oficina, `view-outline`, `view-sorter`, `view-reading` y `notes-pane`; todos con composición en color en `icons::composed` (también `fit`, `grayscale`, `gridlines`, `handout-master`, `moon`, `notes-master`, `slide-master`, `view-normal`, `view-notes-page` y `window`).
 
 ### Cambiado
+- `nodalia-theme`: la lista de secciones de Ingeniería (`engineering::sections`) usa iconos de línea y marca la elegida con un filo de acento.
+- `nodalia-theme`: la búsqueda de la barra de título de Ingeniería queda como una lupa sola cuando sus palabras no caben.
 - `nodalia-theme`: la barra de título de Ingeniería lleva la búsqueda de comandos en el centro de la ventana, más ancha, y se aparta de las pestañas y del menú cuando falta sitio. Los iconos de la barra son de contorno y en gris, la pestaña activa va en negrita y las demás solo muestran su × bajo el puntero.
 - Iconos volumétricos: paleta nueva, con las caras grises de la suite, el oro más vivo y las guías en azul, el color con el que los iconos de dibujo señalan dónde se pincha.
 - `nodalia-theme`: la barra de título, la búsqueda, la barra de vistas y la navegación de Preferencias de Ingeniería, y todos los iconos de Enterprise, usan los dibujos de suite con la pieza en el acento de la app, como Creator y Office. La barra de estado los dibuja en una sola tinta.
