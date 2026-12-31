@@ -284,6 +284,25 @@ impl Thumbs {
         )
     }
 
+    /// Like [`new`](Self::new) with pictures up to `side` pixels (from [`SIZE`] to [`LARGE`]),
+    /// for a Home that shows its recent files bigger than a card. `renderer` scales with
+    /// [`Thumbnail::fit_to`]. A cache of its own beside the small ones.
+    pub fn sized(app: &str, side: u32, renderer: Renderer) -> Self {
+        let dir = cache_dir(app).map(|d| d.with_file_name(format!("thumbs-{side}")));
+        Self::sized_in_dir(dir, side, renderer)
+    }
+
+    /// Like [`sized`](Self::sized) with the cache in `dir` (`None`: memory only).
+    pub fn sized_in_dir(dir: Option<PathBuf>, side: u32, renderer: Renderer) -> Self {
+        Self {
+            limits: Limits {
+                side: side.clamp(SIZE, LARGE),
+                ..SMALL_LIMITS
+            },
+            ..Self::in_dir(dir, renderer)
+        }
+    }
+
     /// Like [`large`](Self::large) with the cache in `dir` (`None`: memory only).
     pub fn large_in_dir(dir: Option<PathBuf>, renderer: Renderer) -> Self {
         Self {
@@ -1013,6 +1032,22 @@ mod tests {
         let kept = std::fs::read_dir(&cache).unwrap().count();
         assert!(kept <= MAX_LARGE, "{kept} files");
         assert!(thumbs.shown.len() <= 2);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn sized_pictures_keep_their_side_and_every_card() {
+        let dir = scratch("sized");
+        let file = dir.join("a.doc");
+        std::fs::write(&file, b"x").unwrap();
+        let renderer: Renderer =
+            Arc::new(|_: &Path| Thumbnail::fit_to(480, 2000, 1000, &vec![9; 2000 * 1000 * 4]));
+        let mut thumbs = Thumbs::sized_in_dir(Some(dir.join("thumbs-480")), 480, renderer);
+        assert_eq!(
+            wait_for(&mut thumbs, &Context::default(), &file),
+            Vec2::new(480.0, 240.0)
+        );
+        assert_eq!(thumbs.limits.entries, MAX_ENTRIES);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
