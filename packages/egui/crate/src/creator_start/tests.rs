@@ -210,3 +210,22 @@ fn every_language_has_words_of_its_own() {
         }
     }
 }
+
+#[test]
+fn words_can_be_rewritten_for_a_pseudo_locale() {
+    let marked = words("en").map(|_| "x");
+    assert_eq!(marked.code, "en");
+    for kind in [Kind::Animation, Kind::Publication] {
+        assert_eq!(marked.question(kind), "x");
+        assert_eq!(marked.mine(kind), "x");
+    }
+    let rest = [
+        marked.custom,
+        marked.any_size,
+        marked.open,
+        marked.see_all,
+        marked.see_less,
+        marked.empty,
+    ];
+    assert_eq!(rest, ["x"; 6]);
+}

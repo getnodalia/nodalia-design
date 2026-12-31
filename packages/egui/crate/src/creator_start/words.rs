@@ -69,6 +69,36 @@ impl Words {
         }
     }
 
+    /// The same words with every line passed through `f`: an app's pseudo-locale, which tests
+    /// that nothing on screen stays in plain English.
+    pub fn map(&self, mut f: impl FnMut(&'static str) -> &'static str) -> Words {
+        Words {
+            code: self.code,
+            animate: f(self.animate),
+            create: f(self.create),
+            draw: f(self.draw),
+            edit: f(self.edit),
+            motion: f(self.motion),
+            design: f(self.design),
+            develop: f(self.develop),
+            publish: f(self.publish),
+            animations: f(self.animations),
+            images: f(self.images),
+            drawings: f(self.drawings),
+            videos: f(self.videos),
+            compositions: f(self.compositions),
+            designs: f(self.designs),
+            photos: f(self.photos),
+            publications: f(self.publications),
+            custom: f(self.custom),
+            any_size: f(self.any_size),
+            open: f(self.open),
+            see_all: f(self.see_all),
+            see_less: f(self.see_less),
+            empty: f(self.empty),
+        }
+    }
+
     /// The words for how long ago a file changed.
     pub(super) fn ages(&self) -> &'static office_home::Words {
         office_home::words(self.code)
