@@ -5,6 +5,7 @@
 //! Home in every app of a suite lists the others ([`ENGINEERING`]) and the suite's recent files
 //! ([`recent`]).
 
+pub mod others;
 pub mod recent;
 
 use std::path::{Path, PathBuf};
