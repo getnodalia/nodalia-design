@@ -32,8 +32,8 @@
 //! ```
 
 use egui::{
-    pos2, vec2, Align2, CornerRadius, FontFamily, FontId, Frame, Margin, Rect, Response, RichText,
-    Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo,
+    pos2, vec2, Align2, Color32, CornerRadius, FontFamily, FontId, Frame, Margin, Painter, Rect,
+    Response, RichText, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo,
 };
 
 use crate::{component, for_egui::color, icons, Palette};
@@ -232,6 +232,8 @@ pub fn file_view_with(
             },
         ))
         .show(ui, |ui| {
+            // The fade at the edges is a rectangle: it would paint over the island's round corners.
+            ui.spacing_mut().scroll.fade.strength = 0.0;
             egui::ScrollArea::vertical()
                 .id_salt("ndl_office_page")
                 .auto_shrink([false, false])
@@ -333,16 +335,8 @@ pub fn nav_row_with(
         }
         color(p.text_primary)
     };
-    if let Some(icon) = icons::get(icon) {
-        let glyph =
-            Rect::from_center_size(pos2(rect.left() + 22.0, rect.center().y), vec2(18.0, 18.0));
-        let accent = if enabled {
-            color(p.accent_default)
-        } else {
-            ink
-        };
-        icons::suite::paint_tool(painter, glyph, icon, ink, accent);
-    }
+    let glyph = Rect::from_center_size(pos2(rect.left() + 22.0, rect.center().y), vec2(18.0, 18.0));
+    nav_icon(painter, look, glyph, icon, ink, enabled);
     let font = if selected {
         look.bold_font(14.0)
     } else {
@@ -356,6 +350,28 @@ pub fn nav_row_with(
         ink,
     );
     resp
+}
+
+/// The icon of a menu row, for an app that lays out its own rows: the suite drawing called `icon` in
+/// the row's `ink` with its node in the app's accent, or all in `ink` when the row is off.
+pub fn nav_icon(
+    painter: &Painter,
+    look: &Look,
+    rect: Rect,
+    icon: &str,
+    ink: Color32,
+    enabled: bool,
+) {
+    let accent = if enabled {
+        color(look.palette.accent_default)
+    } else {
+        ink
+    };
+    if let Some(icon) = icons::get(icon) {
+        icons::suite::paint_tool(painter, rect, icon, ink, accent);
+    } else if let Some(drawing) = icons::suite::get(icon) {
+        icons::suite::paint_drawing(painter, rect, drawing, ink, accent);
+    }
 }
 
 fn separator(ui: &mut Ui, look: &Look) {
@@ -679,6 +695,37 @@ mod tests {
     }
 
     #[test]
+    fn a_page_that_scrolls_leaves_the_round_corners_alone() {
+        let look = Look::new(Mode::Light.palette_with(Accent::Celdas));
+        let nav = Nav {
+            back: "Back",
+            top: vec![Entry::item("home", "Home", "home")],
+            bottom: vec![],
+            selected: Some("home"),
+        };
+        let ctx = egui::Context::default();
+        let mut meshes = 0;
+        for _ in 0..3 {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(900.0, 400.0))),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                file_view(ui, &look, &nav, |ui| ui.add_space(2000.0));
+            });
+            output.textures_delta.clear();
+            let corner = pos2(900.0 - GAP - 1.0, 400.0 - GAP - 1.0);
+            meshes = output
+                .shapes
+                .iter()
+                .filter(|s| matches!(s.shape, egui::Shape::Mesh(_)))
+                .filter(|s| s.shape.visual_bounding_rect().contains(corner))
+                .count();
+        }
+        assert_eq!(meshes, 0, "a fade paints over the island's corner");
+    }
+
+    #[test]
     fn the_view_draws_every_entry_and_its_page() {
         let look = Look::new(Mode::Dark.palette_with(Accent::Celdas));
         let nav = Nav {
@@ -813,6 +860,28 @@ mod tests {
             "settings",
         ] {
             assert!(icons::get(name).is_some(), "{name}");
+        }
+    }
+
+    /// The side menu of the three apps is one family: no row falls back to a stroked glyph.
+    #[test]
+    fn every_row_of_the_file_menu_has_a_suite_drawing() {
+        for name in [
+            "home",
+            "new",
+            "open",
+            "info",
+            "history",
+            "save",
+            "save-as",
+            "print",
+            "export",
+            "close-file",
+            "user",
+            "help",
+            "settings",
+        ] {
+            assert!(icons::suite::get(name).is_some(), "{name}");
         }
     }
 }

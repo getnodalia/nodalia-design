@@ -102,6 +102,23 @@ jobs:
           cargo test
           cargo test --features egui
 
+  suite-crate:
+    # What the apps of a suite know of each other: which are installed and what they opened last.
+    name: Rust crate nodalia-suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/suite/crate
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Format
+        run: cargo fmt --check
+      - name: Lints
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Tests
+        run: cargo test --locked
+
   gtk-crate:
     name: Rust crate nodalia-gtk (GTK 4.20)
     runs-on: ubuntu-latest

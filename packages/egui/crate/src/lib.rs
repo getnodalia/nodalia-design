@@ -40,6 +40,8 @@ pub mod office_combo;
 #[cfg(feature = "egui")]
 pub mod office_file;
 #[cfg(feature = "egui")]
+pub mod office_home;
+#[cfg(feature = "egui")]
 pub mod office_prefs;
 #[cfg(feature = "egui")]
 pub mod slider;
