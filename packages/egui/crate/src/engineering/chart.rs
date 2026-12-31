@@ -530,7 +530,9 @@ pub fn show(ui: &mut Ui, look: &Look, chart: &Chart, view: &mut ChartView, id: I
         );
         let room = title.right() + 16.0;
         let mut legend_x = bounds.right() - RIGHT;
-        for s in chart.series.iter().rev().take(10) {
+        // A series with no name is the one the title speaks of.
+        let named = chart.series.iter().filter(|s| !s.name.is_empty());
+        for s in named.rev().take(10) {
             let galley =
                 painter.layout_no_wrap(s.name.clone(), mono(11.0), color(p.text_secondary));
             if legend_x - galley.size().x - 30.0 < room {

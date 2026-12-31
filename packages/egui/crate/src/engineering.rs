@@ -256,9 +256,10 @@ pub const fn lifted_dark(mut p: Palette) -> Palette {
     const fn rgb(r: u8, g: u8, b: u8) -> Rgba {
         Rgba::new(r, g, b, 255)
     }
-    /// A tenth of the way from `a` to `b`: the selected fill stays a step off the lifted panel.
-    const fn tenth(a: u8, b: u8) -> u8 {
-        ((a as u16 * 9 + b as u16) / 10) as u8
+    /// A sixth of the way from the panel to the accent: the selected fill is the panel with the
+    /// app's colour in it, never a block of saturated colour.
+    const fn sixth(a: u8, b: u8) -> u8 {
+        ((a as u16 * 5 + b as u16) / 6) as u8
     }
     p.surface_window = rgb(25, 27, 33);
     p.surface_panel = rgb(36, 39, 48);
@@ -274,8 +275,8 @@ pub const fn lifted_dark(mut p: Palette) -> Palette {
     p.control_bg_disabled = rgb(36, 39, 48);
     p.control_field_bg = rgb(30, 32, 40);
     p.selection_bg_inactive = rgb(45, 49, 60);
-    let (s, a) = (p.accent_subtle, p.accent_default);
-    p.accent_subtle = rgb(tenth(s.r, a.r), tenth(s.g, a.g), tenth(s.b, a.b));
+    let (s, a) = (p.surface_panel, p.accent_default);
+    p.accent_subtle = rgb(sixth(s.r, a.r), sixth(s.g, a.g), sixth(s.b, a.b));
     p.selection_bg = p.accent_subtle;
     p
 }
