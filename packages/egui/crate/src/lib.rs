@@ -44,6 +44,8 @@ pub mod office_home;
 #[cfg(feature = "egui")]
 pub mod office_prefs;
 #[cfg(feature = "egui")]
+pub mod shell;
+#[cfg(feature = "egui")]
 pub mod slider;
 #[cfg(feature = "egui")]
 pub mod thumbs;
