@@ -5,6 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- `nodalia-theme`: `enterprise::shell`, la ventana del rediseño de Ágora e Hito: raíl de secciones, barra lateral, página y panel como islas con el mismo hueco, ajustes como pantalla completa (columna fija, grupos en tarjetas), pestañas de panel y filas de lista. Las filas de la barra lateral pasan a 34 puntos.
 - Iconos de escritorio (`packages/icons/desktop`): el juego del sistema de Nodalix, 540 iconos simbólicos, 83 en color (carpetas, archivos y dispositivos) y 18 de aplicación, dibujados con las piezas y la junta de los de suite. Los generadores escriben un tema de iconos freedesktop.
 - Iconos de suite: 58 dibujos nuevos para lo que aún se veía con el glifo plano: sistema (información, ayuda, cerrar sesión, enlace externo, actualizar, lista, código, teclado, reproducción…), Circuito (esquema, placa, huella, vía, ruta, etiqueta de red, análisis), Código (depurar y sus pasos) y Ábaco (bloques, documento, matriz, integral, suma, función de transferencia…).
 - `nodalia-assistant`: el asistente espera al trabajo en segundo plano de la app (una simulación, una exportación) sin congelar la ventana. La app dice con `Host::ready` si una herramienta puede responder ya; mientras no, el chat muestra «En ello», se puede detener, y los demás agentes por MCP siguen trabajando. `ui::preferences_page` dibuja los ajustes sin su título, para las Preferencias cuya página ya se llama Asistente.

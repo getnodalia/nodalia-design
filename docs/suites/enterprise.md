@@ -123,6 +123,12 @@ Cabecera de 44 con el título en seminegrita y, si se puede cerrar, el disco de 
 (`panel_header`), y debajo el contenido de la app: detalles del canal, un hilo o resultados de
 búsqueda (Ágora); la tarea abierta (Hito). Escape la cierra.
 
+### Rediseño: raíl y ajustes como pantalla (`enterprise::shell`)
+
+La ventana pasa a cuatro zonas: raíl de secciones (68 pt), barra lateral de la sección (244 pt), página y panel opcional (312 pt), todas separadas entre sí y de la ventana por el mismo hueco (`Panes`). El espacio de trabajo se elige en la barra superior, junto al nombre de la app.
+
+Los ajustes no son una ventana emergente: ocupan la barra lateral y la página, con las secciones a la izquierda y una columna de anchura fija (`shell::page`) para que nada se mueva ni cambie de tamaño al pasar de una sección a otra. Las preferencias del equipo, la cuenta y la administración del espacio de trabajo viven ahí. Los diálogos quedan para lo breve: crear, confirmar o elegir.
+
 ## Inicio de sesión
 
 Una tarjeta de 380 centrada bajo la barra (`sign_in_page`, `sign_in_card`, `sign_in_head`): icono de

@@ -50,6 +50,7 @@ use crate::{font_size, icons};
 
 pub mod chrome;
 pub mod integrations;
+pub mod shell;
 
 /// The family line the About page shows ("Part of Nodalia · Enterprise"), before translation.
 pub const SUITE: &str = "Enterprise";
@@ -73,7 +74,7 @@ pub mod layout {
     /// The workspace switcher at the head of the sidebar.
     pub const SWITCHER: f32 = 40.0;
     /// A sidebar row (a channel, a project, Overview).
-    pub const ROW: f32 = 30.0;
+    pub const ROW: f32 = 34.0;
     /// The header of a detail island.
     pub const PANEL_HEADER: f32 = 44.0;
     /// The sign-in card's width.
