@@ -5,6 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- `nodalia-theme`: `creator_start`, el Inicio de las apps de Creator: una pregunta grande, hojas en blanco dibujadas a su proporción para empezar, una hoja a medida y los trabajos propios en una bandeja debajo, con una o varias estanterías. Textos en 35 idiomas (borradores sin revisar por nativos). Cada app pone sus hojas, sus trabajos y sus acciones.
 - Iconos de módulo de ingeniería (`packages/icons/suite/modules.mjs`): 23 dibujos `module-*` para los selectores de módulo de Torno, Forja, Vortia, Ábaco y Circuito. Piezas sólidas sin placa ni marco, con una en el acento de la app. Tinte nuevo `mist` para las caras más claras.
 - `nodalia-theme`: `engineering::home`, la pantalla de Inicio común a la suite de Ingeniería: navegación (`Nav`), saludo, tarjetas para empezar, documentos recientes con su imagen y archivos en lista. Cada app pone sus textos y acciones.
 - `nodalia-theme`: `engineering::preferences::window`, la ventana de Preferencias completa y común a la suite de Ingeniería: título y buscador en la cabecera, páginas a un lado, secciones en tarjetas y nota al pie. `preferences::show` también dibuja ya las secciones en tarjetas.

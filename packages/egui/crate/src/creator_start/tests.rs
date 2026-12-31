@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+use super::*;
+use crate::shell::Colors;
+
+const SCREEN: Vec2 = Vec2::new(1440.0, 844.0);
+
+const SHEETS: [Sheet; 4] = [
+    Sheet {
+        name: "HD video",
+        detail: "1280 × 720",
+        size: (1280, 720),
+    },
+    Sheet {
+        name: "Full HD",
+        detail: "1920 × 1080",
+        size: (1920, 1080),
+    },
+    Sheet {
+        name: "Square",
+        detail: "1080 × 1080",
+        size: (1080, 1080),
+    },
+    Sheet {
+        name: "Vertical",
+        detail: "1080 × 1920",
+        size: (1080, 1920),
+    },
+];
+
+fn style() -> Style {
+    Style::new(Colors::new(true, Accent::Anima))
+}
+
+fn works(titles: &[&'static str]) -> Vec<Work<'static>> {
+    titles
+        .iter()
+        .map(|title| Work {
+            title,
+            detail: "Yesterday",
+            ..Work::default()
+        })
+        .collect()
+}
+
+/// Runs frames of a `size` screen with a click at `at`, and returns what was picked.
+fn click(size: Vec2, at: egui::Pos2, home: &Home, state: &mut State) -> Option<Pick> {
+    let ctx = egui::Context::default();
+    let screen = Rect::from_min_size(pos2(0.0, 0.0), size);
+    let button = |pressed| egui::Event::PointerButton {
+        pos: at,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let frames = [
+        vec![],
+        vec![egui::Event::PointerMoved(at)],
+        vec![button(true)],
+        vec![button(false)],
+    ];
+    let mut picked = None;
+    for (i, events) in frames.into_iter().enumerate() {
+        let input = egui::RawInput {
+            screen_rect: Some(screen),
+            time: Some(i as f64 * 0.1),
+            events,
+            ..Default::default()
+        };
+        let out = ctx.run_ui(input, |ui| {
+            if let Some(p) = view(ui, &style(), Accent::Anima, screen, home, state) {
+                picked = Some(p);
+            }
+        });
+        out.drop_without_applying_deltas();
+    }
+    picked
+}
+
+/// Every pick a click somewhere on the screen gives, on a coarse grid.
+fn picks(size: Vec2, home: &Home, state: &State) -> Vec<Pick> {
+    let mut all = Vec::new();
+    let mut y = 6.0;
+    while y < size.y {
+        let mut x = 6.0;
+        while x < size.x {
+            let mut s = state.clone();
+            if let Some(p) = click(size, pos2(x, y), home, &mut s) {
+                if !all.contains(&p) {
+                    all.push(p);
+                }
+            }
+            x += 46.0;
+        }
+        y += 34.0;
+    }
+    all
+}
+
+fn home<'a>(shelves: &'a [Shelf<'a>]) -> Home<'a> {
+    Home {
+        words: words("en"),
+        kind: Kind::Animation,
+        sheets: &SHEETS,
+        custom: true,
+        shelves,
+        extras: &["Sample animation"],
+    }
+}
+
+#[test]
+fn every_sheet_button_and_work_can_be_picked() {
+    let list = works(&["Firefly", "Balloon"]);
+    let shelves = [Shelf::new(&list)];
+    let got = picks(SCREEN, &home(&shelves), &State::default());
+    for want in [
+        Pick::Sheet(0),
+        Pick::Sheet(1),
+        Pick::Sheet(2),
+        Pick::Sheet(3),
+        Pick::Custom,
+        Pick::Open,
+        Pick::Extra(0),
+        Pick::Work { shelf: 0, index: 0 },
+        Pick::Work { shelf: 0, index: 1 },
+    ] {
+        assert!(got.contains(&want), "{want:?} is missing from {got:?}");
+    }
+}
+
+#[test]
+fn a_missing_file_is_not_opened() {
+    let list = [Work {
+        title: "Gone",
+        detail: "Not available",
+        missing: true,
+        ..Work::default()
+    }];
+    let shelves = [Shelf::new(&list)];
+    let got = picks(SCREEN, &home(&shelves), &State::default());
+    assert!(
+        !got.iter().any(|p| matches!(p, Pick::Work { .. })),
+        "{got:?}"
+    );
+}
+
+#[test]
+fn a_narrow_window_wraps_the_sheets_and_keeps_them_inside() {
+    let (placed, height) = arrange(&SHEETS, true, 520.0, 200.0);
+    assert_eq!(placed.len(), 5);
+    assert!(
+        placed.iter().any(|p| p.column.top() > 0.0),
+        "no second row: {placed:?}"
+    );
+    for p in &placed {
+        assert!(p.column.left() >= 0.0 && p.column.right() <= 520.0, "{p:?}");
+        assert!(p.paper.y <= p.column.height() + 0.5, "{p:?}");
+    }
+    assert!(height > 200.0);
+}
+
+#[test]
+fn sheets_keep_their_shape_and_their_order_of_size() {
+    let (placed, _) = arrange(&SHEETS, false, 2000.0, 250.0);
+    for (p, s) in placed.iter().zip(&SHEETS) {
+        let want = s.size.0 as f32 / s.size.1 as f32;
+        assert!((p.paper.x / p.paper.y - want).abs() < 0.01, "{p:?}");
+    }
+    assert!(placed[0].paper.x < placed[1].paper.x);
+    assert!(arrange(&[], false, 800.0, 200.0).0.is_empty());
+}
+
+#[test]
+fn odd_sizes_and_empty_lists_do_not_break_it() {
+    let sheets = [Sheet {
+        name: "Nothing",
+        detail: "",
+        size: (0, 0),
+    }];
+    let h = Home {
+        sheets: &sheets,
+        custom: false,
+        shelves: &[],
+        extras: &[],
+        ..home(&[])
+    };
+    for size in [vec2(1.0, 1.0), vec2(200.0, 160.0), vec2(3000.0, 2000.0)] {
+        let mut state = State {
+            shelf: 7,
+            ..State::default()
+        };
+        click(size, pos2(1.0, 1.0), &h, &mut state);
+        assert_eq!(state.shelf, 0);
+    }
+}
+
+#[test]
+fn every_language_has_words_of_its_own() {
+    assert_eq!(words("es_ES").code, "es");
+    assert_eq!(words("pt-PT").code, "pt-br");
+    assert_eq!(words("zh_TW").code, "zh-hant");
+    assert_eq!(words("sr-Latn-RS").code, "sr-latn");
+    assert_eq!(words("xx").code, "en");
+    for w in LANGUAGES {
+        assert_eq!(words(w.code).code, w.code);
+        assert!(!w.question(Kind::Video).is_empty());
+        assert!(!w.mine(Kind::Photo).is_empty());
+        assert_ne!(w.ages().yesterday, "", "{}", w.code);
+        if w.code != "en" {
+            assert_ne!(w.ages(), office_home::words("en"), "{}", w.code);
+        }
+    }
+}
