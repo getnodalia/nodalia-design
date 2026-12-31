@@ -49,6 +49,8 @@ pub enum ButtonKind {
     Primary,
     /// Any other action (Browse…, Page Setup…): the control fill.
     Quiet,
+    /// Any other action on a card with the accent's tint: the raised surface.
+    OnTint,
 }
 
 fn paint_icon(
@@ -107,6 +109,16 @@ pub fn button(
                     p.accent_default
                 };
                 (color(fill), color(p.text_on_accent))
+            }
+            ButtonKind::OnTint => {
+                let fill = if down {
+                    p.control_bg_pressed
+                } else if over {
+                    p.control_bg_hover
+                } else {
+                    p.surface_raised
+                };
+                (color(fill), color(p.text_primary))
             }
             ButtonKind::Quiet => {
                 let [rest, hover, pressed] = control_fills(p);
