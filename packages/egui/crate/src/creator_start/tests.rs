@@ -414,3 +414,40 @@ fn the_apps_extra_languages_have_words() {
         assert_ne!(words(code).ages(), office_home::words("en"), "{code}");
     }
 }
+
+#[test]
+fn the_trays_buttons_wrap_instead_of_leaving_a_narrow_window() {
+    let list = works(&["One"]);
+    let shelves = [Shelf::new(&list)];
+    let home = Home {
+        extras: &[
+            "Open the demonstration project",
+            "Import footage from a file",
+            "New project",
+            "New from a template",
+            "Learn",
+        ],
+        ..home(&shelves)
+    };
+    for width in [1600.0, 900.0, 560.0] {
+        let size = vec2(width, 900.0);
+        let mut state = State::default();
+        click(size, pos2(-1.0, -1.0), &home, &mut state);
+        let buttons: Vec<Rect> = state
+            .spots()
+            .iter()
+            .filter(|(p, _)| matches!(p, Pick::Open | Pick::Extra(_)))
+            .map(|(_, r)| *r)
+            .collect();
+        assert_eq!(buttons.len(), 6, "{width}: {:?}", state.spots());
+        for (i, a) in buttons.iter().enumerate() {
+            assert!(a.left() >= 0.0 && a.right() <= width, "{width}: {a:?}");
+            assert!(
+                buttons.iter().skip(i + 1).all(|b| !a.intersects(*b)),
+                "{width}: {buttons:?}"
+            );
+        }
+        let rows = buttons.iter().any(|r| r.top() > buttons[0].bottom());
+        assert_eq!(rows, width < 1600.0, "{width}: {buttons:?}");
+    }
+}
