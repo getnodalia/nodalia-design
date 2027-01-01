@@ -1,6 +1,6 @@
 # Microsoft 365 en Nodalia Office
 
-Piloto de escritorio activado por configuración para Letra, Celdas y Lámina. Sin configurar, el botón no aparece. No se crean cuentas ni se modifica el servidor de Nodalia Cloud. No se ha hecho una prueba de extremo a extremo con un inquilino de Microsoft.
+Piloto de escritorio activado por configuración para Letra, Celdas y Lámina. Celdas permite introducir el identificador público en el propio diálogo. Las demás aplicaciones requieren configuración previa. No se crean cuentas ni se modifica el servidor de Nodalia Cloud. No se ha hecho una prueba de extremo a extremo con un inquilino de Microsoft.
 
 ## Registro de aplicación
 
@@ -16,9 +16,9 @@ az ad app create --display-name "Nodalia Office" \
   --query appId -o tsv
 ```
 
-Define `NODALIA_MICROSOFT_CLIENT_ID` en la compilación o en el entorno de ejecución con el identificador público de aplicación. La variable de ejecución prevalece. Un valor vacío o no válido desactiva la entrada. No pongas un token, contraseña o secreto en ella. Para distribuir la aplicación conviene verificar el editor y revisar el consentimiento de cada organización.
+Define `NODALIA_MICROSOFT_CLIENT_ID` en la compilación o en el entorno de ejecución con el identificador público de aplicación. La variable de ejecución prevalece. En Celdas también se puede pegar el identificador en Archivo → Abrir → Microsoft 365 sin recompilar la aplicación. No pongas un token, contraseña o secreto en ella. Para distribuir la aplicación conviene verificar el editor y revisar el consentimiento de cada organización.
 
-La aplicación usa autorización interactiva con PKCE S256 y el navegador del sistema. El receptor escucha exclusivamente en la interfaz local durante un máximo previsto de cuatro minutos y valida el puerto y el estado. No solicita correo ni acceso permanente. La autorización se conserva en memoria mientras se usa el diálogo. Cerrar el diálogo no revoca el consentimiento de la cuenta en Microsoft.
+La aplicación usa autorización interactiva con PKCE S256 y el navegador del sistema. El receptor escucha exclusivamente en la interfaz local durante un máximo previsto de cuatro minutos y valida el puerto y el estado. No solicita correo ni acceso permanente. La autorización se conserva en memoria durante el diálogo y, para un libro vinculado, mientras dure la sesión en memoria. Cerrar el diálogo no revoca el consentimiento de la cuenta en Microsoft.
 
 [Registro de aplicaciones](https://learn.microsoft.com/cli/azure/ad/app) · [Redirección local](https://learn.microsoft.com/entra/identity-platform/reply-url) · [Permisos](https://learn.microsoft.com/graph/permissions-reference#filesreadwrite) · [Acceso mediante enlaces](https://learn.microsoft.com/graph/api/shares-get)
 
@@ -40,9 +40,9 @@ El comando termina con error si el identificador, los tipos de cuenta, las redir
 1. Desde Archivo → Abrir, elige Microsoft 365. Inicia sesión con la cuenta que recibió el enlace. El permiso de archivos abarca más que un documento. La organización puede impedirlo. No se amplían los permisos automáticamente.
 2. Pega el enlace de uso compartido del documento. Los enlaces a chats, los adjuntos independientes y las carpetas no son documentos compartidos. Se consulta Graph en la nube pública y se conserva la identidad de la unidad de origen. Se rechazan archivos incompatibles o mayores de 64 MiB.
 3. «Abrir una copia» importa los bytes con el lector propio. No se enlaza Guardar al original ni se crea otro archivo en la carpeta compartida. Si el original cambia mientras se descarga, vuelve a comprobar el enlace.
-4. En Celdas, para XLSX en OneDrive empresarial o SharePoint, «Trabajar en la hoja compartida» abre una sesión en el panel. Elige la hoja y la celda inicial. La vista consulta hasta 6 columnas por 12 filas cada 12 segundos mientras esté visible y sin una edición en curso. No se carga el libro entero en la cuadrícula normal de Celdas en este modo.
-5. Selecciona una celda sencilla, revisa el valor y pulsa «Publicar celda». Se vuelve a leer el rango antes de modificar una sola celda y de nuevo al terminar. Las fórmulas, los errores y los booleanos son de lectura. El panel no añade fórmulas ni permite vaciar una celda. La actualización periódica se detiene durante una edición.
-6. Si falla la publicación, copia el borrador antes de descartarlo. Comprueba el valor remoto antes de repetir una operación incierta. El panel no reintenta escrituras. No cierres la aplicación con cambios pendientes.
+4. En la versión de Celdas con integración nativa, elige «Editar en Celdas con autoguardado» para un XLSX de prueba en OneDrive institucional o SharePoint. Se abre el libro completo con el lector habitual. Los datos se envían a la sesión original por celda. No se vuelve a subir el archivo completo.
+5. Edita un número, un texto sencillo o un booleano y confirma la entrada. El cliente compara cada valor anterior con el de la sesión y comprueba la lectura posterior. La zona de 20 columnas y 40 filas próxima a la selección se actualiza al estar en reposo. Esta consulta solo actualiza valores sencillos. Vuelve a abrir el libro para ver fórmulas, estilos o cambios de estructura de otros autores.
+6. Si una operación no se confirma, guarda una copia local antes de cerrar y comprueba los datos del original. Una operación de varias celdas puede haberse completado parcialmente. No se reintenta automáticamente una escritura dudosa. No cierres el documento con cambios pendientes.
 
 ## Límites del piloto
 

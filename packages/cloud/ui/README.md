@@ -31,4 +31,4 @@ resto de la aplicación puede cargar preferencias y archivos recientes.
 
 ## Microsoft 365 en Office
 
-La entrada opcional de `open_document` usa el [cliente de Microsoft](../microsoft/README.md) sin requerir una cuenta WebDAV. Admite copias DOCX, XLSX y PPTX y una vista de rangos XLSX para el piloto. La opción de copia entrega `None` como destino remoto. El panel de rangos escribe solo la celda confirmada mediante Graph. El botón permanece oculto hasta configurar el identificador público.
+El [cliente de Microsoft](../microsoft/README.md) permite abrir copias independientes desde `open_document`. Celdas usa `copies::excel::open` para recibir el XLSX completo junto a una sesión opcional de Excel. El editor distingue una copia, un destino WebDAV y una sesión de Microsoft. El identificador de aplicación se puede indicar en el diálogo de Celdas.

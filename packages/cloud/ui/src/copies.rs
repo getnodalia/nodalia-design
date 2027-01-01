@@ -239,7 +239,7 @@ pub fn open_document(
     ext: &str,
     mut import: impl FnMut(&str, &[u8], Option<Remote>) -> std::result::Result<(), String>,
 ) -> bool {
-    if microsoft::show(ui, app, lang, ext, &mut import) {
+    if microsoft::show(ui, app, lang, ext, false, &mut |name, data, _| import(name, data, None)) {
         return true;
     }
     panel(ui, app, lang, ext, Mode::Open(&mut import, true))
@@ -253,4 +253,27 @@ pub fn save_copy(
     mut export: impl FnMut(&str) -> std::result::Result<Vec<u8>, String>,
 ) {
     panel(ui, app, lang, ext, Mode::Save(&mut export));
+}
+
+
+/// Native Excel host. Keep Microsoft sessions and WebDAV destinations disjoint.
+pub mod excel {
+    pub use nodalia_microsoft::{Error, Grid, Workbook};
+    pub enum Source {
+        Copy,
+        WebDav(super::Remote),
+        Microsoft(Workbook),
+    }
+    pub fn open(
+        ui:&mut egui::Ui, app:&'static str, lang:&str,
+        mut import:impl FnMut(&str,&[u8],Source)->std::result::Result<(),String>,
+    )->bool{
+        if super::microsoft::show(ui,app,lang,"xlsx",true,&mut |name,data,book|{
+            import(name,data,book.map_or(Source::Copy,Source::Microsoft))
+        }) {return true;}
+        super::panel(ui,app,lang,"xlsx",super::Mode::Open(&mut |name,data,remote|{
+            import(name,data,remote.map_or(Source::Copy,Source::WebDav))
+        },true))
+    }
+    pub fn message(err:Error,spanish:bool)->&'static str {super::microsoft::message(err,spanish)}
 }

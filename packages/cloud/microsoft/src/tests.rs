@@ -305,3 +305,32 @@ fn malicious_download_host_never_receives_any_request() {
 }
 
 mod shared;
+
+#[test]
+fn native_write_checks_original_type_before_dispatch() {
+    let (g, trace) = grid(vec![Ok(page(4))]);
+    assert_eq!(
+        g.connection()
+            .write_constant(0, "XFD1048576", &json!(7), &json!(9)),
+        Err(Error::Changed)
+    );
+    assert_eq!(
+        g.connection()
+            .write_constant(0, "XFD1048576", &json!(7), &json!("=1+2")),
+        Err(Error::Value)
+    );
+    assert!(!trace.lock().unwrap().iter().any(|(m, _, _)| m == "PATCH"));
+}
+
+#[test]
+fn native_edit_verifies_the_persisted_value() {
+    let (g, trace) = grid(vec![Ok(page(7)), Ok(json!({})), Ok(page(9))]);
+    assert!(g
+        .connection()
+        .write_constant(0, "XFD1048576", &json!(7.0), &json!(9))
+        .is_ok());
+    let calls = trace.lock().unwrap();
+    let changes: Vec<_> = calls.iter().filter(|(m, _, _)| m == "PATCH").collect();
+    assert_eq!(changes.len(), 1);
+    assert!(changes[0].1.ends_with("range(address='XFD1048576')"));
+}

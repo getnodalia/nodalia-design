@@ -34,7 +34,7 @@ impl SignIn {
             .or_else(|| option_env!("NODALIA_MICROSOFT_CLIENT_ID").map(str::to_owned))
             .filter(|s| Self::valid_id(s))
     }
-    pub(crate) fn valid_id(s: &str) -> bool {
+    pub fn valid_id(s: &str) -> bool {
         s.len() == 36
             && s != "00000000-0000-0000-0000-000000000000"
             && s.bytes().enumerate().all(|(i, b)| {

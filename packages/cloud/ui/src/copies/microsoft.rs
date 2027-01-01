@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //! Office-only shared link dialog. No local save path is ever assigned to a Microsoft link.
 use egui::{Button, Context, Id, RichText, TextEdit, Ui};
-use nodalia_microsoft::{Client, Document, Error, Format, Grid, Result, SignIn, Workbook};
+use nodalia_microsoft::{Client, Document, Error, Format, Result, SignIn, Workbook};
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     mpsc, Arc, Mutex,
@@ -10,18 +10,19 @@ use std::time::{Duration, Instant};
 mod messages;
 use messages::Text;
 
+pub(super) fn message(err: Error, spanish: bool) -> &'static str {
+    Text(spanish).error(err)
+}
+
 enum Reply {
     Signed(Client),
     Found(Document),
     Copy(String, Vec<u8>),
-    Opened(Workbook, Grid),
-    Read(Grid),
-    Published(Grid),
+    Opened(String, Vec<u8>, Workbook),
 }
 struct Job {
     rx: mpsc::Receiver<Result<Reply>>,
     cancel: Arc<AtomicBool>,
-    write: bool,
 }
 impl Drop for Job {
     fn drop(&mut self) {
@@ -29,18 +30,7 @@ impl Drop for Job {
     }
 }
 
-struct View {
-    book: Workbook,
-    grid: Grid,
-    sheet: usize,
-    anchor: String,
-    selection: Option<(String, String)>,
-    draft: String,
-    updated: Instant,
-    paused: bool,
-    stale: bool,
-    focus_edit: bool,
-}
+type Import<'a> = dyn FnMut(&str, &[u8], Option<Workbook>) -> std::result::Result<(), String> + 'a;
 
 #[derive(Default)]
 struct Dialog {
@@ -48,7 +38,7 @@ struct Dialog {
     link: String,
     client: Option<Client>,
     doc: Option<Document>,
-    view: Option<View>,
+    application_id: String,
     pending: Option<Job>,
     note: String,
     retry: Option<(Instant, u64)>,
@@ -59,11 +49,16 @@ pub(super) fn show(
     app: &str,
     lang: &str,
     ext: &str,
-    import: &mut super::Import<'_>,
+    native: bool,
+    import: &mut Import<'_>,
 ) -> bool {
-    let (Some(format), Some(id)) = (Format::from_extension(ext), SignIn::configured()) else {
+    let Some(format) = Format::from_extension(ext) else {
         return false;
     };
+    let id = SignIn::configured();
+    if !native && id.is_none() {
+        return false;
+    }
     let text = Text(lang.split(['-', '_']).next() == Some("es"));
     let key = ui.scope_id().with(("office-microsoft", app, ext));
     let state = ui.ctx().data_mut(|data| {
@@ -86,7 +81,7 @@ pub(super) fn show(
         *dialog = Dialog::default();
         return true;
     }
-    dialog.draw(ui, key, id, format, text);
+    dialog.draw(ui, key, id, format, text, native);
     false
 }
 
@@ -94,7 +89,6 @@ impl Dialog {
     fn start(
         &mut self,
         ctx: &Context,
-        write: bool,
         work: impl FnOnce(Arc<AtomicBool>) -> Result<Reply> + Send + 'static,
     ) {
         if self.pending.is_some() {
@@ -105,7 +99,6 @@ impl Dialog {
         self.pending = Some(Job {
             rx,
             cancel: cancel.clone(),
-            write,
         });
         self.note.clear();
         let ctx = ctx.clone();
@@ -117,20 +110,16 @@ impl Dialog {
             });
     }
 
-    fn poll(&mut self, import: &mut super::Import<'_>, t: Text) -> bool {
+    fn poll(&mut self, import: &mut Import<'_>, t: Text) -> bool {
         let Some(job) = self.pending.as_ref() else {
             return false;
         };
         let answer = match job.rx.try_recv() {
             Ok(answer) => answer,
             Err(mpsc::TryRecvError::Empty) => return false,
-            Err(mpsc::TryRecvError::Disconnected) => Err(if job.write {
-                Error::Unconfirmed
-            } else {
-                Error::Offline
-            }),
+            Err(mpsc::TryRecvError::Disconnected) => Err(Error::Offline),
         };
-        let writing = job.write;
+
         self.pending = None;
         match answer {
             Ok(Reply::Signed(c)) => self.client = Some(c),
@@ -142,43 +131,11 @@ impl Dialog {
                 Ok(()) => return true,
                 Err(e) => self.note = e,
             },
-            Ok(Reply::Opened(book, grid)) => {
-                self.view = Some(View {
-                    book,
-                    grid,
-                    sheet: 0,
-                    anchor: "A1".into(),
-                    selection: None,
-                    draft: String::new(),
-                    updated: Instant::now(),
-                    paused: false,
-                    stale: false,
-                    focus_edit: false,
-                })
-            }
-            Ok(Reply::Read(g) | Reply::Published(g)) => {
-                if let Some(view) = &mut self.view {
-                    view.sheet = g.sheet();
-                    view.anchor = g.anchor().into();
-                    view.grid = g;
-                    view.updated = Instant::now();
-                    view.selection = None;
-                    view.draft.clear();
-                    view.stale = false;
-                    if writing {
-                        self.note = t
-                            .get("Cambio verificado en Excel.", "Change verified in Excel.")
-                            .into();
-                    }
-                }
-            }
+            Ok(Reply::Opened(name, bytes, book)) => match import(&name, &bytes, Some(book)) {
+                Ok(()) => return true,
+                Err(message) => self.note = message,
+            },
             Err(e) => {
-                if let Some(v) = &mut self.view {
-                    v.paused = true;
-                    v.stale = true;
-                    v.sheet = v.grid.sheet();
-                    v.anchor = v.grid.anchor().into();
-                }
                 if let Error::Busy(s) = e {
                     self.retry = Some((Instant::now(), s));
                 }
@@ -188,110 +145,109 @@ impl Dialog {
         false
     }
 
-    fn draw(&mut self, ui: &Ui, key: Id, id: String, fmt: Format, t: Text) {
-        let dirty = self.view.as_ref().is_some_and(|v| v.selection.is_some());
-        let writing = self.pending.as_ref().is_some_and(|p| p.write);
+    fn draw(&mut self, ui: &Ui, key: Id, id: Option<String>, fmt: Format, t: Text, native: bool) {
         let mut close = false;
         let modal = egui::Modal::new(key.with("dialog"))
             .frame(super::surface::frame(ui))
             .show(ui.ctx(), |ui| {
                 let room = ui.ctx().content_rect().size();
-                ui.set_width(
-                    (room.x - 80.).clamp(210., if self.view.is_some() { 760. } else { 480. }),
-                );
+                ui.set_width((room.x - 80.).clamp(210., 500.));
                 ui.set_max_height((room.y - 76.).max(96.));
-                egui::ScrollArea::vertical()
-                    .max_height((room.y - 76.).max(96.))
-                    .show(ui, |ui| {
-                        ui.heading("Microsoft 365");
-                        ui.weak(t.get(
-                            "OneDrive   /   SharePoint    ·    Piloto",
-                            "OneDrive   /   SharePoint    ·    Pilot",
-                        ));
-                        ui.add_space(10.);
-                        if let Some(d) = &self.doc {
-                            ui.strong(d.name());
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    ui.heading("Microsoft 365");
+                    ui.weak(t.get(
+                        "OneDrive   /   SharePoint   ·   Piloto",
+                        "OneDrive   /   SharePoint   ·   Pilot",
+                    ));
+                    ui.add_space(10.);
+                    if let Some(doc) = &self.doc {
+                        ui.strong(doc.name());
+                    }
+                    if let Some((at, delay)) = self.retry {
+                        let seconds = delay.saturating_sub(at.elapsed().as_secs());
+                        if seconds == 0 {
+                            self.retry = None;
+                        } else {
+                            ui.label(format!(
+                                "{} {seconds} s",
+                                t.get("Vuelve a intentarlo en", "Retry in")
+                            ));
+                            ui.ctx().request_repaint_after(Duration::from_secs(1));
                         }
-                        if let Some((at, delay)) = self.retry {
-                            let seconds = delay.saturating_sub(at.elapsed().as_secs());
-                            if seconds == 0 {
-                                self.retry = None
-                            } else {
-                                ui.label(format!(
-                                    "{} {seconds} s",
-                                    t.get("Vuelve a intentarlo en", "Retry in")
-                                ));
-                                ui.ctx().request_repaint_after(Duration::from_secs(1));
-                            }
-                        }
-                        if !self.note.is_empty() {
-                            ui.add_space(6.);
-                            ui.label(&self.note);
-                        }
-                        ui.add_enabled_ui(self.pending.is_none() && self.retry.is_none(), |ui| {
-                            if self.view.is_some() {
-                                self.workbook(ui, t);
-                            } else {
-                                self.files(ui, t, id, fmt);
-                            }
-                        });
-                        if self.pending.is_some() {
-                            ui.horizontal_wrapped(|ui| {
-                                ui.spinner();
-                                ui.label(if self.client.is_none() {
-                                    t.get(
-                                        "Completa el acceso en el navegador.",
-                                        "Finish signing in in your browser.",
-                                    )
-                                } else if writing {
-                                    t.get("Comprobando y publicando…", "Checking and publishing…")
-                                } else {
-                                    t.get("Consultando Microsoft…", "Contacting Microsoft…")
-                                });
-                            });
-                            ui.ctx().request_repaint_after(Duration::from_millis(180));
-                        }
-                        ui.separator();
+                    }
+                    ui.add_enabled_ui(self.pending.is_none() && self.retry.is_none(), |ui| {
+                        self.files(ui, t, id, fmt, native);
+                    });
+                    if !self.note.is_empty() {
+                        ui.label(&self.note);
+                    }
+                    if self.pending.is_some() {
                         ui.horizontal_wrapped(|ui| {
-                            if ui
-                                .add_enabled(
-                                    !writing && !dirty,
-                                    Button::new(t.get("Cerrar", "Close")),
+                            ui.spinner();
+                            ui.label(if self.client.is_none() {
+                                t.get(
+                                    "Completa el acceso en el navegador.",
+                                    "Finish signing in in your browser.",
                                 )
+                            } else {
+                                t.get("Consultando Microsoft…", "Contacting Microsoft…")
+                            });
+                        });
+                        ui.ctx().request_repaint_after(Duration::from_millis(180));
+                    }
+                    ui.separator();
+                    ui.horizontal_wrapped(|ui| {
+                        close = ui.button(t.get("Cerrar", "Close")).clicked();
+                        if self.pending.is_none() && self.client.is_some() {
+                            if self.doc.is_some()
+                                && ui.button(t.get("Otro enlace", "Another link")).clicked()
+                            {
+                                self.doc = None;
+                                self.note.clear();
+                            }
+                            if ui
+                                .button(t.get("Cambiar cuenta", "Switch account"))
                                 .clicked()
                             {
-                                close = true;
+                                self.doc = None;
+                                self.client = None;
+                                self.note.clear();
+                                self.link.clear();
                             }
-                            if self.client.is_some() && self.pending.is_none() && !dirty {
-                                if self.doc.is_some()
-                                    && ui.button(t.get("Otro enlace", "Another link")).clicked()
-                                {
-                                    self.view = None;
-                                    self.doc = None;
-                                    self.note.clear();
-                                }
-                                if ui.button(t.get("Desconectar", "Disconnect")).clicked() {
-                                    close = true;
-                                }
-                            }
-                        });
+                        }
                     });
+                });
             });
-        if !dirty
-            && !writing
-            && !self.pending.as_ref().is_some_and(|p| p.write)
-            && !self.view.as_ref().is_some_and(|v| v.selection.is_some())
-            && (close || modal.should_close())
-        {
+        if close || modal.should_close() {
             *self = Self::default();
         }
     }
 
-    fn files(&mut self, ui: &mut Ui, t: Text, id: String, fmt: Format) {
+    fn files(&mut self, ui: &mut Ui, t: Text, id: Option<String>, fmt: Format, native: bool) {
         let Some(client) = self.client.clone() else {
             ui.label(t.get("Abre un archivo compartido sin moverlo a Nodalia Cloud. Microsoft pide permiso de lectura y escritura para resolver enlaces. No se solicita acceso al correo.",
                 "Open a shared file without moving it into Nodalia Cloud. Microsoft requires file read and write permission to resolve links. Mail access is not requested."));
             ui.add_space(8.);
+            let id = if let Some(id) = id {
+                id
+            } else {
+                let label = ui.label(t.get(
+                    "Id. público de la aplicación en Microsoft Entra",
+                    "Public Microsoft Entra application ID",
+                ));
+                ui.add(
+                    TextEdit::singleline(&mut self.application_id)
+                        .char_limit(36)
+                        .desired_width(f32::INFINITY)
+                        .hint_text("xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"),
+                )
+                .labelled_by(label.id);
+                ui.weak(t.get("Solo para probar un registro de Nodalia. No introduzcas tu correo, contraseñas ni secretos.","For a registered Nodalia pilot only. Never enter email, passwords or secrets."));
+                if !SignIn::valid_id(&self.application_id) {
+                    return;
+                }
+                self.application_id.clone()
+            };
             if ui
                 .button(
                     RichText::new(t.get("Iniciar sesión con Microsoft", "Sign in with Microsoft"))
@@ -304,7 +260,7 @@ impl Dialog {
                     Ok(flow) => {
                         ui.ctx()
                             .open_url(egui::OpenUrl::new_tab(flow.browser_url()));
-                        self.start(ui.ctx(), false, move |flag| {
+                        self.start(ui.ctx(), move |flag| {
                             flow.finish(|| flag.load(Ordering::Relaxed))
                                 .map(Reply::Signed)
                         });
@@ -315,24 +271,39 @@ impl Dialog {
             return;
         };
         if let Some(doc) = self.doc.clone() {
-            ui.label(t.get("Abre una copia independiente. Al guardarla, el archivo compartido se mantiene intacto.","Open a separate copy. Saving it leaves the shared file intact."));
-            if ui.button(t.get("Abrir una copia", "Open a copy")).clicked() {
-                self.start(ui.ctx(), false, move |_| {
-                    Ok(Reply::Copy(doc.name().into(), doc.snapshot()?))
-                });
-            } else if doc.supports_workbook() {
-                ui.separator();
-                ui.label(t.get("Para cuentas educativas y de empresa. Las celdas que publiques cambiarán en el original.","For work and school accounts. Published cells change the original workbook."));
+            if native && doc.supports_workbook() {
+                ui.label(t.get("Se abrirá el XLSX completo en Celdas. Los cambios de valores se guardarán en el original compartido. Usa un libro de prueba.","Open the full XLSX in Celdas. Value changes will be saved to the shared original. Use a test workbook."));
                 if ui
-                    .button(t.get("Trabajar en la hoja compartida", "Work in the shared sheet"))
+                    .button(
+                        RichText::new(t.get(
+                            "Editar en Celdas con autoguardado",
+                            "Edit in Celdas with AutoSave",
+                        ))
+                        .strong()
+                        .color(ui.visuals().hyperlink_color),
+                    )
                     .clicked()
                 {
-                    self.start(ui.ctx(), false, move |_| {
+                    self.start(ui.ctx(), move |cancel| {
+                        let data = doc.snapshot()?;
+                        if cancel.load(Ordering::Relaxed) {
+                            return Err(Error::Cancelled);
+                        }
                         let book = doc.workbook()?;
-                        let grid = book.read(0, "A1")?;
-                        Ok(Reply::Opened(book, grid))
+                        Ok(Reply::Opened(doc.name().into(), data, book))
                     });
+                    return;
                 }
+                ui.separator();
+            }
+            ui.label(t.get(
+                "Una copia independiente conserva intacto el original.",
+                "An independent copy leaves the original intact.",
+            ));
+            if ui.button(t.get("Abrir una copia", "Open a copy")).clicked() {
+                self.start(ui.ctx(), move |_| {
+                    Ok(Reply::Copy(doc.name().into(), doc.snapshot()?))
+                });
             }
         } else {
             let label = ui.label(t.get("Enlace compartido", "Sharing link"));
@@ -355,211 +326,10 @@ impl Dialog {
                 || submit
             {
                 let link = self.link.clone();
-                self.start(ui.ctx(), false, move |_| {
+                self.start(ui.ctx(), move |_| {
                     client.resolve(&link, fmt).map(Reply::Found)
                 });
             }
-        }
-    }
-    fn workbook(&mut self, ui: &mut Ui, t: Text) {
-        let Some(v) = &mut self.view else { return };
-        let dirty = v.selection.is_some();
-        let mut read = false;
-        let mut publish = None;
-        if !dirty {
-            ui.horizontal_wrapped(|ui| {
-                egui::ComboBox::from_id_salt("microsoft-sheet")
-                    .selected_text(v.book.sheets().get(v.sheet).map_or("", |s| s.name()))
-                    .show_ui(ui, |ui| {
-                        for (i, s) in v.book.sheets().iter().enumerate() {
-                            if ui.selectable_value(&mut v.sheet, i, s.name()).changed() {
-                                read = true;
-                                v.anchor = "A1".into();
-                            }
-                        }
-                    });
-                let label = ui.label(t.get("Desde", "From"));
-                let field = ui
-                    .add(
-                        TextEdit::singleline(&mut v.anchor)
-                            .desired_width(80.)
-                            .char_limit(10),
-                    )
-                    .labelled_by(label.id);
-                read |= ui.button(t.get("Actualizar", "Refresh")).clicked()
-                    || (field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
-                ui.toggle_value(&mut v.paused, t.get("Pausar", "Pause"));
-            });
-        }
-        let refreshing = !dirty
-            && !v.paused
-            && !v.stale
-            && self.pending.is_none()
-            && self.retry.is_none()
-            && v.anchor == v.grid.anchor();
-        if refreshing {
-            let until = Duration::from_secs(12).saturating_sub(v.updated.elapsed());
-            if until.is_zero() {
-                read = true
-            } else {
-                ui.ctx().request_repaint_after(until)
-            }
-        }
-        let status = if v.stale {
-            t.get(
-                "Datos sin verificar. Actualiza antes de continuar.",
-                "Unverified data. Refresh before continuing.",
-            )
-        } else if refreshing {
-            t.get("Actualización cada 12 s", "Refresh every 12 s")
-        } else {
-            t.get("Actualización en pausa", "Refresh paused")
-        };
-        ui.weak(status);
-        if let Some((address, original)) = &v.selection {
-            ui.separator();
-            let name = v.book.sheets().get(v.grid.sheet()).map_or("", |s| s.name());
-            let label = ui.label(format!(
-                "{name}   /   {}     ·     {}  {}",
-                address,
-                t.get("Valor anterior", "Previous value"),
-                original
-            ));
-            let field = ui
-                .add(
-                    TextEdit::singleline(&mut v.draft)
-                        .desired_width(f32::INFINITY)
-                        .char_limit(1024),
-                )
-                .labelled_by(label.id);
-            if std::mem::take(&mut v.focus_edit) {
-                field.request_focus();
-                field.scroll_to_me(Some(egui::Align::Center));
-            }
-            ui.weak(t.get("Publicar modifica el original. Evita editar la misma celda que otra persona a la vez. Usa punto decimal.",
-                "This changes the original cell. Avoid simultaneous edits to this cell. Use a decimal point."));
-            let mut discard = false;
-            ui.horizontal_wrapped(|ui| {
-                if ui
-                    .add_enabled(
-                        !v.stale && &v.draft != original,
-                        Button::new(
-                            RichText::new(t.get("Publicar celda", "Publish cell"))
-                                .strong()
-                                .color(ui.visuals().hyperlink_color),
-                        ),
-                    )
-                    .clicked()
-                {
-                    match v.grid.edit(address, &v.draft) {
-                        Ok(edit) => publish = Some(edit),
-                        Err(e) => self.note = t.error(e).into(),
-                    }
-                }
-                if ui.button(t.get("Copiar valor", "Copy value")).clicked() {
-                    ui.ctx().copy_text(v.draft.clone());
-                }
-                discard = ui
-                    .button(t.get("Descartar edición", "Discard edit"))
-                    .clicked();
-            });
-            if discard {
-                v.selection = None;
-                v.draft.clear();
-                read = v.stale;
-                self.note.clear();
-            }
-        } else {
-            ui.weak(t.get(
-                "Elige una celda para editarla. Las fórmulas se conservan en modo de lectura.",
-                "Select a cell to edit it. Formulas stay read-only.",
-            ));
-        }
-        let mut selected = None;
-        // Fit six columns in a desktop window and keep them legible when scrolling on smaller screens.
-        let col_width = ((ui.available_width() - 64.) / 6.).clamp(100., 128.);
-        ui.add_space(6.);
-        ui.add_enabled_ui(!v.stale && !read, |ui| {
-            egui::ScrollArea::horizontal()
-                .id_salt("microsoft-grid")
-                .show(ui, |ui| {
-                    egui::Grid::new("microsoft-values")
-                        .striped(true)
-                        .spacing([3., 2.])
-                        .show(ui, |ui| {
-                            ui.weak("");
-                            if let Some(first) = v.grid.rows().first() {
-                                for cell in first {
-                                    let col = cell
-                                        .address()
-                                        .trim_end_matches(|c: char| c.is_ascii_digit());
-                                    ui.add_sized(
-                                        [col_width, 22.],
-                                        egui::Label::new(RichText::new(col).strong())
-                                            .halign(egui::Align::Center),
-                                    );
-                                }
-                                ui.end_row();
-                            }
-                            for row in v.grid.rows() {
-                                if let Some(first) = row.first() {
-                                    ui.weak(
-                                        first
-                                            .address()
-                                            .trim_start_matches(|c: char| c.is_ascii_alphabetic()),
-                                    );
-                                }
-                                for cell in row {
-                                    let active = v
-                                        .selection
-                                        .as_ref()
-                                        .is_some_and(|(a, _)| a == cell.address());
-                                    let button = Button::new(cell.display())
-                                        .selected(active)
-                                        .truncate()
-                                        .frame(active)
-                                        .sense(if dirty {
-                                            egui::Sense::hover()
-                                        } else {
-                                            egui::Sense::click()
-                                        });
-                                    let click =
-                                        ui.add_sized([col_width, 23.], button).on_hover_text(
-                                            format!("{} · {}", cell.address(), cell.display()),
-                                        );
-                                    if !dirty && click.clicked() {
-                                        if cell.editable() {
-                                            selected = Some((cell.address().to_owned(), cell.raw()))
-                                        } else {
-                                            self.note = t
-                                                .get(
-                                                    "Esta celda se muestra en modo de lectura.",
-                                                    "This cell is read-only.",
-                                                )
-                                                .into()
-                                        }
-                                    }
-                                }
-                                ui.end_row();
-                            }
-                        });
-                });
-        });
-        if let Some((a, before)) = selected {
-            v.draft = before.clone();
-            v.focus_edit = true;
-            v.selection = Some((a, before));
-            self.note.clear();
-        }
-        if let Some(edit) = publish {
-            self.start(ui.ctx(), true, move |_| {
-                edit.publish().map(Reply::Published)
-            });
-        } else if read && self.pending.is_none() && self.retry.is_none() {
-            let (book, sheet, anchor) = (v.book.clone(), v.sheet, v.anchor.clone());
-            self.start(ui.ctx(), false, move |_| {
-                book.read(sheet, &anchor).map(Reply::Read)
-            });
         }
     }
 }
@@ -575,7 +345,6 @@ mod tests {
             show: true,
             pending: Some(Job {
                 rx,
-                write: false,
                 cancel: Arc::new(AtomicBool::new(false)),
             }),
             ..Default::default()

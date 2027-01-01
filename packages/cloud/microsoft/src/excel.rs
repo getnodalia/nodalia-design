@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! A small live viewport. Never upload an XLSX package for a cell edit.
+//! Worksheet access for the native editor. Never upload an XLSX package for a cell edit.
 use crate::transport::field;
 use crate::{Document, Error, Result};
 use serde_json::{json, Value};
@@ -49,6 +49,18 @@ impl Cell {
             _ => false,
         }
     }
+    /// Typed constants only. A formula must never be treated as its cached value.
+    pub fn constant(&self) -> Option<Value> {
+        if self.formula.as_str().is_some_and(|s| s.starts_with('=')) {
+            return None;
+        }
+        match self.kind.as_str() {
+            "Boolean" if self.value.is_boolean() => Some(self.value.clone()),
+            "Empty" if self.editable() => Some(Value::Null),
+            _ if self.editable() => Some(self.value.clone()),
+            _ => None,
+        }
+    }
     pub fn raw(&self) -> String {
         match &self.value {
             Value::String(s) => s.clone(),
@@ -90,6 +102,10 @@ pub struct Grid {
     rows: Vec<Vec<Cell>>,
 }
 impl Grid {
+    #[cfg(test)]
+    pub(crate) fn connection(&self) -> &Workbook {
+        &self.book
+    }
     pub fn rows(&self) -> &[Vec<Cell>] {
         &self.rows
     }
@@ -147,6 +163,11 @@ impl Edit {
         if current != &self.before {
             return Err(Error::Changed);
         }
+        self.send()
+    }
+    fn send(self) -> Result<Grid> {
+        let b = &self.book;
+        let address = &self.before.address;
         let path = b.range(self.sheet, address)?;
         if let Err(e) = b.0.doc.client.request(
             "PATCH",
@@ -171,7 +192,7 @@ impl Edit {
             .rows
             .iter()
             .flatten()
-            .any(|c| c.address() == address && c.editable() && same(&c.value, &self.value))
+            .any(|c| c.address() == address && c.constant().is_some_and(|v| same(&v, &self.value)))
         {
             return Err(Error::Unconfirmed);
         }
@@ -286,9 +307,68 @@ impl Workbook {
         ))
     }
     pub fn read(&self, sheet: usize, anchor: &str) -> Result<Grid> {
+        self.area(sheet, anchor, 6, 12)
+    }
+    /// Read a block near a selection anywhere on a visible sheet.
+    pub fn window(&self, sheet: usize, anchor: &str) -> Result<Grid> {
+        self.area(sheet, anchor, 20, 40)
+    }
+
+    /// Check every literal in a local edit before publishing its first cell.
+    pub fn accepts(value: &Value) -> bool {
+        match value {
+            Value::String(s) => {
+                !s.trim().is_empty()
+                    && s.len() <= 1024
+                    && !s.trim_start().starts_with(['=', '+', '-', '@'])
+                    && !s.chars().any(char::is_control)
+            }
+            Value::Number(n) => n.to_string().bytes().filter(u8::is_ascii_digit).count() <= 15,
+            Value::Bool(_) => true,
+            _ => false,
+        }
+    }
+
+    /// The caller passes the value in the document it actually opened. Never infer
+    /// that value from the latest Graph response, as a second editor may already have saved.
+    pub fn write_constant(
+        &self,
+        sheet: usize,
+        address: &str,
+        expected: &Value,
+        value: &Value,
+    ) -> Result<()> {
+        if !Self::accepts(value) {
+            return Err(Error::Value);
+        }
+        let current = self.area(sheet, address, 1, 1)?;
+        let cell = current
+            .rows
+            .first()
+            .and_then(|row| row.first())
+            .ok_or(Error::Invalid)?;
+        let actual = cell.constant().ok_or(Error::Changed)?;
+        if !same(&actual, expected) {
+            return Err(Error::Changed);
+        }
+        if same(&actual, value) {
+            return Ok(());
+        }
+        Edit {
+            book: self.clone(),
+            sheet,
+            before: cell.clone(),
+            value: value.clone(),
+            anchor: current.anchor.clone(),
+        }
+        .send()?;
+        Ok(())
+    }
+
+    fn area(&self, sheet: usize, anchor: &str, cols: u32, rows_count: u32) -> Result<Grid> {
         let (left, top) = point(anchor)?;
-        let right = (left + 5).min(16384);
-        let bottom = (top + 11).min(1048576);
+        let right = (left + cols - 1).min(16384);
+        let bottom = (top + rows_count - 1).min(1048576);
         let anchor = label(left, top);
         let area = format!("{anchor}:{}", label(right, bottom));
         let res = self.0.doc.client.request(
