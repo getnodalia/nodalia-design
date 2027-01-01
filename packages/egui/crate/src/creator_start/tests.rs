@@ -451,3 +451,31 @@ fn the_trays_buttons_wrap_instead_of_leaving_a_narrow_window() {
         assert_eq!(rows, width < 1600.0, "{width}: {buttons:?}");
     }
 }
+
+#[test]
+fn many_sheets_stay_in_one_row_with_ones_own_size_first() {
+    let many: Vec<Sheet> = (0..14).map(|i| SHEETS[i % SHEETS.len()]).collect();
+    let (placed, band) = arrange(&many, true, 900.0, 250.0);
+    assert_eq!(placed.len(), 15);
+    assert_eq!(placed[0].sheet, None);
+    assert!(placed.iter().all(|p| p.column.top() == 0.0), "one row");
+    assert!(band <= 250.0 + LABEL);
+
+    let recent = works(&["a"]);
+    let shelves = [Shelf::new(&recent)];
+    let home = Home {
+        sheets: &many,
+        ..home(&shelves)
+    };
+    let mut state = State::default();
+    let size = vec2(1000.0, 800.0);
+    click(size, pos2(1.0, 1.0), &home, &mut state);
+    let spot = |want: Pick| state.spots().iter().find(|(p, _)| *p == want);
+    let work = spot(Pick::Work { shelf: 0, index: 0 }).expect("the work is still on screen");
+    assert!(work.1.bottom() <= size.y);
+    assert!(spot(Pick::Custom).is_some());
+    assert!(spot(Pick::Sheet(13)).is_none(), "scrolled out of sight");
+    for (_, rect) in state.spots() {
+        assert!(rect.right() <= size.x, "{rect:?}");
+    }
+}
