@@ -449,7 +449,7 @@ pub fn masthead(
     let heading = if width < 620.0 { 24.0 } else { 32.0 };
     let below = (window * 0.03).clamp(14.0, 28.0);
     // Shorter sheets than the whole page's: the app's own lists start under them.
-    let long = (window * 0.2).clamp(SHEET.1, 180.0);
+    let long = (window * 0.16).clamp(SHEET.1, 150.0);
     let (placed, band) = arrange(home.sheets, home.custom, width, long);
     let tall = heading * 1.25 + below + band;
     let (area, _) = ui.allocate_exact_size(vec2(width, tall), Sense::hover());
