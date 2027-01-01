@@ -53,6 +53,12 @@ const SHEET: (f32, f32) = (250.0, 96.0);
 const LABEL: f32 = 54.0;
 /// Between sheets.
 const SHEET_GAP: (f32, f32) = (44.0, 18.0);
+/// More sheets than this stay in one row that scrolls sideways, so the person's work stays on
+/// screen. The person's own size then comes first, where it can always be seen.
+const ONE_ROW: usize = 8;
+/// The room around a scrolling row of sheets: above for the lift on hover, below for the shadow
+/// and the scroll bar.
+const ROW_PAD: (f32, f32) = (8.0, 14.0);
 
 /// What the app makes: chooses the question and the name of the tray.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -305,9 +311,11 @@ fn arrange(sheets: &[Sheet], custom: bool, width: f32, long: f32) -> (Vec<Placed
             (Some(i), paper.max(vec2(28.0, 28.0)))
         })
         .collect();
+    let one_row = sheets.len() > ONE_ROW;
     if custom {
         let side = (long * 0.6).max(64.0);
-        papers.push((None, Vec2::splat(side)));
+        let at = if one_row { 0 } else { papers.len() };
+        papers.insert(at, (None, Vec2::splat(side)));
     }
     if papers.is_empty() {
         return (Vec::new(), 0.0);
@@ -324,7 +332,7 @@ fn arrange(sheets: &[Sheet], custom: bool, width: f32, long: f32) -> (Vec<Placed
     for (i, paper) in papers {
         let w = column(paper);
         let add = if used > 0.0 { gap + w } else { w };
-        if used > 0.0 && used + add > width {
+        if !one_row && used > 0.0 && used + add > width {
             rows.push(Vec::new());
             used = w;
         } else {
@@ -399,10 +407,37 @@ fn page(
     ui.painter().galley(at, galley, color(c.text));
     y += heading * 1.25 + below_heading;
 
-    let origin = vec2(area.left() + MARGIN, y);
-    for p in &placed {
-        let (pick, hit) = sheet_view(ui, look, home, p, origin, picked);
-        state.spot(ui, pick, hit);
+    let across = width - 2.0 * MARGIN;
+    let row = placed.iter().map(|p| p.column.right()).fold(0.0, f32::max);
+    if row > across + 0.5 {
+        let view = Rect::from_min_size(
+            pos2(area.left() + MARGIN, y - ROW_PAD.0),
+            vec2(across.max(1.0), ROW_PAD.0 + band + ROW_PAD.1),
+        );
+        let mut child = ui.new_child(
+            UiBuilder::new()
+                .id_salt("ndl_creator_start_sheets")
+                .max_rect(view)
+                .layout(egui::Layout::top_down(egui::Align::Min)),
+        );
+        child.set_clip_rect(view.intersect(ui.clip_rect()));
+        egui::ScrollArea::horizontal()
+            .id_salt("ndl_creator_start_row")
+            .auto_shrink([false, false])
+            .show(&mut child, |ui| {
+                let (inside, _) = ui.allocate_exact_size(vec2(row, view.height()), Sense::hover());
+                let origin = inside.min.to_vec2() + vec2(0.0, ROW_PAD.0);
+                for p in &placed {
+                    let (pick, hit) = sheet_view(ui, look, home, p, origin, picked);
+                    state.spot(ui, pick, hit);
+                }
+            });
+    } else {
+        let origin = vec2(area.left() + MARGIN, y);
+        for p in &placed {
+            let (pick, hit) = sheet_view(ui, look, home, p, origin, picked);
+            state.spot(ui, pick, hit);
+        }
     }
     y += band + 26.0;
 
