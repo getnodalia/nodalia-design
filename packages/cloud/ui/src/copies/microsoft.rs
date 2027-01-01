@@ -39,6 +39,7 @@ struct View {
     updated: Instant,
     paused: bool,
     stale: bool,
+    focus_edit: bool,
 }
 
 #[derive(Default)]
@@ -152,6 +153,7 @@ impl Dialog {
                     updated: Instant::now(),
                     paused: false,
                     stale: false,
+                    focus_edit: false,
                 })
             }
             Ok(Reply::Read(g) | Reply::Published(g)) => {
@@ -197,11 +199,15 @@ impl Dialog {
                 ui.set_width(
                     (room.x - 80.).clamp(210., if self.view.is_some() { 760. } else { 480. }),
                 );
+                ui.set_max_height((room.y - 76.).max(96.));
                 egui::ScrollArea::vertical()
                     .max_height((room.y - 76.).max(96.))
                     .show(ui, |ui| {
                         ui.heading("Microsoft 365");
-                        ui.weak("OneDrive   /   SharePoint");
+                        ui.weak(t.get(
+                            "OneDrive   /   SharePoint    ·    Piloto",
+                            "OneDrive   /   SharePoint    ·    Pilot",
+                        ));
                         ui.add_space(10.);
                         if let Some(d) = &self.doc {
                             ui.strong(d.name());
@@ -218,6 +224,10 @@ impl Dialog {
                                 ui.ctx().request_repaint_after(Duration::from_secs(1));
                             }
                         }
+                        if !self.note.is_empty() {
+                            ui.add_space(6.);
+                            ui.label(&self.note);
+                        }
                         ui.add_enabled_ui(self.pending.is_none() && self.retry.is_none(), |ui| {
                             if self.view.is_some() {
                                 self.workbook(ui, t);
@@ -225,10 +235,6 @@ impl Dialog {
                                 self.files(ui, t, id, fmt);
                             }
                         });
-                        if !self.note.is_empty() {
-                            ui.add_space(6.);
-                            ui.label(&self.note);
-                        }
                         if self.pending.is_some() {
                             ui.horizontal_wrapped(|ui| {
                                 ui.spinner();
@@ -287,7 +293,11 @@ impl Dialog {
                 "Open a shared file without moving it into Nodalia Cloud. Microsoft requires file read and write permission to resolve links. Mail access is not requested."));
             ui.add_space(8.);
             if ui
-                .button(t.get("Iniciar sesión con Microsoft", "Sign in with Microsoft"))
+                .button(
+                    RichText::new(t.get("Iniciar sesión con Microsoft", "Sign in with Microsoft"))
+                        .strong()
+                        .color(ui.visuals().hyperlink_color),
+                )
                 .clicked()
             {
                 match SignIn::begin(id) {
@@ -356,7 +366,7 @@ impl Dialog {
         let dirty = v.selection.is_some();
         let mut read = false;
         let mut publish = None;
-        ui.add_enabled_ui(!dirty, |ui| {
+        if !dirty {
             ui.horizontal_wrapped(|ui| {
                 egui::ComboBox::from_id_salt("microsoft-sheet")
                     .selected_text(v.book.sheets().get(v.sheet).map_or("", |s| s.name()))
@@ -380,7 +390,7 @@ impl Dialog {
                     || (field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
                 ui.toggle_value(&mut v.paused, t.get("Pausar", "Pause"));
             });
-        });
+        }
         let refreshing = !dirty
             && !v.paused
             && !v.stale
@@ -406,83 +416,27 @@ impl Dialog {
             t.get("Actualización en pausa", "Refresh paused")
         };
         ui.weak(status);
-        let mut selected = None;
-        ui.add_enabled_ui(!dirty && !v.stale && !read, |ui| {
-            egui::ScrollArea::horizontal()
-                .id_salt("microsoft-grid")
-                .show(ui, |ui| {
-                    egui::Grid::new("microsoft-values")
-                        .striped(true)
-                        .spacing([3., 2.])
-                        .show(ui, |ui| {
-                            ui.weak("");
-                            if let Some(first) = v.grid.rows().first() {
-                                for cell in first {
-                                    ui.strong(
-                                        cell.address()
-                                            .trim_end_matches(|c: char| c.is_ascii_digit()),
-                                    );
-                                }
-                                ui.end_row();
-                            }
-                            for row in v.grid.rows() {
-                                if let Some(first) = row.first() {
-                                    ui.weak(
-                                        first
-                                            .address()
-                                            .trim_start_matches(|c: char| c.is_ascii_alphabetic()),
-                                    );
-                                }
-                                for cell in row {
-                                    let active = v
-                                        .selection
-                                        .as_ref()
-                                        .is_some_and(|(a, _)| a == cell.address());
-                                    let button = Button::new(cell.display())
-                                        .selected(active)
-                                        .truncate()
-                                        .frame(active);
-                                    let click = ui.add_sized([100., 23.], button).on_hover_text(
-                                        format!("{} · {}", cell.address(), cell.display()),
-                                    );
-                                    if click.clicked() {
-                                        if cell.editable() {
-                                            selected = Some((cell.address().to_owned(), cell.raw()))
-                                        } else {
-                                            self.note = t
-                                                .get(
-                                                    "Esta celda se muestra en modo de lectura.",
-                                                    "This cell is read-only.",
-                                                )
-                                                .into()
-                                        }
-                                    }
-                                }
-                                ui.end_row();
-                            }
-                        });
-                });
-        });
-        if let Some((a, before)) = selected {
-            v.draft = before.clone();
-            v.selection = Some((a, before));
-            self.note.clear();
-        }
         if let Some((address, original)) = &v.selection {
             ui.separator();
+            let name = v.book.sheets().get(v.grid.sheet()).map_or("", |s| s.name());
             let label = ui.label(format!(
-                "{}  ·  {}  {}",
+                "{name}   /   {}     ·     {}  {}",
                 address,
                 t.get("Valor anterior", "Previous value"),
                 original
             ));
-            ui.add(
-                TextEdit::singleline(&mut v.draft)
-                    .desired_width(f32::INFINITY)
-                    .char_limit(1024),
-            )
-            .labelled_by(label.id);
-            ui.weak(t.get("Se modificará esta celda del original. Evita editar la misma celda a la vez. Usa punto decimal.",
+            let field = ui
+                .add(
+                    TextEdit::singleline(&mut v.draft)
+                        .desired_width(f32::INFINITY)
+                        .char_limit(1024),
+                )
+                .labelled_by(label.id);
+            if std::mem::take(&mut v.focus_edit) {
+                field.request_focus();
+                field.scroll_to_me(Some(egui::Align::Center));
+            }
+            ui.weak(t.get("Publicar modifica el original. Evita editar la misma celda que otra persona a la vez. Usa punto decimal.",
                 "This changes the original cell. Avoid simultaneous edits to this cell. Use a decimal point."));
             let mut discard = false;
             ui.horizontal_wrapped(|ui| {
@@ -490,7 +444,9 @@ impl Dialog {
                     .add_enabled(
                         !v.stale && &v.draft != original,
                         Button::new(
-                            RichText::new(t.get("Publicar celda", "Publish cell")).strong(),
+                            RichText::new(t.get("Publicar celda", "Publish cell"))
+                                .strong()
+                                .color(ui.visuals().hyperlink_color),
                         ),
                     )
                     .clicked()
@@ -511,12 +467,89 @@ impl Dialog {
                 v.selection = None;
                 v.draft.clear();
                 read = v.stale;
+                self.note.clear();
             }
         } else {
             ui.weak(t.get(
                 "Elige una celda para editarla. Las fórmulas se conservan en modo de lectura.",
                 "Select a cell to edit it. Formulas stay read-only.",
             ));
+        }
+        let mut selected = None;
+        // Fit six columns in a desktop window and keep them legible when scrolling on smaller screens.
+        let col_width = ((ui.available_width() - 64.) / 6.).clamp(100., 128.);
+        ui.add_space(6.);
+        ui.add_enabled_ui(!v.stale && !read, |ui| {
+            egui::ScrollArea::horizontal()
+                .id_salt("microsoft-grid")
+                .show(ui, |ui| {
+                    egui::Grid::new("microsoft-values")
+                        .striped(true)
+                        .spacing([3., 2.])
+                        .show(ui, |ui| {
+                            ui.weak("");
+                            if let Some(first) = v.grid.rows().first() {
+                                for cell in first {
+                                    let col = cell
+                                        .address()
+                                        .trim_end_matches(|c: char| c.is_ascii_digit());
+                                    ui.add_sized(
+                                        [col_width, 22.],
+                                        egui::Label::new(RichText::new(col).strong())
+                                            .halign(egui::Align::Center),
+                                    );
+                                }
+                                ui.end_row();
+                            }
+                            for row in v.grid.rows() {
+                                if let Some(first) = row.first() {
+                                    ui.weak(
+                                        first
+                                            .address()
+                                            .trim_start_matches(|c: char| c.is_ascii_alphabetic()),
+                                    );
+                                }
+                                for cell in row {
+                                    let active = v
+                                        .selection
+                                        .as_ref()
+                                        .is_some_and(|(a, _)| a == cell.address());
+                                    let button = Button::new(cell.display())
+                                        .selected(active)
+                                        .truncate()
+                                        .frame(active)
+                                        .sense(if dirty {
+                                            egui::Sense::hover()
+                                        } else {
+                                            egui::Sense::click()
+                                        });
+                                    let click =
+                                        ui.add_sized([col_width, 23.], button).on_hover_text(
+                                            format!("{} · {}", cell.address(), cell.display()),
+                                        );
+                                    if !dirty && click.clicked() {
+                                        if cell.editable() {
+                                            selected = Some((cell.address().to_owned(), cell.raw()))
+                                        } else {
+                                            self.note = t
+                                                .get(
+                                                    "Esta celda se muestra en modo de lectura.",
+                                                    "This cell is read-only.",
+                                                )
+                                                .into()
+                                        }
+                                    }
+                                }
+                                ui.end_row();
+                            }
+                        });
+                });
+        });
+        if let Some((a, before)) = selected {
+            v.draft = before.clone();
+            v.focus_edit = true;
+            v.selection = Some((a, before));
+            self.note.clear();
         }
         if let Some(edit) = publish {
             self.start(ui.ctx(), true, move |_| {
