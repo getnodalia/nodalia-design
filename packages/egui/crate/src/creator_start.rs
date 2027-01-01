@@ -150,6 +150,23 @@ pub struct State {
     /// Every work of the shelf is shown, over the sheets.
     pub all: bool,
     facts: Facts,
+    spots: Vec<(Pick, Rect)>,
+}
+
+impl State {
+    /// Where each thing that can be clicked was drawn in the last frame, and the [`Pick`] a click
+    /// there gives: what an app needs to name them for its automation. Things scrolled out of
+    /// sight are left out, and so are the tray's switches, which only change the Home itself.
+    pub fn spots(&self) -> &[(Pick, Rect)] {
+        &self.spots
+    }
+
+    fn spot(&mut self, ui: &Ui, pick: Pick, rect: Rect) {
+        let seen = rect.intersect(ui.clip_rect());
+        if seen.is_positive() {
+            self.spots.push((pick, seen));
+        }
+    }
 }
 
 /// What the person picked. Numbers are indexes into what [`Home`] was given.
@@ -214,6 +231,7 @@ pub fn view(
         Color32::from_rgba_unmultiplied(a.r(), a.g(), a.b(), 40)
     };
     let look = Look { style, wash };
+    state.spots.clear();
     ui.painter().rect_filled(rect, 0.0, color(c.bg));
     if !rect.is_positive() {
         return None;
@@ -381,7 +399,8 @@ fn page(
 
     let origin = vec2(area.left() + MARGIN, y);
     for p in &placed {
-        sheet_view(ui, look, home, p, origin, picked);
+        let (pick, hit) = sheet_view(ui, look, home, p, origin, picked);
+        state.spot(ui, pick, hit);
     }
     y += band + 26.0;
 
@@ -399,7 +418,7 @@ fn sheet_view(
     p: &Placed,
     origin: Vec2,
     picked: &mut Option<Pick>,
-) {
+) -> (Pick, Rect) {
     let c = look.style.colors;
     let column = p.column.translate(origin);
     // Every sheet of a row stands on the same line.
@@ -476,15 +495,17 @@ fn sheet_view(
         );
         y += height + 1.0;
     }
+    let pick = match p.sheet {
+        Some(i) => Pick::Sheet(i),
+        None => Pick::Custom,
+    };
     if resp
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .clicked()
     {
-        *picked = Some(match p.sheet {
-            Some(i) => Pick::Sheet(i),
-            None => Pick::Custom,
-        });
+        *picked = Some(pick);
     }
+    (pick, hit)
 }
 
 /// A pill button on the tray, ending at `right`. Returns it and where the next one ends.
@@ -582,6 +603,7 @@ fn tray_view(
             pos2(right - w, top),
             ("extra", i),
         );
+        state.spot(ui, Pick::Extra(i), rect);
         if resp.clicked() {
             *picked = Some(Pick::Extra(i));
         }
@@ -597,6 +619,7 @@ fn tray_view(
         pos2(right - w, top),
         "open",
     );
+    state.spot(ui, Pick::Open, rect);
     if resp.clicked() {
         *picked = Some(Pick::Open);
     }
@@ -667,6 +690,7 @@ fn tray_view(
     }
     let shelf_index = state.shelf;
     let facts = state.facts.clone();
+    let all = state.all;
     let mut child = ui.new_child(
         UiBuilder::new()
             .id_salt(("works", shelf_index, state.all))
@@ -675,15 +699,15 @@ fn tray_view(
     );
     child.set_clip_rect(body.intersect(ui.clip_rect()));
     child.style_mut().always_scroll_the_only_direction = true;
-    let area = if state.all {
+    let area = if all {
         egui::ScrollArea::vertical()
     } else {
         egui::ScrollArea::horizontal()
     };
-    area.id_salt(("ndl_creator_start_works", shelf_index, state.all))
+    area.id_salt(("ndl_creator_start_works", shelf_index, all))
         .auto_shrink([false, false])
         .show(&mut child, |ui| {
-            let picture = if state.all {
+            let picture = if all {
                 PICTURE_ALL
             } else {
                 (body.height() - CAPTION - SCROLL_LANE - 6.0).clamp(PICTURE.1, PICTURE.0)
@@ -695,7 +719,7 @@ fn tray_view(
                 picture,
                 (body.width() - 2.0 * pad).max(picture),
                 gap,
-                state.all,
+                all,
             );
             let size = cards.iter().fold(Vec2::ZERO, |s, r| s.max(r.max.to_vec2()));
             let (space, _) = ui.allocate_exact_size(size + vec2(2.0 * pad, 8.0), Sense::hover());
@@ -704,6 +728,14 @@ fn tray_view(
                 let card = card.translate(origin);
                 if ui.is_rect_visible(card) {
                     let at = (shelf_index, index);
+                    state.spot(
+                        ui,
+                        Pick::Work {
+                            shelf: shelf_index,
+                            index,
+                        },
+                        card,
+                    );
                     work_view(ui, look, home, &facts, work, card, at, picked);
                 }
             }

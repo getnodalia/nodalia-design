@@ -275,3 +275,35 @@ fn words_can_be_rewritten_for_a_pseudo_locale() {
     ];
     assert_eq!(rest, ["x"; 6]);
 }
+
+#[test]
+fn the_spots_name_what_a_click_there_picks() {
+    let works = works(&["One", "Two"]);
+    let shelves = [Shelf::new(&works)];
+    let home = Home {
+        words: words("en"),
+        kind: Kind::Video,
+        sheets: &SHEETS,
+        custom: true,
+        shelves: &shelves,
+        extras: &["Sample film"],
+    };
+    let mut state = State::default();
+    click(SCREEN, pos2(-1.0, -1.0), &home, &mut state);
+    let spots = state.spots().to_vec();
+    let mut wanted: Vec<Pick> = (0..SHEETS.len()).map(Pick::Sheet).collect();
+    wanted.extend([Pick::Custom, Pick::Extra(0), Pick::Open]);
+    wanted.extend((0..2).map(|index| Pick::Work { shelf: 0, index }));
+    assert_eq!(spots.len(), wanted.len(), "{spots:?}");
+    for pick in wanted {
+        let (_, rect) = spots
+            .iter()
+            .find(|(p, _)| *p == pick)
+            .unwrap_or_else(|| panic!("no spot for {pick:?}: {spots:?}"));
+        assert_eq!(
+            click(SCREEN, rect.center(), &home, &mut state),
+            Some(pick),
+            "a click on the spot of {pick:?}"
+        );
+    }
+}
