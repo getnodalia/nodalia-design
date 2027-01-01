@@ -155,8 +155,9 @@ pub struct State {
 
 impl State {
     /// Where each thing that can be clicked was drawn in the last frame, and the [`Pick`] a click
-    /// there gives: what an app needs to name them for its automation. Things scrolled out of
-    /// sight are left out, and so are the tray's switches, which only change the Home itself.
+    /// there gives: what an app needs to name them for its automation. The rows of a work's
+    /// context menu are here while the menu is open. Left out: things scrolled out of sight, works
+    /// whose file is missing, and the tray's switches, which only change the Home itself.
     pub fn spots(&self) -> &[(Pick, Rect)] {
         &self.spots
     }
@@ -367,11 +368,12 @@ fn page(
     let top = (height * 0.055).clamp(14.0, 48.0);
     let heading = if width < 620.0 { 28.0 } else { 38.0 };
     let below_heading = (height * 0.04).clamp(14.0, 34.0);
-    let tray_least = TRAY_HEAD + PICTURE.1 + CAPTION + 14.0 + SCROLL_LANE;
-    let tray_most = TRAY_HEAD + PICTURE.0 + CAPTION + 14.0 + SCROLL_LANE;
+    let head = head_layout(ui, look, home, state, width - 2.0 * MARGIN).height;
+    let tray_least = head + PICTURE.1 + CAPTION + 14.0 + SCROLL_LANE;
+    let tray_most = head + PICTURE.0 + CAPTION + 14.0 + SCROLL_LANE;
     let fixed = top + heading * 1.25 + below_heading + LABEL + 26.0 + MARGIN;
     // Short windows give the sheets less, down to their least, before the page has to scroll.
-    let long = (height - fixed - (TRAY_HEAD + 170.0 + CAPTION)).clamp(SHEET.1, SHEET.0);
+    let long = (height - fixed - (head + 170.0 + CAPTION)).clamp(SHEET.1, SHEET.0);
     let (placed, band) = arrange(home.sheets, home.custom, width - 2.0 * MARGIN, long);
     let used = top + heading * 1.25 + below_heading + band + 26.0;
     let room = height - used - MARGIN;
@@ -559,6 +561,99 @@ fn pill_width(ui: &Ui, look: &Look, label: &str, icon: bool) -> f32 {
     text + 30.0 + if icon { 26.0 } else { 0.0 }
 }
 
+/// The tray's own buttons.
+#[derive(Clone, Copy)]
+enum Head {
+    Open,
+    Extra(usize),
+    All,
+}
+
+struct HeadLayout {
+    /// Each button and where it starts from the tray's top left.
+    buttons: Vec<(Head, egui::Vec2)>,
+    /// Where the title or the shelf switch has to stop.
+    title_right: f32,
+    height: f32,
+}
+
+/// The buttons sit at the right of the title. When they do not fit there (a narrow window, long
+/// words) they wrap onto rows of their own under it.
+fn head_layout(ui: &Ui, look: &Look, home: &Home, state: &State, width: f32) -> HeadLayout {
+    const PAD: f32 = 14.0;
+    const GAP: f32 = 8.0;
+    let shelf = home.shelves.get(state.shelf);
+    let mut buttons = vec![Head::Open];
+    buttons.extend((0..home.extras.len()).map(Head::Extra));
+    if state.all || shelf.is_some_and(|s| !s.works.is_empty()) {
+        buttons.push(Head::All);
+    }
+    let see = if state.all {
+        home.words.see_less
+    } else {
+        home.words.see_all
+    };
+    let widths: Vec<f32> = buttons
+        .iter()
+        .map(|b| match b {
+            Head::Open => pill_width(ui, look, home.words.open, true),
+            Head::Extra(i) => pill_width(ui, look, home.extras.get(*i).unwrap_or(&""), false),
+            Head::All => pill_width(ui, look, see, false),
+        })
+        .collect();
+    let titles: f32 = if home.shelves.len() > 1 {
+        home.shelves
+            .iter()
+            .enumerate()
+            .map(|(i, s)| pill_width(ui, look, &shelf_title(home, i, s), false) + 6.0)
+            .sum()
+    } else {
+        let label = shelf.map_or_else(
+            || home.words.mine(home.kind).to_owned(),
+            |s| shelf_title(home, 0, s),
+        );
+        one_line(ui, &label, look.font(true, 17.0), Color32::WHITE, 400.0)
+            .size()
+            .x
+    };
+    let row: f32 = widths.iter().sum::<f32>() + GAP * widths.len().saturating_sub(1) as f32;
+    let fits = 20.0 + titles + 12.0 + row + PAD <= width;
+    let mut at = if fits {
+        vec2(width - PAD - row, 12.0)
+    } else {
+        vec2(PAD, 12.0 + 34.0 + GAP)
+    };
+    let title_right = if fits { at.x - 12.0 } else { width - PAD };
+    let placed = buttons
+        .into_iter()
+        .zip(widths)
+        .map(|(button, w)| {
+            if !fits && at.x > PAD && at.x + w > width - PAD {
+                at = vec2(PAD, at.y + 34.0 + GAP);
+            }
+            let here = at;
+            at.x += w + GAP;
+            (button, here)
+        })
+        .collect();
+    HeadLayout {
+        buttons: placed,
+        title_right,
+        height: if fits { TRAY_HEAD } else { at.y + 34.0 + 12.0 },
+    }
+}
+
+/// The name of a shelf: its own, or the kind's for the first.
+fn shelf_title(home: &Home, i: usize, s: &Shelf) -> String {
+    if !s.title.is_empty() {
+        s.title.to_owned()
+    } else if i == 0 {
+        home.words.mine(home.kind).to_owned()
+    } else {
+        String::new()
+    }
+}
+
 fn tray_view(
     ui: &mut Ui,
     look: &Look,
@@ -577,69 +672,46 @@ fn tray_view(
     let empty_shelf = Shelf::new(&[]);
     let shelf = home.shelves.get(state.shelf).unwrap_or(&empty_shelf);
 
-    // The buttons, from the right.
-    let mut right = tray.right() - 14.0;
-    if state.all || !shelf.works.is_empty() {
-        let label = if state.all {
-            home.words.see_less
-        } else {
-            home.words.see_all
-        };
-        let w = pill_width(ui, look, label, false);
-        let (resp, rect) = pill(ui, look, label, None, false, pos2(right - w, top), "all");
-        if resp.clicked() {
-            state.all = !state.all;
+    let head = head_layout(ui, look, home, state, tray.width());
+    for &(button, at) in &head.buttons {
+        let at = tray.min + at;
+        match button {
+            Head::Open => {
+                let (resp, rect) =
+                    pill(ui, look, home.words.open, Some("folder"), false, at, "open");
+                state.spot(ui, Pick::Open, rect);
+                if resp.clicked() {
+                    *picked = Some(Pick::Open);
+                }
+            }
+            Head::Extra(i) => {
+                let label = home.extras.get(i).unwrap_or(&"");
+                let (resp, rect) = pill(ui, look, label, None, false, at, ("extra", i));
+                state.spot(ui, Pick::Extra(i), rect);
+                if resp.clicked() {
+                    *picked = Some(Pick::Extra(i));
+                }
+            }
+            Head::All => {
+                let label = if state.all {
+                    home.words.see_less
+                } else {
+                    home.words.see_all
+                };
+                let (resp, _) = pill(ui, look, label, None, false, at, "all");
+                if resp.clicked() {
+                    state.all = !state.all;
+                }
+            }
         }
-        right = rect.left() - 8.0;
     }
-    for (i, label) in home.extras.iter().enumerate().rev() {
-        let w = pill_width(ui, look, label, false);
-        let (resp, rect) = pill(
-            ui,
-            look,
-            label,
-            None,
-            false,
-            pos2(right - w, top),
-            ("extra", i),
-        );
-        state.spot(ui, Pick::Extra(i), rect);
-        if resp.clicked() {
-            *picked = Some(Pick::Extra(i));
-        }
-        right = rect.left() - 8.0;
-    }
-    let w = pill_width(ui, look, home.words.open, true);
-    let (resp, rect) = pill(
-        ui,
-        look,
-        home.words.open,
-        Some("folder"),
-        false,
-        pos2(right - w, top),
-        "open",
-    );
-    state.spot(ui, Pick::Open, rect);
-    if resp.clicked() {
-        *picked = Some(Pick::Open);
-    }
-    right = rect.left() - 12.0;
+    let right = tray.left() + head.title_right;
 
-    // The shelves' names: a title, or a switch when there are several.
-    let title = |i: usize, s: &Shelf| -> String {
-        if !s.title.is_empty() {
-            s.title.to_owned()
-        } else if i == 0 {
-            home.words.mine(home.kind).to_owned()
-        } else {
-            String::new()
-        }
-    };
     let mut x = tray.left() + 20.0;
     if home.shelves.len() > 1 {
         x = tray.left() + 12.0;
         for (i, s) in home.shelves.iter().enumerate() {
-            let label = title(i, s);
+            let label = shelf_title(home, i, s);
             let w = pill_width(ui, look, &label, false);
             if x + w > right {
                 break;
@@ -652,7 +724,7 @@ fn tray_view(
             x = rect.right() + 6.0;
         }
     } else {
-        let label = title(0, shelf);
+        let label = shelf_title(home, 0, shelf);
         let galley = one_line(
             ui,
             &label,
@@ -665,7 +737,7 @@ fn tray_view(
     }
 
     let body = Rect::from_min_max(
-        pos2(tray.left(), tray.top() + TRAY_HEAD),
+        pos2(tray.left(), tray.top() + head.height),
         pos2(tray.right(), tray.bottom() - 6.0),
     );
     if !body.is_positive() {
@@ -728,15 +800,7 @@ fn tray_view(
                 let card = card.translate(origin);
                 if ui.is_rect_visible(card) {
                     let at = (shelf_index, index);
-                    state.spot(
-                        ui,
-                        Pick::Work {
-                            shelf: shelf_index,
-                            index,
-                        },
-                        card,
-                    );
-                    work_view(ui, look, home, &facts, work, card, at, picked);
+                    work_view(ui, look, home, &facts, work, card, at, state, picked);
                 }
             }
         });
@@ -779,6 +843,7 @@ fn work_view(
     work: &Work,
     card: Rect,
     (shelf, index): (usize, usize),
+    state: &mut State,
     picked: &mut Option<Pick>,
 ) {
     let c = look.style.colors;
@@ -801,6 +866,10 @@ fn work_view(
         ui.scope_id().with(("work", shelf, index)),
         Sense::click(),
     );
+    // A click on an unreachable file picks nothing, so it is not offered.
+    if !missing {
+        state.spot(ui, Pick::Work { shelf, index }, card);
+    }
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, !missing, work.title));
     let picture = Rect::from_min_size(card.min, vec2(card.width(), card.height() - CAPTION));
     let corner = radius(10);
@@ -880,8 +949,11 @@ fn work_view(
     if !work.menu.is_empty() {
         resp.context_menu(|ui| {
             for (item, label) in work.menu.iter().enumerate() {
-                if ui.button(*label).clicked() {
-                    *picked = Some(Pick::Menu { shelf, index, item });
+                let pick = Pick::Menu { shelf, index, item };
+                let row = ui.button(*label);
+                state.spot(ui, pick, row.rect);
+                if row.clicked() {
+                    *picked = Some(pick);
                     ui.close();
                 }
             }
