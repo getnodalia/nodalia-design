@@ -22,6 +22,19 @@ La aplicación usa autorización interactiva con PKCE S256 y el navegador del si
 
 [Registro de aplicaciones](https://learn.microsoft.com/cli/azure/ad/app) · [Redirección local](https://learn.microsoft.com/entra/identity-platform/reply-url) · [Permisos](https://learn.microsoft.com/graph/permissions-reference#filesreadwrite) · [Acceso mediante enlaces](https://learn.microsoft.com/graph/api/shares-get)
 
+## Comprobar el registro antes de distribuir
+
+Desde la raíz del repositorio y con `NODALIA_MICROSOFT_CLIENT_ID` definido, un administrador con sesión de Azure CLI puede comprobar la configuración. Esta consulta lee únicamente los datos necesarios para la comprobación. El verificador funciona sin red y recibe JSON por la entrada estándar.
+
+```sh
+az ad app show --id "$NODALIA_MICROSOFT_CLIENT_ID" \
+  --query '{appId:appId,signInAudience:signInAudience,publicClient:publicClient,requiredResourceAccess:requiredResourceAccess}' \
+  --output json |
+  cargo run --quiet --manifest-path packages/cloud/microsoft/Cargo.toml --example check_registration
+```
+
+El comando termina con error si el identificador, los tipos de cuenta, las redirecciones de escritorio o los permisos declarados difieren de los previstos para el piloto. No modifica el registro ni comprueba el consentimiento efectivo, las políticas del centro o el acceso a un archivo. No le pases credenciales. Para repetirlo sin conexión cuando estén disponibles las dependencias, guarda solo la salida de la consulta y pásala al verificador con `cargo run --offline`.
+
 ## Abrir un enlace
 
 1. Desde Archivo → Abrir, elige Microsoft 365. Inicia sesión con la cuenta que recibió el enlace. El permiso de archivos abarca más que un documento. La organización puede impedirlo. No se amplían los permisos automáticamente.
@@ -40,11 +53,11 @@ Los controles de acceso los aplica Microsoft. Un enlace de lectura puede permiti
 ## Comprobaciones
 
 ```sh
-cargo test --manifest-path packages/cloud/microsoft/Cargo.toml
+cargo test --manifest-path packages/cloud/microsoft/Cargo.toml --all-targets
 cargo clippy --manifest-path packages/cloud/microsoft/Cargo.toml --all-targets -- -D warnings
 ```
 
-Las pruebas usan respuestas sintéticas. Para validar el despliegue, utilizar dos cuentas de ensayo y un XLSX nuevo en una biblioteca compartida. Comparar escritorio y web. Abrir además un DOCX y un PPTX y verificar que Guardar no sustituye al original.
+Las pruebas usan respuestas sintéticas. Dos clientes independientes comparten un libro simulado para comprobar cambios en celdas distintas, ediciones desactualizadas, permisos revocados y la pérdida de confirmación tras un envío. Para validar el despliegue, utilizar dos cuentas de ensayo y un XLSX nuevo en una biblioteca compartida. Comparar escritorio y web. Abrir además un DOCX y un PPTX y verificar que Guardar no sustituye al original.
 
 | Comprobación | Resultado esperado |
 | --- | --- |

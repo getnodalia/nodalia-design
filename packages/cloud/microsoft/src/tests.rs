@@ -303,3 +303,5 @@ fn malicious_download_host_never_receives_any_request() {
     );
     assert_eq!(t.lock().unwrap().len(), 3);
 }
+
+mod shared;
