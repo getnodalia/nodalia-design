@@ -11,6 +11,7 @@ publish = false
 visual-fixtures = []
 
 [dependencies]
+nodalia-microsoft = { path = "../microsoft" }
 rfd = ">=0.17, <0.19"
 nodalia-theme = { git = "https://github.com/getnodalia/nodalia-design", rev = "011120c7b1f10d776bd5383918013b0120861979", features = ["egui"] }
 egui = { version = "0.37", default-features = false }

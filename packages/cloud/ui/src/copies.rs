@@ -7,6 +7,7 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 mod words;
+mod microsoft;
 mod brand;
 mod surface;
 #[cfg(feature="visual-fixtures")]
@@ -238,6 +239,9 @@ pub fn open_document(
     ext: &str,
     mut import: impl FnMut(&str, &[u8], Option<Remote>) -> std::result::Result<(), String>,
 ) -> bool {
+    if microsoft::show(ui, app, lang, ext, &mut import) {
+        return true;
+    }
     panel(ui, app, lang, ext, Mode::Open(&mut import, true))
 }
 

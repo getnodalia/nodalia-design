@@ -28,3 +28,7 @@ ese contexto y a esa combinación de aplicación y extensión. Para el Launcher 
 apertura de la propia aplicación, sin acceder a credenciales ni transferir documentos. Comprueba
 `copies::fixture::rendered` antes de guardar la ventana. Usa un perfil de pruebas vacío, ya que el
 resto de la aplicación puede cargar preferencias y archivos recientes.
+
+## Microsoft 365 en Office
+
+La entrada opcional de `open_document` usa el [cliente de Microsoft](../microsoft/README.md) sin requerir una cuenta WebDAV. Admite copias DOCX, XLSX y PPTX y una vista de rangos XLSX para el piloto. La opción de copia entrega `None` como destino remoto. El panel de rangos escribe solo la celda confirmada mediante Graph. El botón permanece oculto hasta configurar el identificador público.
