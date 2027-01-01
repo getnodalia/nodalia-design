@@ -479,3 +479,30 @@ fn many_sheets_stay_in_one_row_with_ones_own_size_first() {
         assert!(rect.right() <= size.x, "{rect:?}");
     }
 }
+
+#[test]
+fn the_masthead_takes_only_its_own_height_and_its_sheets_can_be_picked() {
+    let shelves = [Shelf::new(&[])];
+    let home = home(&shelves);
+    let ctx = egui::Context::default();
+    let mut state = State::default();
+    let mut below = 0.0;
+    let input = egui::RawInput {
+        screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), SCREEN)),
+        ..Default::default()
+    };
+    ctx.run_ui(input, |ui| {
+        masthead(ui, &style(), Accent::Anima, &home, &mut state);
+        below = ui.cursor().top();
+    })
+    .drop_without_applying_deltas();
+    assert!(below < SCREEN.y * 0.6, "{below}");
+    let picks: Vec<Pick> = state.spots().iter().map(|(p, _)| *p).collect();
+    for want in [Pick::Sheet(0), Pick::Sheet(3), Pick::Custom] {
+        assert!(picks.contains(&want), "{picks:?}");
+    }
+    assert!(!picks.contains(&Pick::Open), "no tray");
+    for (_, rect) in state.spots() {
+        assert!(rect.bottom() <= below + 0.5 && rect.right() <= SCREEN.x);
+    }
+}

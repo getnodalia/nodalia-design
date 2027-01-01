@@ -204,7 +204,20 @@ struct Look<'s> {
     wash: Color32,
 }
 
-impl Look<'_> {
+impl<'s> Look<'s> {
+    fn new(style: &'s Style, accent: Accent) -> Self {
+        let c = style.colors;
+        let mode = if c.dark { Mode::Dark } else { Mode::Light };
+        // The light subtle accent is too close to the window's own grey to read as a sheet.
+        let wash = if c.dark {
+            color(mode.palette_with(accent).accent_subtle)
+        } else {
+            let a = color(c.accent);
+            Color32::from_rgba_unmultiplied(a.r(), a.g(), a.b(), 40)
+        };
+        Look { style, wash }
+    }
+
     fn font(&self, strong: bool, size: f32) -> FontId {
         let family = if strong {
             &self.style.strong
@@ -229,15 +242,7 @@ pub fn view(
     state: &mut State,
 ) -> Option<Pick> {
     let c = style.colors;
-    let mode = if c.dark { Mode::Dark } else { Mode::Light };
-    // The light subtle accent is too close to the window's own grey to read as a sheet.
-    let wash = if c.dark {
-        color(mode.palette_with(accent).accent_subtle)
-    } else {
-        let a = color(c.accent);
-        Color32::from_rgba_unmultiplied(a.r(), a.g(), a.b(), 40)
-    };
-    let look = Look { style, wash };
+    let look = Look::new(style, accent);
     state.spots.clear();
     ui.painter().rect_filled(rect, 0.0, color(c.bg));
     if !rect.is_positive() {
@@ -363,6 +368,107 @@ fn arrange(sheets: &[Sheet], custom: bool, width: f32, long: f32) -> (Vec<Placed
     (placed, (y - 18.0).max(0.0))
 }
 
+/// The question, centred on `area` with its top at `y`.
+fn question_view(ui: &mut Ui, look: &Look, home: &Home, area: Rect, y: f32, size: f32) {
+    let c = look.style.colors;
+    let question = home.words.question(home.kind);
+    let galley = one_line(
+        ui,
+        question,
+        look.font(true, size),
+        color(c.text),
+        area.width() - 2.0 * MARGIN,
+    );
+    let at = pos2(area.center().x - galley.size().x / 2.0, y);
+    let heading_rect = Rect::from_min_size(at, galley.size());
+    ui.interact(heading_rect, ui.scope_id().with("heading"), Sense::hover())
+        .widget_info(|| WidgetInfo::labeled(Role::Label, true, question));
+    ui.painter().galley(at, galley, color(c.text));
+}
+
+/// The sheets, from `at`, in the `room` given (its width, and the height `arrange` reported). A row
+/// wider than that scrolls sideways.
+#[allow(clippy::too_many_arguments)]
+fn sheets_view(
+    ui: &mut Ui,
+    look: &Look,
+    home: &Home,
+    state: &mut State,
+    placed: &[Placed],
+    at: egui::Pos2,
+    room: Vec2,
+    picked: &mut Option<Pick>,
+) {
+    let (across, band) = (room.x, room.y);
+    let row = placed.iter().map(|p| p.column.right()).fold(0.0, f32::max);
+    if row <= across + 0.5 {
+        for p in placed {
+            let (pick, hit) = sheet_view(ui, look, home, p, at.to_vec2(), picked);
+            state.spot(ui, pick, hit);
+        }
+        return;
+    }
+    let view = Rect::from_min_size(
+        pos2(at.x, at.y - ROW_PAD.0),
+        vec2(across.max(1.0), ROW_PAD.0 + band + ROW_PAD.1),
+    );
+    let mut child = ui.new_child(
+        UiBuilder::new()
+            .id_salt("ndl_creator_start_sheets")
+            .max_rect(view)
+            .layout(egui::Layout::top_down(egui::Align::Min)),
+    );
+    child.set_clip_rect(view.intersect(ui.clip_rect()));
+    egui::ScrollArea::horizontal()
+        .id_salt("ndl_creator_start_row")
+        .auto_shrink([false, false])
+        .show(&mut child, |ui| {
+            let (inside, _) = ui.allocate_exact_size(vec2(row, view.height()), Sense::hover());
+            let origin = inside.min.to_vec2() + vec2(0.0, ROW_PAD.0);
+            for p in placed {
+                let (pick, hit) = sheet_view(ui, look, home, p, origin, picked);
+                state.spot(ui, pick, hit);
+            }
+        });
+}
+
+/// The top of the Home on its own: the question and the sheets, in the flow of `ui`. For an app
+/// whose Home keeps lists of its own below them; only [`Home::words`], [`Home::kind`],
+/// [`Home::sheets`] and [`Home::custom`] are used. Returns [`Pick::Sheet`] or [`Pick::Custom`].
+pub fn masthead(
+    ui: &mut Ui,
+    style: &Style,
+    accent: Accent,
+    home: &Home,
+    state: &mut State,
+) -> Option<Pick> {
+    let look = Look::new(style, accent);
+    state.spots.clear();
+    let width = ui.available_width().max(1.0);
+    let window = ui.ctx().content_rect().height();
+    let heading = if width < 620.0 { 24.0 } else { 32.0 };
+    let below = (window * 0.03).clamp(14.0, 28.0);
+    // Shorter sheets than the whole page's: the app's own lists start under them.
+    let long = (window * 0.16).clamp(SHEET.1, 150.0);
+    let (placed, band) = arrange(home.sheets, home.custom, width, long);
+    let tall = heading * 1.25 + below + band;
+    let (area, _) = ui.allocate_exact_size(vec2(width, tall), Sense::hover());
+    let mut picked = None;
+    question_view(ui, &look, home, area, area.top(), heading);
+    let at = pos2(area.left(), area.top() + heading * 1.25 + below);
+    sheets_view(
+        ui,
+        &look,
+        home,
+        state,
+        &placed,
+        at,
+        vec2(width, band),
+        &mut picked,
+    );
+    picked
+}
+
 fn page(
     ui: &mut Ui,
     look: &Look,
@@ -371,7 +477,6 @@ fn page(
     state: &mut State,
     picked: &mut Option<Pick>,
 ) {
-    let c = look.style.colors;
     let (width, height) = (rect.width(), rect.height());
     let top = (height * 0.055).clamp(14.0, 48.0);
     let heading = if width < 620.0 { 28.0 } else { 38.0 };
@@ -392,53 +497,20 @@ fn page(
     let (area, _) = ui.allocate_exact_size(vec2(width, total.max(height)), Sense::hover());
 
     let mut y = area.top() + top + spare;
-    let question = home.words.question(home.kind);
-    let galley = one_line(
-        ui,
-        question,
-        look.font(true, heading),
-        color(c.text),
-        width - 2.0 * MARGIN,
-    );
-    let at = pos2(area.center().x - galley.size().x / 2.0, y);
-    let heading_rect = Rect::from_min_size(at, galley.size());
-    ui.interact(heading_rect, ui.scope_id().with("heading"), Sense::hover())
-        .widget_info(|| WidgetInfo::labeled(Role::Label, true, question));
-    ui.painter().galley(at, galley, color(c.text));
+    question_view(ui, look, home, area, y, heading);
     y += heading * 1.25 + below_heading;
 
-    let across = width - 2.0 * MARGIN;
-    let row = placed.iter().map(|p| p.column.right()).fold(0.0, f32::max);
-    if row > across + 0.5 {
-        let view = Rect::from_min_size(
-            pos2(area.left() + MARGIN, y - ROW_PAD.0),
-            vec2(across.max(1.0), ROW_PAD.0 + band + ROW_PAD.1),
-        );
-        let mut child = ui.new_child(
-            UiBuilder::new()
-                .id_salt("ndl_creator_start_sheets")
-                .max_rect(view)
-                .layout(egui::Layout::top_down(egui::Align::Min)),
-        );
-        child.set_clip_rect(view.intersect(ui.clip_rect()));
-        egui::ScrollArea::horizontal()
-            .id_salt("ndl_creator_start_row")
-            .auto_shrink([false, false])
-            .show(&mut child, |ui| {
-                let (inside, _) = ui.allocate_exact_size(vec2(row, view.height()), Sense::hover());
-                let origin = inside.min.to_vec2() + vec2(0.0, ROW_PAD.0);
-                for p in &placed {
-                    let (pick, hit) = sheet_view(ui, look, home, p, origin, picked);
-                    state.spot(ui, pick, hit);
-                }
-            });
-    } else {
-        let origin = vec2(area.left() + MARGIN, y);
-        for p in &placed {
-            let (pick, hit) = sheet_view(ui, look, home, p, origin, picked);
-            state.spot(ui, pick, hit);
-        }
-    }
+    let left = area.left() + MARGIN;
+    sheets_view(
+        ui,
+        look,
+        home,
+        state,
+        &placed,
+        pos2(left, y),
+        vec2(width - 2.0 * MARGIN, band),
+        picked,
+    );
     y += band + 26.0;
 
     let tray_rect = Rect::from_min_size(
