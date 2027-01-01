@@ -155,8 +155,9 @@ pub struct State {
 
 impl State {
     /// Where each thing that can be clicked was drawn in the last frame, and the [`Pick`] a click
-    /// there gives: what an app needs to name them for its automation. Things scrolled out of
-    /// sight are left out, and so are the tray's switches, which only change the Home itself.
+    /// there gives: what an app needs to name them for its automation. The rows of a work's
+    /// context menu are here while the menu is open. Left out: things scrolled out of sight, works
+    /// whose file is missing, and the tray's switches, which only change the Home itself.
     pub fn spots(&self) -> &[(Pick, Rect)] {
         &self.spots
     }
@@ -728,15 +729,7 @@ fn tray_view(
                 let card = card.translate(origin);
                 if ui.is_rect_visible(card) {
                     let at = (shelf_index, index);
-                    state.spot(
-                        ui,
-                        Pick::Work {
-                            shelf: shelf_index,
-                            index,
-                        },
-                        card,
-                    );
-                    work_view(ui, look, home, &facts, work, card, at, picked);
+                    work_view(ui, look, home, &facts, work, card, at, state, picked);
                 }
             }
         });
@@ -779,6 +772,7 @@ fn work_view(
     work: &Work,
     card: Rect,
     (shelf, index): (usize, usize),
+    state: &mut State,
     picked: &mut Option<Pick>,
 ) {
     let c = look.style.colors;
@@ -801,6 +795,10 @@ fn work_view(
         ui.scope_id().with(("work", shelf, index)),
         Sense::click(),
     );
+    // A click on an unreachable file picks nothing, so it is not offered.
+    if !missing {
+        state.spot(ui, Pick::Work { shelf, index }, card);
+    }
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, !missing, work.title));
     let picture = Rect::from_min_size(card.min, vec2(card.width(), card.height() - CAPTION));
     let corner = radius(10);
@@ -880,8 +878,11 @@ fn work_view(
     if !work.menu.is_empty() {
         resp.context_menu(|ui| {
             for (item, label) in work.menu.iter().enumerate() {
-                if ui.button(*label).clicked() {
-                    *picked = Some(Pick::Menu { shelf, index, item });
+                let pick = Pick::Menu { shelf, index, item };
+                let row = ui.button(*label);
+                state.spot(ui, pick, row.rect);
+                if row.clicked() {
+                    *picked = Some(pick);
                     ui.close();
                 }
             }

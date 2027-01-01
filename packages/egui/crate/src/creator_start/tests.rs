@@ -307,3 +307,110 @@ fn the_spots_name_what_a_click_there_picks() {
         );
     }
 }
+
+#[test]
+fn a_missing_work_has_no_spot() {
+    let list = [
+        Work {
+            title: "Here",
+            detail: "Yesterday",
+            ..Work::default()
+        },
+        Work {
+            title: "Gone",
+            detail: "Not available",
+            missing: true,
+            ..Work::default()
+        },
+    ];
+    let shelves = [Shelf::new(&list)];
+    let mut state = State::default();
+    click(SCREEN, pos2(-1.0, -1.0), &home(&shelves), &mut state);
+    let works: Vec<Pick> = state
+        .spots()
+        .iter()
+        .map(|(p, _)| *p)
+        .filter(|p| matches!(p, Pick::Work { .. }))
+        .collect();
+    assert_eq!(works, [Pick::Work { shelf: 0, index: 0 }]);
+}
+
+#[test]
+fn an_open_context_menu_has_a_spot_per_row() {
+    let list = [Work {
+        title: "One",
+        detail: "Yesterday",
+        menu: &["Remove from Recent"],
+        ..Work::default()
+    }];
+    let shelves = [Shelf::new(&list)];
+    let home = home(&shelves);
+    let mut state = State::default();
+    click(SCREEN, pos2(-1.0, -1.0), &home, &mut state);
+    let find = |state: &State, wanted: fn(&Pick) -> bool| {
+        state
+            .spots()
+            .iter()
+            .find(|(p, _)| wanted(p))
+            .map(|(_, r)| r.center())
+    };
+    let card = find(&state, |p| matches!(p, Pick::Work { .. })).expect("the work has a spot");
+
+    // The menu lives in the context, so the whole gesture runs in one.
+    let ctx = egui::Context::default();
+    let screen = Rect::from_min_size(pos2(0.0, 0.0), SCREEN);
+    let button = |pos, button, pressed| egui::Event::PointerButton {
+        pos,
+        button,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let mut time = 0.0;
+    let mut frame = |events, state: &mut State| {
+        time += 0.1;
+        let input = egui::RawInput {
+            screen_rect: Some(screen),
+            time: Some(time),
+            events,
+            ..Default::default()
+        };
+        let mut picked = None;
+        let out = ctx.run_ui(input, |ui| {
+            if let Some(p) = view(ui, &style(), Accent::Anima, screen, &home, state) {
+                picked = Some(p);
+            }
+        });
+        out.drop_without_applying_deltas();
+        picked
+    };
+    let secondary = egui::PointerButton::Secondary;
+    frame(vec![], &mut state);
+    frame(vec![egui::Event::PointerMoved(card)], &mut state);
+    frame(vec![button(card, secondary, true)], &mut state);
+    frame(vec![button(card, secondary, false)], &mut state);
+    frame(vec![], &mut state);
+    frame(vec![], &mut state);
+    let row = find(&state, |p| matches!(p, Pick::Menu { .. })).expect("the menu row has a spot");
+    let primary = egui::PointerButton::Primary;
+    frame(vec![egui::Event::PointerMoved(row)], &mut state);
+    frame(vec![button(row, primary, true)], &mut state);
+    let picked = frame(vec![button(row, primary, false)], &mut state);
+    assert_eq!(
+        picked,
+        Some(Pick::Menu {
+            shelf: 0,
+            index: 0,
+            item: 0
+        })
+    );
+}
+
+#[test]
+fn the_apps_extra_languages_have_words() {
+    // What Lienzo and Pluma ship beyond the first tables.
+    for code in ["az", "ca", "gu", "hi", "ta", "th", "ur"] {
+        assert_eq!(words(code).code, code);
+        assert_ne!(words(code).open, words("en").open, "{code}");
+        assert_ne!(words(code).ages(), office_home::words("en"), "{code}");
+    }
+}
