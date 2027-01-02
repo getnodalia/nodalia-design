@@ -1,0 +1,130 @@
+name: Creator desktop review
+on:
+  pull_request:
+    types: [ready_for_review]
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: github.repository == 'getnodalia/nodalia-design' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/creator-desktop-review'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include:
+          - app: onda
+            rev: ae85e30e2c05c3cf586add19af2251691536a5fb
+          - app: relieve
+            rev: 9f33b8224f3076f6d689f9b41be8c18fe69dc187
+          - app: orbe
+            rev: 39bf2e32a2d80c7403988a83dd2cfd0ce0a3f899
+          - app: lienzo
+            rev: 7c8a7ccdc8eef6e9f3c525bc1cacdbc4d0038fe2
+          - app: pluma
+            rev: 47fd285140c10dacbfbd9c9f7cc2c783b0763eb8
+          - app: trama
+            rev: a7b5ad201e68614d1dbf99cabf6fba8f59111adf
+          - app: anima
+            rev: 9e9e64f3875f05800ae94d7c9078d0ed623c4935
+          - app: toma
+            rev: 775c25611fcb711819a2a70fce108201eb6794bc
+          - app: pulso
+            rev: a67b5893124ad3a5957548d8e629b21fe5269e81
+          - app: luz
+            rev: 3a4c87209dc61583141d877f5c1013994398393f
+    env:
+      APP: ${{ matrix.app }}
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      WGPU_BACKEND: vulkan
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: getnodalia/${{ matrix.app }}
+          ref: ${{ matrix.rev }}
+          persist-credentials: false
+      - name: Install Linux desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth xdotool imagemagick openbox dbus-x11 \
+            pkg-config libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libgl1-mesa-dev libegl1 libx11-dev \
+            libxcb1-dev libxcursor-dev libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev libgtk-3-dev \
+            libasound2-dev libudev-dev libdbus-1-dev mesa-vulkan-drivers fonts-dejavu-core
+      - name: Build the pinned application
+        run: |
+          bin="$APP"
+          if [[ "$APP" == orbe ]]; then bin=orbe-studio; fi
+          cargo build --locked -p "$bin" --bin "$bin"
+          echo "BIN=$PWD/target/debug/$bin" >> "$GITHUB_ENV"
+      - name: Inspect Home and send the Preferences shortcut on an isolated display
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p gallery
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
+          mkdir -m 700 -p "$XDG_RUNTIME_DIR"
+          xvfb-run -a -s '-screen 0 1520x960x24' dbus-run-session -- bash -eu <<'DESKTOP'
+          openbox >/dev/null 2>&1 &
+          themes=light
+          case "$APP" in
+            onda|relieve|orbe|anima) themes="light dark" ;;
+          esac
+          for theme in $themes; do
+            export HOME="$RUNNER_TEMP/profile-$theme"
+            export XDG_CONFIG_HOME="$HOME/.config"
+            mkdir -p "$XDG_CONFIG_HOME/relieve" "$XDG_CONFIG_HOME/orbe"
+            args=()
+            case "$APP" in
+              onda) args=("--$theme" --lang es --size 1360x820) ;;
+              anima) args=(--theme "$theme" --lang es) ;;
+              orbe) printf 'theme = %s\nloading_banner = off\n' "$theme" > "$XDG_CONFIG_HOME/orbe/studio.ini" ;;
+              relieve) printf '{"theme":"%s","banner":false,"updates":false,"language":"es"}\n' "$theme" > "$XDG_CONFIG_HOME/relieve/settings.json" ;;
+            esac
+            "$BIN" "${args[@]}" &
+            pid=$!
+            for i in {1..60}; do
+              kill -0 "$pid"
+              if xdotool search --onlyvisible --pid "$pid" >/dev/null; then break; fi
+              sleep 1
+            done
+            sleep 7
+            kill -0 "$pid"
+            window=$(xdotool search --onlyvisible --pid "$pid" | tail -1)
+            test -n "$window"
+            xdotool windowactivate --sync "$window"
+            sleep 1
+            shot() {
+              import -window root -strip "gallery/$APP-$theme-$1.png"
+            }
+            shot home
+            xdotool key --clearmodifiers ctrl+comma
+            sleep 3
+            shot shortcut
+            xdotool windowsize "$window" 940 620
+            sleep 2
+            shot compact
+            kill "$pid"
+            wait "$pid" || test "$?" -eq 143
+          done
+          DESKTOP
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: creator-${{ matrix.app }}
+          path: gallery/*.png
+          retention-days: 7
+          if-no-files-found: error
+      - name: Show small copies of the disposable Xvfb desktop in the review log
+        if: always()
+        shell: bash
+        run: |
+          for image in gallery/*.png; do
+            test -f "$image" || continue
+            echo "BEGIN_PREVIEW $image"
+            convert "$image" -trim +repage -resize '960x600>' -strip -quality 83 jpg:- | base64 -w 2048
+            echo "END_PREVIEW $image"
+          done
