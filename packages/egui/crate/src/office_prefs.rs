@@ -22,20 +22,19 @@
 //! # }
 //! ```
 
-use egui::{pos2, vec2, Align2, Rect, Response, Role, Sense, Ui, WidgetInfo};
+use egui::{pos2, vec2, Rect, Response, Role, Sense, Ui, WidgetInfo};
 
 use crate::{
     for_egui::{color, control_fills},
-    icons,
     office::{self, Look},
 };
 
 /// Width of the pane column.
 pub const PANE_WIDTH: f32 = 172.0;
 /// Height of a pane row.
-pub const PANE_ROW: f32 = 34.0;
+pub const PANE_ROW: f32 = 38.0;
 /// Space between the pane column and the settings.
-const PANE_GAP: f32 = 28.0;
+const PANE_GAP: f32 = 20.0;
 
 /// One entry of the pane column.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,22 +63,42 @@ pub fn preferences(
     body: impl FnOnce(&mut Ui),
 ) -> Option<String> {
     let mut picked = None;
-    {
+    let width = ui.available_width().clamp(0.0, office::CONTENT_WIDTH);
+    // Keep room for a settings label and a full selector. At compact widths, put
+    // the same tabs above the settings, with as many per line as will fit.
+    let compact = width < PANE_WIDTH + PANE_GAP + 440.0;
+    let mut tabs = |ui: &mut Ui| {
+        ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
+        for pane in panes {
+            let w = if compact {
+                let font = look.bold_font(13.5);
+                let label = ui.painter().layout_no_wrap(
+                    pane.label.to_owned(),
+                    font,
+                    color(look.palette.text_primary),
+                );
+                (label.size().x + 56.0).min(width)
+            } else {
+                PANE_WIDTH
+            };
+            if pane_row(ui, look, pane, pane.id == selected, w).clicked() {
+                picked = Some(pane.id.to_owned());
+            }
+        }
+    };
+    if compact {
+        ui.horizontal_wrapped(&mut tabs);
+        ui.add_space(12.0);
+        body(ui);
+    } else {
         ui.horizontal_top(|ui| {
             ui.spacing_mut().item_spacing.x = PANE_GAP;
             ui.vertical(|ui| {
                 ui.set_width(PANE_WIDTH);
-                ui.spacing_mut().item_spacing.y = 2.0;
-                for pane in panes {
-                    if pane_row(ui, look, pane, pane.id == selected).clicked() {
-                        picked = Some(pane.id.to_owned());
-                    }
-                }
+                tabs(ui);
             });
             ui.vertical(|ui| {
-                let width =
-                    (office::CONTENT_WIDTH - PANE_WIDTH - PANE_GAP).min(ui.available_width());
-                ui.set_width(width);
+                ui.set_width(width - PANE_WIDTH - PANE_GAP);
                 body(ui);
             });
         });
@@ -87,14 +106,16 @@ pub fn preferences(
     picked
 }
 
-/// One row of the pane column, drawn like a navigation row of the File view but narrower.
-fn pane_row(ui: &mut Ui, look: &Look, pane: &Pane, selected: bool) -> Response {
+fn pane_row(ui: &mut Ui, look: &Look, pane: &Pane, selected: bool, width: f32) -> Response {
     let p = &look.palette;
-    let (rect, resp) = ui.allocate_exact_size(vec2(PANE_WIDTH, PANE_ROW), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, PANE_ROW), Sense::click());
     resp.widget_info(|| WidgetInfo::selected(Role::Tab, true, selected, pane.label));
-    let painter = ui.painter();
+    let painter = ui.painter_at(rect);
     let ink = if selected {
         painter.rect_filled(rect, office::ROW_RADIUS, color(p.accent_subtle));
+        let mark = pos2(rect.left() + 3.0, rect.center().y);
+        let bar = Rect::from_center_size(mark, vec2(3.0, 18.0));
+        painter.rect_filled(bar, 2.0, color(p.accent_default));
         color(p.accent_text)
     } else {
         if resp.hovered() {
@@ -102,24 +123,28 @@ fn pane_row(ui: &mut Ui, look: &Look, pane: &Pane, selected: bool) -> Response {
         }
         color(p.text_primary)
     };
-    if let Some(icon) = icons::get(pane.icon) {
-        let glyph =
-            Rect::from_center_size(pos2(rect.left() + 20.0, rect.center().y), vec2(16.0, 16.0));
-        icons::paint(painter, glyph, icon, icons::Style::bold(ink));
+    if resp.has_focus() {
+        painter.rect_stroke(
+            rect,
+            office::ROW_RADIUS,
+            egui::Stroke::new(1.5, color(p.accent_default)),
+            egui::StrokeKind::Inside,
+        );
     }
+    let center = pos2(rect.left() + 23.0, rect.center().y);
+    let glyph = Rect::from_center_size(center, vec2(20.0, 20.0));
+    office::nav_icon(&painter, look, glyph, pane.icon, ink, true);
     let font = if selected {
         look.bold_font(13.5)
     } else {
         look.font(13.5)
     };
-    painter.text(
-        pos2(rect.left() + 38.0, rect.center().y),
-        Align2::LEFT_CENTER,
-        pane.label,
-        font,
-        ink,
-    );
-    resp
+    let mut job = egui::text::LayoutJob::simple_singleline(pane.label.to_owned(), font, ink);
+    job.wrap = egui::text::TextWrapping::truncate_at_width((width - 51.0).max(0.0));
+    let label = painter.layout_job(job);
+    let y = center.y - label.size().y / 2.0;
+    painter.galley(pos2(rect.left() + 42.0, y), label, ink);
+    resp.on_hover_text(pane.label)
 }
 
 /// The three values of the display theme, in the order they are drawn.
@@ -265,11 +290,9 @@ pub fn segmented<'a>(
             }
             color(p.text_secondary)
         };
-        if let Some(glyph) = icons::get(icon) {
-            let at =
-                Rect::from_center_size(pos2(rect.left() + 20.0, rect.center().y), vec2(16.0, 16.0));
-            icons::paint(painter, at, glyph, icons::Style::bold(ink));
-        }
+        let center = pos2(rect.left() + 20.0, rect.center().y);
+        let glyph = Rect::from_center_size(center, vec2(18.0, 18.0));
+        office::nav_icon(painter, look, glyph, icon, ink, true);
         let font = if selected {
             look.bold_font(13.0)
         } else {
@@ -463,9 +486,24 @@ mod tests {
     }
 
     #[test]
+    fn compact_preferences_leave_the_body_the_full_column() {
+        let look = Look::new(Mode::Light.palette_with(Accent::Letra));
+        let panes = [
+            Pane::new("one", "General", "settings"),
+            Pane::new("two", "Appearance", "appearance"),
+        ];
+        frame(|ui| {
+            ui.set_width(320.0);
+            preferences(ui, &look, &panes, "one", |ui| {
+                assert!((ui.available_width() - 320.0).abs() < 1.0);
+            });
+        });
+    }
+
+    #[test]
     fn the_theme_icons_exist() {
         for (_, icon) in THEMES {
-            assert!(icons::get(icon).is_some(), "{icon}");
+            assert!(crate::icons::get(icon).is_some(), "{icon}");
         }
     }
 

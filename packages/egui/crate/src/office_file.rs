@@ -78,7 +78,7 @@ pub fn button(
 ) -> Response {
     let p = &look.palette;
     let font = look.bold_font(13.5);
-    let has_icon = icons::get(icon).is_some();
+    let has_icon = icons::get(icon).is_some() || icons::suite::get(icon).is_some();
     let text_width = ui
         .painter()
         .layout_no_wrap(label.to_string(), font.clone(), egui::Color32::WHITE)
@@ -146,13 +146,10 @@ pub fn button(
     let content = lead + text_width + 18.0;
     let left = rect.left() + (rect.width() - content) / 2.0;
     if has_icon {
-        paint_icon(
-            painter,
-            pos2(left + 16.0 + 9.0, rect.center().y),
-            18.0,
-            icon,
-            ink,
-        );
+        let center = pos2(left + 25.0, rect.center().y);
+        let glyph = Rect::from_center_size(center, vec2(18.0, 18.0));
+        let tinted = enabled && kind != ButtonKind::Primary;
+        office::nav_icon(painter, look, glyph, icon, ink, tinted);
     }
     painter.text(
         pos2(left + lead, rect.center().y),
@@ -234,7 +231,7 @@ fn tile(
         (color(p.control_bg_disabled), color(p.text_disabled))
     };
     painter.rect_filled(rect, RADIUS, fill);
-    paint_icon(painter, center, 22.0, icon, ink);
+    office::nav_icon(painter, look, rect.shrink(8.0), icon, ink, enabled);
 }
 
 /// A card for one choice: the icon on an accent tile, the title, a line of detail, and a chevron
@@ -316,6 +313,112 @@ pub fn actions(ui: &mut Ui, look: &Look, list: &[Action]) -> Option<usize> {
         }
     });
     picked
+}
+
+/// A grid of commands, or a radio group when `selected` is set. Titles and descriptions
+/// wrap at word boundaries. All the cells in a row use the tallest translation in that row.
+pub fn choices(
+    ui: &mut Ui,
+    look: &Look,
+    list: &[Action<'_>],
+    selected: Option<usize>,
+) -> Option<usize> {
+    let width = ui.available_width().clamp(0.0, office::CONTENT_WIDTH);
+    let columns = ((width + 10.0) / 230.0).floor().clamp(1.0, 3.0) as usize;
+    let columns = columns.min(list.len().max(1));
+    let cell = (width + 10.0) / columns as f32 - 10.0;
+    let mut picked = None;
+    ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing = vec2(10.0, 10.0);
+        for (row, entries) in list.chunks(columns).enumerate() {
+            let cards: Vec<_> = entries
+                .iter()
+                .map(|entry| Choice::new(ui, look, entry, cell))
+                .collect();
+            let height = cards.iter().map(Choice::height).fold(68.0, f32::max);
+            ui.horizontal(|ui| {
+                for (col, card) in cards.into_iter().enumerate() {
+                    let i = row * columns + col;
+                    let active = selected.map(|index| i == index);
+                    if card.show(ui, look, vec2(cell, height), active) {
+                        picked = Some(i);
+                    }
+                }
+            });
+        }
+    });
+    picked
+}
+
+struct Choice<'a> {
+    entry: Action<'a>,
+    title: std::sync::Arc<egui::Galley>,
+    detail: Option<std::sync::Arc<egui::Galley>>,
+}
+
+impl<'a> Choice<'a> {
+    fn new(ui: &Ui, look: &Look, entry: &Action<'a>, cell: f32) -> Self {
+        let p = &look.palette;
+        let width = (cell - 76.0).max(1.0);
+        let line = |text: &str, font, ink| {
+            let ink = if entry.enabled { ink } else { p.text_disabled };
+            ui.painter().layout(text.to_owned(), font, color(ink), width)
+        };
+        let title = line(entry.title, look.bold_font(14.0), p.text_primary);
+        let detail = (!entry.detail.is_empty())
+            .then(|| line(entry.detail, look.font(12.5), p.text_secondary));
+        Self {
+            entry: *entry,
+            title,
+            detail,
+        }
+    }
+
+    fn height(&self) -> f32 {
+        28.0 + self.title.size().y + self.detail.as_ref().map_or(0.0, |d| d.size().y + 4.0)
+    }
+
+    fn show(self, ui: &mut Ui, look: &Look, size: egui::Vec2, active: Option<bool>) -> bool {
+        let p = &look.palette;
+        let enabled = self.entry.enabled;
+        let sense = if enabled {
+            Sense::click()
+        } else {
+            Sense::hover()
+        };
+        let (rect, resp) = ui.allocate_exact_size(size, sense);
+        let label = self.entry.title;
+        resp.widget_info(|| match active {
+            Some(on) => WidgetInfo::selected(Role::RadioButton, enabled, on, label),
+            None => WidgetInfo::labeled(Role::Button, enabled, label),
+        });
+        let painter = ui.painter_at(rect);
+        let checked = active == Some(true);
+        let fill = if enabled && resp.is_pointer_button_down_on() {
+            p.control_bg_pressed
+        } else if checked {
+            p.accent_subtle
+        } else if enabled && resp.hovered() {
+            p.control_bg_hover
+        } else {
+            card_fill(p)
+        };
+        painter.rect_filled(rect, 12.0, color(fill));
+        if checked || resp.has_focus() {
+            let line = Stroke::new(1.5, color(p.accent_default));
+            painter.rect_stroke(rect, 12.0, line, egui::StrokeKind::Inside);
+        }
+        let center = pos2(rect.left() + 32.0, rect.center().y);
+        tile(&painter, look, center, self.entry.icon, enabled, fill);
+        let x = rect.left() + 62.0;
+        let y = rect.center().y - (self.height() - 28.0) / 2.0;
+        let detail_y = y + self.title.size().y + 4.0;
+        painter.galley(pos2(x, y), self.title, color(p.text_primary));
+        if let Some(detail) = self.detail {
+            painter.galley(pos2(x, detail_y), detail, color(p.text_secondary));
+        }
+        enabled && resp.clicked()
+    }
 }
 
 /// The document a page is about: its icon on an accent tile, its name and one line under it
@@ -666,6 +769,26 @@ mod tests {
             let without = button(ui, &look, "no-such-icon", "Go", ButtonKind::Quiet, true);
             assert!(without.rect.width() <= with.rect.width());
         });
+    }
+
+    #[test]
+    fn translated_choices_fit_their_column_in_both_modes() {
+        let items = [
+            Action::new("file-text", "Exportar como PDF", "Conservar el formato"),
+            Action::new("table", "Texto separado por comas", "").enabled(false),
+            Action::new("globe", "Página web", "Guardar una copia del libro"),
+        ];
+        for mode in [Mode::Light, Mode::Dark] {
+            let look = Look::new(mode.palette_with(Accent::Celdas));
+            for width in [260.0, 520.0, 760.0] {
+                run(vec2(width, 800.0), |ui| {
+                    let right = ui.max_rect().right();
+                    assert_eq!(choices(ui, &look, &items, None), None);
+                    assert_eq!(choices(ui, &look, &items, Some(1)), None);
+                    assert!(ui.min_rect().right() <= right + 1.0);
+                });
+            }
+        }
     }
 
     #[test]

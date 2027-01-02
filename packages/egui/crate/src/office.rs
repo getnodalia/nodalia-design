@@ -387,7 +387,7 @@ fn separator(ui: &mut Ui, look: &Look) {
 pub fn page<R>(ui: &mut Ui, look: &Look, title: &str, body: impl FnOnce(&mut Ui) -> R) -> R {
     ui.label(
         RichText::new(title)
-            .font(look.font(28.0))
+            .font(look.bold_font(28.0))
             .color(color(look.palette.text_primary)),
     );
     ui.add_space(18.0);
