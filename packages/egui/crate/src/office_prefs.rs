@@ -29,6 +29,9 @@ use crate::{
     office::{self, Look},
 };
 
+mod illustrated;
+pub use illustrated::{pictures, theme_cards, Picture};
+
 /// Width of the pane column.
 pub const PANE_WIDTH: f32 = 172.0;
 /// Height of a pane row.
@@ -67,6 +70,18 @@ pub fn preferences(
     // Keep room for a settings label and a full selector. At compact widths, put
     // the same tabs above the settings, with as many per line as will fit.
     let compact = width < PANE_WIDTH + PANE_GAP + 440.0;
+    let body = |ui: &mut Ui| {
+        if let Some(pane) = panes.iter().find(|pane| pane.id == selected) {
+            let heading = ui.label(
+                egui::RichText::new(pane.label)
+                    .font(look.bold_font(19.0))
+                    .color(color(look.palette.text_primary)),
+            );
+            heading.widget_info(|| WidgetInfo::labeled(Role::Heading, true, pane.label));
+            ui.add_space(6.0);
+        }
+        body(ui);
+    };
     let mut tabs = |ui: &mut Ui| {
         ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
         for pane in panes {
@@ -457,6 +472,27 @@ mod tests {
         let mut run = run;
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| run(ui));
         out.textures_delta.clear();
+    }
+
+    #[test]
+    fn translated_theme_cards_hold_their_size() {
+        for width in [280.0, 560.0] {
+            for mode in [Mode::Light, Mode::Dark] {
+                let look = Look::new(mode.palette_with(Accent::Celdas));
+                let mut baseline = None;
+                for current in ["light", "system", "dark"] {
+                    frame(|ui| {
+                        ui.set_width(width);
+                        let start = ui.cursor().top();
+                        let labels = ["Usar el tema del sistema", "Claro", "Oscuro"];
+                        assert_eq!(theme_cards(ui, &look, "Tema", current, labels), None);
+                        assert!(ui.min_rect().width() <= width + 1.0);
+                        let height = ui.cursor().top() - start;
+                        assert_eq!(*baseline.get_or_insert(height), height);
+                    });
+                }
+            }
+        }
     }
 
     #[test]

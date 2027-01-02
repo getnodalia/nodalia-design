@@ -33,7 +33,7 @@ pub const BUTTON_HEIGHT: f32 = 36.0;
 /// Height of an [`action`] card.
 pub const ACTION_HEIGHT: f32 = 64.0;
 /// Width of the settings column of a [`print_layout`].
-pub const PRINT_SETTINGS_WIDTH: f32 = 280.0;
+pub const PRINT_SETTINGS_WIDTH: f32 = 320.0;
 /// Least height of the stage a print preview stands on.
 pub const STAGE_MIN_HEIGHT: f32 = 420.0;
 
@@ -550,6 +550,22 @@ pub fn templates_row(
     picked
 }
 
+/// Group print controls under an accessible heading with a system icon.
+pub fn print_heading(ui: &mut Ui, look: &Look, icon: &str, title: &str) -> Response {
+    ui.add_space(6.0);
+    ui.horizontal(|ui| {
+        let (r, _) = ui.allocate_exact_size(vec2(19.0, 19.0), Sense::hover());
+        office::nav_icon(ui.painter(), look, r, icon, color(look.palette.text_primary), true);
+        let label = ui.label(
+            egui::RichText::new(title)
+                .font(look.bold_font(15.0))
+                .color(color(look.palette.text_primary)),
+        );
+        label.widget_info(|| WidgetInfo::labeled(Role::Heading, true, title));
+        label
+    }).inner
+}
+
 /// The two halves of a [`print_layout`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PrintPart {
@@ -581,7 +597,13 @@ pub fn print_layout(ui: &mut Ui, look: &Look, mut draw: impl FnMut(&mut Ui, Prin
         ui.horizontal_top(|ui| {
             ui.vertical(|ui| {
                 ui.set_width(PRINT_SETTINGS_WIDTH);
-                draw(ui, PrintPart::Settings);
+                // Keep the preview in view when the printer offers extra controls.
+                let height = (ui.ctx().content_rect().height() - 190.0).clamp(300.0, 960.0);
+                egui::ScrollArea::vertical()
+                    .id_salt("office_print_settings")
+                    .max_height(height)
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| draw(ui, PrintPart::Settings));
             });
             ui.add_space(24.0);
             let width = ui.available_width();
@@ -606,7 +628,9 @@ pub fn paper(ui: &mut Ui, look: &Look, size: egui::Vec2, max: egui::Vec2) -> Rec
     };
     let max = vec2(max.x.max(40.0), max.y.max(40.0));
     let scale = (max.x / w).min(max.y / h);
-    let (rect, _) = ui.allocate_exact_size(vec2(w * scale, h * scale), Sense::hover());
+    // Reserve the entire stage so flipping orientation never moves the pager.
+    let (area, _) = ui.allocate_exact_size(max, Sense::hover());
+    let rect = Rect::from_center_size(area.center(), vec2(w * scale, h * scale));
     let painter = ui.painter();
     let shadow = color(look.palette.scrim_default);
     for (grow, alpha) in [(6.0, 0.05), (3.0, 0.08), (1.0, 0.12)] {
@@ -795,8 +819,13 @@ mod tests {
     fn paper_keeps_its_proportions_and_survives_hostile_sizes() {
         let look = Look::new(Mode::Light.palette_with(Accent::Lamina));
         run(vec2(1200.0, 900.0), |ui| {
+            let start = ui.cursor().top();
             let wide = paper(ui, &look, vec2(1280.0, 720.0), vec2(400.0, 400.0));
             assert!((wide.width() - 400.0).abs() < 0.5 && (wide.height() - 225.0).abs() < 0.5);
+            let next = ui.cursor().top();
+            let portrait = paper(ui, &look, vec2(720.0, 1280.0), vec2(400.0, 400.0));
+            assert!(portrait.height() > portrait.width());
+            assert!((next - start - (ui.cursor().top() - next)).abs() < 0.5);
             for bad in [
                 vec2(f32::NAN, 10.0),
                 vec2(0.0, 0.0),
