@@ -644,6 +644,24 @@ pub fn paper(ui: &mut Ui, look: &Look, size: egui::Vec2, max: egui::Vec2) -> Rec
     rect
 }
 
+/// Scrub through the actual output sheets. This never changes the range sent to print.
+/// One and two sheets are already reachable with a single press of an arrow.
+pub fn page_seek(ui: &mut Ui, current: usize, count: usize, label: &str) -> Option<usize> {
+    if count < 3 || ui.available_width() < 80.0 {
+        return None;
+    }
+    let mut page = current.min(count - 1) + 1;
+    let width = ui.available_width().min(280.0);
+    let response = ui.add(
+        crate::slider::Slider::new(&mut page, 1..=count)
+            .width(width)
+            .height(18.0)
+            .show_value(false),
+    );
+    response.widget_info(|| WidgetInfo::labeled(Role::Slider, true, label));
+    response.on_hover_text(label).changed().then(|| page.saturating_sub(1))
+}
+
 /// The pager under a preview: previous, `label` ("Page 1 of 3"), next. `current` is 0-based.
 /// Returns the page to show when an arrow was clicked. With one page it draws only the label.
 pub fn pager(
@@ -691,7 +709,15 @@ pub fn pager(
             };
             painter.rect_filled(at, side / 2.0, color(fill));
             paint_icon(painter, at.center(), 16.0, icon, color(ink));
-            enabled && resp.clicked()
+            if resp.has_focus() {
+                painter.rect_stroke(
+                    at,
+                    side / 2.0,
+                    egui::Stroke::new(1.5, color(p.border_focus)),
+                    egui::StrokeKind::Inside,
+                );
+            }
+            enabled && resp.on_hover_text(name).clicked()
         };
         let left = Rect::from_min_size(rect.min, vec2(side, side));
         let right = Rect::from_min_size(pos2(rect.right() - side, rect.top()), vec2(side, side));
@@ -709,7 +735,8 @@ pub fn pager(
         font,
         color(p.text_secondary),
     );
-    go
+    let seek = page_seek(ui, current, count, label);
+    go.or(seek)
 }
 
 #[cfg(test)]
@@ -861,6 +888,17 @@ mod tests {
             // All of a short list fit: no tile for more.
             assert_eq!(templates_row(ui, &look, &list[..2], Some("More")), None);
             assert_eq!(templates_row(ui, &look, &[], Some("More")), None);
+        });
+    }
+
+    #[test]
+    fn seeking_is_idle_and_bounded_after_a_scope_change() {
+        run(vec2(300.0, 240.0), |ui| {
+            ui.set_width(160.0);
+            for count in [0, 1, 2, 3, 500] {
+                assert_eq!(page_seek(ui, usize::MAX, count, "Preview"), None);
+            }
+            assert!(ui.min_rect().width() <= 161.0);
         });
     }
 

@@ -55,6 +55,124 @@ impl<'a> Pane<'a> {
     }
 }
 
+// Match words in any order, including unaccented keyboard input for translated settings.
+fn folded(text: &str) -> String {
+    text.to_lowercase()
+        .chars()
+        .filter_map(|ch| match ch {
+            'á' | 'à' | 'ä' | 'â' => Some('a'),
+            'é' | 'è' | 'ë' | 'ê' => Some('e'),
+            'í' | 'ì' | 'ï' | 'î' => Some('i'),
+            'ñ' => Some('n'),
+            'ó' | 'ò' | 'ö' | 'ô' => Some('o'),
+            'ú' | 'ù' | 'ü' | 'û' => Some('u'),
+            '\u{0300}'..='\u{0303}' | '\u{0308}' => None,
+            _ => Some(ch),
+        })
+        .collect()
+}
+
+fn matches_setting(query: &str, pane: &str, setting: &str) -> bool {
+    let line = folded(&format!("{pane} {setting}"));
+    query.split_whitespace().all(|word| line.contains(word))
+}
+
+/// Search translated captions without drawing hidden controls or touching their values.
+/// Only explicit selection (or Enter on a unique result) switches panes.
+pub fn searchable<'a>(
+    ui: &mut Ui,
+    look: &Look,
+    panes: &[Pane],
+    selected: &str,
+    labels: [&str; 2],
+    terms: impl Fn(&str) -> Vec<&'a str>,
+    body: impl FnOnce(&mut Ui),
+) -> Option<String> {
+    let key = ui.scope_id().with(("office-preference-search", ui.ctx().viewport_id()));
+    let pass = ui.ctx().cumulative_pass_nr();
+    let mut query = ui.ctx().data(|data| {
+        data.get_temp::<(u64, String)>(key)
+            .filter(|(last, _)| last.saturating_add(1) >= pass)
+            .map(|(_, text)| text)
+            .unwrap_or_default()
+    });
+    let width = ui.available_width().clamp(1.0, office::CONTENT_WIDTH);
+    let enter = search_row(ui, look, labels, &mut query, width);
+    ui.add_space(10.0);
+    let needle = folded(query.trim());
+    let picked = if needle.is_empty() {
+        preferences(ui, look, panes, selected, body)
+    } else {
+        let mut results = Vec::new();
+        for pane in panes {
+            let caption = if matches_setting(&needle, pane.label, "") {
+                Some(pane.label.to_owned())
+            } else {
+                terms(pane.id)
+                    .into_iter()
+                    .find(|name| matches_setting(&needle, pane.label, name))
+                    .map(|name| format!("{}  ·  {name}", pane.label))
+            };
+            if let Some(caption) = caption {
+                results.push((pane, caption));
+            }
+        }
+        let mut next = None;
+        ui.weak(format!("{}  ·  {}", labels[0], results.len()));
+        for (pane, caption) in &results {
+            let row = Pane::new(pane.id, caption, pane.icon);
+            let hit = pane_row(ui, look, &row, selected == pane.id, width);
+            if hit.clicked() || (enter && results.len() == 1) {
+                next = Some(pane.id.to_owned());
+            }
+        }
+        next
+    };
+    if picked.is_some() {
+        query.clear();
+    }
+    ui.ctx().data_mut(|data| data.insert_temp(key, (pass, query)));
+    picked
+}
+
+fn search_row(ui: &mut Ui, look: &Look, labels: [&str; 2], query: &mut String, width: f32) -> bool {
+    let p = &look.palette;
+    let ink = color(p.text_secondary);
+    egui::Frame::NONE
+        .fill(color(p.surface_sunken))
+        .corner_radius(office::ROW_RADIUS)
+        .inner_margin(egui::Margin::symmetric(10, 5))
+        .show(ui, |ui| {
+            ui.set_width((width - 20.0).max(1.0));
+            ui.horizontal(|ui| {
+                ui.set_min_height(24.0);
+                ui.spacing_mut().item_spacing.x = 8.0;
+                let (glass, _) = ui.allocate_exact_size(vec2(17.0, 17.0), Sense::hover());
+                office::nav_icon(ui.painter(), look, glass, "search", ink, true);
+                let edit = ui.add(
+                    egui::TextEdit::singleline(query)
+                        .hint_text(labels[0])
+                        .frame(egui::Frame::NONE)
+                        .char_limit(96)
+                        .desired_width((ui.available_width() - 42.0).max(1.0)),
+                ).accessible_name(labels[0].to_owned());
+                if !query.is_empty() {
+                    let (r, reset) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
+                    reset.widget_info(|| WidgetInfo::labeled(Role::Button, true, labels[1]));
+                    if reset.hovered() || reset.has_focus() {
+                        ui.painter().rect_filled(r, 8.0, color(p.control_bg_hover));
+                    }
+                    office::nav_icon(ui.painter(), look, r.shrink(5.0), "close", ink, true);
+                    if reset.on_hover_text(labels[1]).clicked() {
+                        query.clear();
+                        edit.request_focus();
+                    }
+                }
+                edit.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter))
+            }).inner
+        }).inner
+}
+
 /// The pane column and `body` (the selected pane's settings) beside it, for the body of an
 /// [`office::page`] titled Preferences. Returns the id of the pane clicked this frame, which the
 /// app stores as the selection.
@@ -472,6 +590,16 @@ mod tests {
         let mut run = run;
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| run(ui));
         out.textures_delta.clear();
+    }
+
+    #[test]
+    fn search_combines_pane_and_localized_control_words() {
+        let q = folded("  TAMANO  interfaz  ");
+        assert!(matches_setting(&q, "Interfaz", "Tamaño de interfaz"));
+        assert!(matches_setting(&folded("tamaño interfaz"), "Interfaz", "Tamaño"));
+        assert!(matches_setting(&folded("impresion"), "Pantalla", "Impresión"));
+        assert!(matches_setting(&folded("reglas ver"), "Ver", "Mostrar reglas"));
+        assert!(!matches_setting("color nube", "Ver", "Color de página"));
     }
 
     #[test]
