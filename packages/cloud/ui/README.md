@@ -28,3 +28,7 @@ ese contexto y a esa combinación de aplicación y extensión. Para el Launcher 
 apertura de la propia aplicación, sin acceder a credenciales ni transferir documentos. Comprueba
 `copies::fixture::rendered` antes de guardar la ventana. Usa un perfil de pruebas vacío, ya que el
 resto de la aplicación puede cargar preferencias y archivos recientes.
+
+## Microsoft 365 en Office
+
+El [cliente de Microsoft](../microsoft/README.md) permite abrir copias independientes desde `open_document`. Celdas usa `copies::excel::open` para recibir el XLSX completo junto a una sesión opcional de Excel. El editor distingue una copia, un destino WebDAV y una sesión de Microsoft. `open_document_with_label` permite pasar la etiqueta del catálogo de idiomas del editor. El registro público viene configurado. Si Microsoft exige aprobación, el usuario puede cancelar la espera y elegir otra cuenta con acceso al documento.

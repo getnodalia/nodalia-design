@@ -7,6 +7,7 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 mod words;
+mod microsoft;
 mod brand;
 mod surface;
 #[cfg(feature="visual-fixtures")]
@@ -236,8 +237,23 @@ pub fn open_document(
     app: &'static str,
     lang: &str,
     ext: &str,
+    import: impl FnMut(&str, &[u8], Option<Remote>) -> std::result::Result<(), String>,
+) -> bool {
+    open_document_with_label(ui, app, lang, ext, None, import)
+}
+
+/// Pass the host's translated action when it has its own language catalog.
+pub fn open_document_with_label(
+    ui: &mut Ui,
+    app: &'static str,
+    lang: &str,
+    ext: &str,
+    microsoft_label: Option<&str>,
     mut import: impl FnMut(&str, &[u8], Option<Remote>) -> std::result::Result<(), String>,
 ) -> bool {
+    if microsoft::show(ui, app, lang, ext, false, microsoft_label, &mut |name, data, _| import(name, data, None)) {
+        return true;
+    }
     panel(ui, app, lang, ext, Mode::Open(&mut import, true))
 }
 
@@ -249,4 +265,27 @@ pub fn save_copy(
     mut export: impl FnMut(&str) -> std::result::Result<Vec<u8>, String>,
 ) {
     panel(ui, app, lang, ext, Mode::Save(&mut export));
+}
+
+
+/// Native Excel host. Keep Microsoft sessions and WebDAV destinations disjoint.
+pub mod excel {
+    pub use nodalia_microsoft::{Error, Grid, Workbook};
+    pub enum Source {
+        Copy,
+        WebDav(super::Remote),
+        Microsoft(Workbook),
+    }
+    pub fn open(
+        ui:&mut egui::Ui, app:&'static str, lang:&str,
+        mut import:impl FnMut(&str,&[u8],Source)->std::result::Result<(),String>,
+    )->bool{
+        if super::microsoft::show(ui,app,lang,"xlsx",true,None,&mut |name,data,book|{
+            import(name,data,book.map_or(Source::Copy,Source::Microsoft))
+        }) {return true;}
+        super::panel(ui,app,lang,"xlsx",super::Mode::Open(&mut |name,data,remote|{
+            import(name,data,remote.map_or(Source::Copy,Source::WebDav))
+        },true))
+    }
+    pub fn message(err:Error,spanish:bool)->&'static str {super::microsoft::message(err,spanish)}
 }
