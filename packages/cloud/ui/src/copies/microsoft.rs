@@ -50,6 +50,7 @@ pub(super) fn show(
     lang: &str,
     ext: &str,
     native: bool,
+    label: Option<&str>,
     import: &mut Import<'_>,
 ) -> bool {
     let Some(format) = Format::from_extension(ext) else {
@@ -67,10 +68,9 @@ pub(super) fn show(
     let Ok(mut dialog) = state.try_lock() else {
         return false;
     };
-    if ui
-        .button(text.get("Microsoft 365 · Abrir enlace", "Microsoft 365 · Open link"))
-        .clicked()
-    {
+    let label = label
+        .unwrap_or_else(|| text.get("Microsoft 365 · Abrir enlace", "Microsoft 365 · Open link"));
+    if ui.button(label).clicked() {
         dialog.show = true
     }
     if !dialog.show {
@@ -456,5 +456,33 @@ mod tests {
                 assert_ne!(dialog.note, text.error(Error::Permission));
             }
         }
+    }
+
+    #[test]
+    fn host_can_localize_the_open_link_action() {
+        let ctx = Context::default();
+        let label = "Microsoft 365 · Ouvrir le lien";
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            assert!(!show(
+                ui,
+                "letra",
+                "fr",
+                "docx",
+                false,
+                Some(label),
+                &mut |_, _, _| Ok(())
+            ));
+        });
+        frame.textures_delta.clear();
+        let painted: Vec<_> = frame
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Text(t) => Some(t.galley.text()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(painted.contains(&label), SignIn::configured().is_some());
+        assert!(!painted.contains(&"Microsoft 365 · Open link"));
     }
 }
