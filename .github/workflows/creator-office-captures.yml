@@ -1,0 +1,231 @@
+name: Creator and Pliego dialog review
+on:
+  pull_request:
+    types: [ready_for_review]
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: github.repository == 'getnodalia/nodalia-design' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/creator-office-captures'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include:
+          - app: onda
+            rev: c475157cec363aafed11d929fbac5d61ae061ad0
+          - app: relieve
+            rev: 444626aa776aef83d40f15e535066dc5aed3c273
+          - app: orbe
+            rev: af79bdef1f3faf6398fcf22987b8bcdec10b3536
+          - app: lienzo
+            rev: e29fa798778ec3d799b870e7e3f724c26505bfdd
+          - app: pluma
+            rev: 36aa298696a16d501b7890a89fabb91e7a804f95
+          - app: trama
+            rev: 983dcfc2a6b498bedcbf9a6130e0fc064d5cc4ef
+          - app: anima
+            rev: ef82f9c31da36525bacfac7be4290ab968c26db2
+          - app: toma
+            rev: ccf178274b4feba98e4d40be46bd0f4fa334682a
+          - app: pulso
+            rev: 9ce5d6372e9b4d7054c1796252f3bc7f6816afa9
+          - app: luz
+            rev: 64b7750490222ef4976ea059e009a17021b8b109
+          - app: pliego
+            rev: c8b2e4c7612b46e968181967adf86126d966c7ea
+    env:
+      APP: ${{ matrix.app }}
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      WGPU_BACKEND: vulkan
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: getnodalia/${{ matrix.app }}
+          ref: ${{ matrix.rev }}
+          persist-credentials: false
+      - name: Install Linux desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth xdotool imagemagick openbox dbus-x11 xdg-desktop-portal xdg-desktop-portal-gtk zenity \
+            pkg-config libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libgl1-mesa-dev libegl1 libx11-dev \
+            libxcb1-dev libxcursor-dev libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev libgtk-3-dev \
+            libasound2-dev libudev-dev libdbus-1-dev mesa-vulkan-drivers fonts-dejavu-core
+      - name: Route the export shortcut to the existing dialog on the temporary desktop
+        run: |
+          python3 - <<'PY'
+          import os, pathlib
+          app = os.environ["APP"]
+          routes = {
+            "relieve": ("apps/relieve/src/app.rs", "self.ask(&ctx, Ask::Export);"),
+            "onda": ("crates/ui/src/app.rs", "self.export_mix(false);"),
+            "orbe": ("crates/studio/src/app.rs", "self.dialog = Some(Dialog::Export);"),
+          }
+          if app in routes:
+              file, show = routes[app]
+              p = pathlib.Path(file)
+              source = p.read_text()
+              start = source.index("pub fn show(&mut self, ui:")
+              at = source.index("let ctx = ui.ctx().clone();", start) + len("let ctx = ui.ctx().clone();")
+              p.write_text(source[:at] + "\nif ctx.input(|i| i.key_pressed(egui::Key::F9)) { " + show + " }\n" + source[at:])
+          PY
+      - name: Build the selected revision
+        run: |
+          bin="$APP"
+          if [[ "$APP" == pliego ]]; then
+            cargo build --locked -p pliego-ui-egui --example ui_shot
+            bin=examples/ui_shot
+          else
+            if [[ "$APP" == orbe ]]; then bin=orbe-studio; fi
+            cargo build --locked -p "$bin" --bin "$bin"
+          fi
+          echo "BIN=$PWD/target/debug/$bin" >> "$GITHUB_ENV"
+      - name: Capture the application in a fresh profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p gallery
+          export HOME="$RUNNER_TEMP/sample" XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
+          export XDG_CONFIG_HOME="$HOME/.config"
+          mkdir -m 700 -p "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME"
+          xvfb-run -a -s '-screen 0 1520x960x24' dbus-run-session -- bash -eu <<'DESKTOP'
+          openbox >/dev/null 2>&1 &
+          if [[ "$APP" == pliego ]]; then
+            for page in preferences exportPdf; do
+              printf '{"method":"ui.menu.invoke","params":{"command":"app.%s"}}\n' "$page" > "$HOME/shot.jsonl"
+              printf '%s\n' '{"steps":12}' "{\"shot\":\"$PWD/gallery/pliego-$page.png\"}" >> "$HOME/shot.jsonl"
+              "$BIN" "$HOME/shot.jsonl"
+            done
+            exit 0
+          fi
+          if [[ "$APP" == anima ]]; then
+            for page in prefs publish exporthtml; do
+              timeout 150 "$BIN" --theme light --lang en --open "$page" --screenshot "$PWD/gallery/anima-$page.png" || true
+            done
+            exit 0
+          fi
+          args=(--control 17865)
+          case "$APP" in
+            onda) args=(--light --lang es --size 1360x820) ;;
+            orbe)
+              args=()
+              mkdir -p "$XDG_CONFIG_HOME/orbe"
+              printf 'theme = dark\nloading_banner = off\n' > "$XDG_CONFIG_HOME/orbe/studio.ini" ;;
+            relieve)
+              args=()
+              mkdir -p "$XDG_CONFIG_HOME/relieve"
+              printf '{"theme":"light","banner":false,"updates":false,"language":"es"}\n' > "$XDG_CONFIG_HOME/relieve/settings.json" ;;
+            toma) export TOMA_CONTROL_TOKEN="$(openssl rand -hex 32)" ;;
+            lienzo) args+=(--control-token-file "$HOME/qa.token") ;;
+          esac
+          "$BIN" "${args[@]}" &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in {1..70}; do
+            kill -0 "$pid"
+            if xdotool search --onlyvisible --pid "$pid" >/dev/null; then break; fi
+            sleep 1
+          done
+          sleep 7
+          window=$(xdotool search --onlyvisible --pid "$pid" | tail -1)
+          test -n "$window"
+          if [[ "$APP" != luz ]]; then xdotool windowactivate --sync "$window"; fi
+          shot() { import -window root -strip "gallery/$APP-$1.png"; }
+          case "$APP" in
+            onda|orbe|relieve)
+              xdotool windowactivate --sync "$window"
+              xdotool key --clearmodifiers ctrl+comma
+              sleep 3
+              shot preferences
+              xdotool windowsize "$window" 940 620
+              sleep 2
+              shot compact
+              xdotool key Escape
+              xdotool windowsize "$window" 1360 820
+              sleep 2
+              xdotool key F9
+              sleep 6
+              shot export
+              exit 0 ;;
+          esac
+          python3 - <<'PY'
+          import json, os, socket, time, subprocess, pathlib
+          app=os.environ["APP"]
+          def shot(page):
+              time.sleep(2)
+              subprocess.run(["import","-window","root","-strip",f"gallery/{app}-{page}.png"],check=True)
+          def call(method, **params):
+              with socket.create_connection(("127.0.0.1",17865),timeout=45) as sock:
+                  f=sock.makefile("rb")
+                  def send(method, params):
+                      msg=dict(id=1,method=method,params=params)
+                      if app=="toma": msg["token"]=os.environ["TOMA_CONTROL_TOKEN"]
+                      sock.sendall((json.dumps(msg)+"\n").encode())
+                      res=json.loads(f.readline())
+                      print(app,method, res.get("ok"),flush=True)
+                      return res.get("ok")
+                  if app=="lienzo":
+                      assert send("auth",dict(token=(pathlib.Path.home()/"qa.token").read_text().strip()))
+                  return send(method,params)
+          def menu(command, **params):
+              key="id" if app in ("pulso","lienzo","trama") else "command"
+              return call("ui.menu.invoke",**{key:command,"params":params})
+          def close():
+              if app=="luz": call("ui.dialog.cancel")
+              else: subprocess.run(["xdotool","key","Escape"],check=True)
+              time.sleep(1)
+          if app in ("pluma","lienzo"):
+              call("engine.execute",command="file.new",params=dict(width=800,height=600))
+          if app=="trama": call("ui.set",home=False)
+          if app=="luz": call("ui.dialog.cancel")
+          time.sleep(2)
+          pages={
+            "pulso":("app.settings","file.exportTimeline"),
+            "pluma":("edit.preferences","file.exportForScreens"),
+            "luz":("app.settings","dialog.export"),
+            "toma":("app.settings.appearance","mode.export"),
+            "lienzo":("edit.preferences.interface","file.export.exportAs"),
+            "trama":("app.preferences","file.export")
+          }
+          pref,export=pages[app]
+          if app=="pulso": menu(pref,page="appearance")
+          elif app=="luz": menu(pref,tab="interface")
+          elif app=="trama": call("engine.execute",command=pref,params=dict(page="appearance"))
+          else: menu(pref)
+          shot("preferences")
+          close()
+          if app=="toma":
+              menu("file.exportFrame",monitor="program")
+              shot("frame")
+              close()
+          if app=="trama": call("ui.set",exportPreview=True)
+          else: menu(export)
+          shot("export")
+          if app=="luz":
+              close()
+              menu("dialog.slideshowExport")
+              shot("slideshow")
+          PY
+          DESKTOP
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: review-${{ matrix.app }}
+          path: gallery/*.png
+          retention-days: 7
+          if-no-files-found: error
+      - name: Show small copies of the disposable Xvfb desktop in the review log
+        if: always()
+        shell: bash
+        run: |
+          for image in gallery/*.png; do
+            test -f "$image" || continue
+            echo "BEGIN_PREVIEW $image"
+            convert "$image" -trim +repage -resize '960x600>' -strip -quality 83 jpg:- | base64 -w 2048
+            echo "END_PREVIEW $image"
+          done
