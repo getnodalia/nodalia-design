@@ -1,0 +1,103 @@
+name: Review Onda and Relieve Home
+on:
+  pull_request:
+    types: [ready_for_review]
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: github.repository == 'getnodalia/nodalia-design' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/creator-home-onda-relieve-review'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - app: onda
+            rev: 43ab724ba43ca61998d1642639514b459259dbbc
+          - app: relieve
+            rev: 021efaa87129b792809564911dc4fe7130a261e4
+    env:
+      APP: ${{ matrix.app }}
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      WGPU_BACKEND: vulkan
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: getnodalia/${{ matrix.app }}
+          ref: ${{ matrix.rev }}
+          persist-credentials: false
+      - name: Install Linux desktop dependencies and Spanish locale
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends locales xvfb xauth xdotool imagemagick openbox dbus-x11 \
+            pkg-config libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libgl1-mesa-dev libegl1 libx11-dev \
+            libxcb1-dev libxcursor-dev libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev libgtk-3-dev \
+            libasound2-dev libudev-dev libdbus-1-dev mesa-vulkan-drivers fonts-dejavu-core
+          sudo localedef -i es_ES -f UTF-8 es_ES.UTF-8
+      - name: Build the reviewed revision
+        run: cargo build --locked -p "$APP" --bin "$APP"
+      - name: Capture the launch screen with system language and disposable profiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          export BIN="$PWD/target/debug/$APP"
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/desktop"
+          mkdir -m 700 "$XDG_RUNTIME_DIR" gallery
+          unset LANGUAGE
+          export LANG=es_ES.UTF-8 LC_ALL=es_ES.UTF-8
+          locale
+          xvfb-run -a -s '-screen 0 1560x980x24' dbus-run-session -- bash -euo pipefail <<'DESKTOP'
+          openbox >/dev/null 2>&1 &
+          for theme in light dark; do
+            export HOME="$RUNNER_TEMP/home-$theme"
+            export XDG_CONFIG_HOME="$HOME/.config" XDG_STATE_HOME="$HOME/.local/state"
+            mkdir -p "$XDG_CONFIG_HOME" "$XDG_STATE_HOME"
+            args=()
+            if [[ "$APP" == onda ]]; then
+              args=("--$theme")
+            else
+              export RELIEVE_CONFIG_DIR="$XDG_CONFIG_HOME/relieve"
+              mkdir -p "$RELIEVE_CONFIG_DIR"
+              printf '{"theme":"%s","banner":false,"updates":false}\n' "$theme" > "$RELIEVE_CONFIG_DIR/settings.json"
+            fi
+            "$BIN" "${args[@]}" &
+            pid=$!
+            timeout 60s xdotool search --sync --onlyvisible --pid "$pid" >/dev/null
+            sleep 10
+            window=$(xdotool search --onlyvisible --pid "$pid" | tail -n 1)
+            test -n "$window"
+            for size in 1360x860 940x620; do
+              xdotool windowsize "$window" "${size%x*}" "${size#*x}"
+              sleep 3
+              kill -0 "$pid"
+              image="gallery/$APP-$theme-$size.png"
+              import -window "$window" -strip "$image"
+              test "$(identify -format '%wx%h' "$image")" = "$size"
+              test "$(identify -format '%k' "$image")" -gt 32
+            done
+            kill "$pid"
+            wait "$pid" || test "$?" -eq 143
+          done
+          DESKTOP
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: creator-home-${{ matrix.app }}
+          path: gallery/*.png
+          retention-days: 7
+          if-no-files-found: error
+      - name: Include small previews of the isolated application windows in the log
+        if: always()
+        shell: bash
+        run: |
+          for image in gallery/*.png; do
+            test -f "$image" || continue
+            echo "BEGIN_PREVIEW $image"
+            convert "$image" -resize '960x600>' -strip -quality 83 jpg:- | base64 -w 2048
+            echo "END_PREVIEW $image"
+          done
