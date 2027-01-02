@@ -359,7 +359,8 @@ struct Choice<'a> {
 impl<'a> Choice<'a> {
     fn new(ui: &Ui, look: &Look, entry: &Action<'a>, cell: f32) -> Self {
         let p = &look.palette;
-        let width = (cell - 76.0).max(1.0);
+        // Reserve the same trailing space on every card so selection never reflows a row.
+        let width = (cell - 94.0).max(1.0);
         let line = |text: &str, font, ink| {
             let ink = if entry.enabled { ink } else { p.text_disabled };
             ui.painter().layout(text.to_owned(), font, color(ink), width)
@@ -404,9 +405,17 @@ impl<'a> Choice<'a> {
             card_fill(p)
         };
         painter.rect_filled(rect, 12.0, color(fill));
-        if checked || resp.has_focus() {
-            let line = Stroke::new(1.5, color(p.accent_default));
+        if checked {
+            let mark = rect.right_center() - vec2(18.0, 0.0);
+            let accent = if enabled { p.accent_default } else { p.text_disabled };
+            painter.circle_filled(mark, 9.0, color(accent));
+            paint_icon(&painter, mark, 13.0, "check", color(p.text_on_accent));
+            let line = Stroke::new(1.5, color(accent));
             painter.rect_stroke(rect, 12.0, line, egui::StrokeKind::Inside);
+        }
+        if resp.has_focus() {
+            let focus = Stroke::new(2.0, color(p.border_focus));
+            painter.rect_stroke(rect.shrink(4.0), 9.0, focus, egui::StrokeKind::Inside);
         }
         let center = pos2(rect.left() + 32.0, rect.center().y);
         tile(&painter, look, center, self.entry.icon, enabled, fill);
@@ -645,7 +654,8 @@ pub fn paper(ui: &mut Ui, look: &Look, size: egui::Vec2, max: egui::Vec2) -> Rec
 }
 
 /// Scrub through the actual output sheets. This never changes the range sent to print.
-/// One and two sheets are already reachable with a single press of an arrow.
+/// Give the slider a stable localised name (Page Number) separate from the changing
+/// counter. One and two sheets are reachable with a single press of an arrow.
 pub fn page_seek(ui: &mut Ui, current: usize, count: usize, label: &str) -> Option<usize> {
     if count < 3 || ui.available_width() < 80.0 {
         return None;
@@ -735,8 +745,7 @@ pub fn pager(
         font,
         color(p.text_secondary),
     );
-    let seek = page_seek(ui, current, count, label);
-    go.or(seek)
+    go
 }
 
 #[cfg(test)]
@@ -928,6 +937,7 @@ mod tests {
         for name in [
             "chevron-left",
             "chevron-right",
+            "check",
             "print",
             "file-text",
             "lock",

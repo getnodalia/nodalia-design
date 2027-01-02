@@ -25,7 +25,7 @@ Totales en la última ejecución completa: 66 tests unitarios, 14 tests Rust y 5
 
 ## Qué NO está verificado
 
-- **Preferencias e impresión de Office.** El buscador filtra secciones por palabras del título y de los ajustes traducidos. En documentos de tres o más hojas, el deslizador permite recorrer la salida sin cambiar el intervalo de impresión. Pendiente de comprobación en escritorio.
+- **Preferencias e impresión de Office.** En Exportar, una marca de selección y un contorno de foco independientes distinguen el formato elegido del que se recorrerá con el teclado. El buscador filtra secciones por palabras del título y de los ajustes traducidos. En documentos de tres o más hojas, el deslizador permite recorrer la salida sin cambiar el intervalo de impresión. Pendiente de comprobación en escritorio.
 - **Office en equipos físicos.** Las tarjetas de tema, formato y alcance se dibujan con egui. Las pruebas de geometría cubren etiquetas largas, orientación y paginación. Queda por comprobar el flujo con impresoras reales y lectores de pantalla en cada plataforma.
 
 - **Los acentos por app en una interfaz.** Están validados por contraste y vistos como rampas de color, pero ninguna app se ha mostrado todavía con su acento. GTK y Qt Quick no los tienen.
