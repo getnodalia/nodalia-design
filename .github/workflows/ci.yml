@@ -67,7 +67,7 @@ jobs:
       run:
         working-directory: packages/update/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Format
         if: runner.os == 'Linux'
         run: cargo fmt --check
@@ -94,7 +94,7 @@ jobs:
       run:
         working-directory: packages/caption/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Format
         if: runner.os == 'Linux'
         run: cargo fmt --check
@@ -118,7 +118,7 @@ jobs:
       run:
         working-directory: packages/open/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Format
         if: runner.os == 'Linux'
         run: cargo fmt --check
@@ -146,7 +146,7 @@ jobs:
       run:
         working-directory: packages/region/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Format
         if: runner.os == 'Linux'
         run: cargo fmt --check
@@ -176,7 +176,7 @@ jobs:
       run:
         working-directory: packages/app-icon/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: The drawings are up to date
         if: runner.os == 'Linux'
         run: |
@@ -208,7 +208,7 @@ jobs:
       run:
         working-directory: packages/splash/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Format
         run: cargo fmt --check
       - name: Lints
@@ -229,7 +229,7 @@ jobs:
       run:
         working-directory: packages/global-menu/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Format
         run: cargo fmt --check
       - name: Lints
@@ -246,7 +246,7 @@ jobs:
       run:
         working-directory: packages/typography/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Format
         run: cargo fmt --check
       - name: Lints
@@ -264,7 +264,7 @@ jobs:
       run:
         working-directory: packages/assistant/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Format
         run: cargo fmt --check
       - name: Lints, without and with the egui interface
@@ -286,7 +286,7 @@ jobs:
       run:
         working-directory: packages/cloud/crate
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Format
         run: cargo fmt --check
       - name: Lints

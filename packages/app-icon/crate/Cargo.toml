@@ -13,7 +13,7 @@ publish = false
 egui = ["dep:egui"]
 
 [dependencies]
-egui = { version = "0.37", default-features = false, optional = true }
+egui = { version = "0.38", default-features = false, optional = true }
 png = "0.18"
 
 # The Dock tile of the running app.
@@ -24,11 +24,11 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = ["s
 
 # The window and taskbar icons.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 # egui needs a font to lay text out in the Preferences test.
-egui = { version = "0.37", default-features = false, features = ["default_fonts"] }
+egui = { version = "0.38", default-features = false, features = ["default_fonts"] }
 
 [lints.rust]
 unsafe_code = "deny"
