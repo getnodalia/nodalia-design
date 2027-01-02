@@ -31,4 +31,4 @@ resto de la aplicación puede cargar preferencias y archivos recientes.
 
 ## Microsoft 365 en Office
 
-El [cliente de Microsoft](../microsoft/README.md) permite abrir copias independientes desde `open_document`. Celdas usa `copies::excel::open` para recibir el XLSX completo junto a una sesión opcional de Excel. El editor distingue una copia, un destino WebDAV y una sesión de Microsoft. El identificador de aplicación se puede indicar en el diálogo de Celdas.
+El [cliente de Microsoft](../microsoft/README.md) permite abrir copias independientes desde `open_document`. Celdas usa `copies::excel::open` para recibir el XLSX completo junto a una sesión opcional de Excel. El editor distingue una copia, un destino WebDAV y una sesión de Microsoft. El registro público viene configurado. Si Microsoft exige aprobación, el usuario puede cancelar la espera y elegir otra cuenta con acceso al documento.

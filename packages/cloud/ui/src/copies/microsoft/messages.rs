@@ -17,6 +17,8 @@ impl Text {
             Error::Cancelled=>self.get("Acceso cancelado o caducado.","Sign-in cancelled or timed out."),
             Error::Callback=>self.get("No se pudo completar el acceso local.","Could not complete local sign-in."),
             Error::Expired=>self.get("Sesión caducada. Conserva tus cambios y vuelve a entrar.","Session expired. Keep your changes and sign in again."),
+            Error::AdminConsent=>self.get("Tu organización exige que un administrador autorice Nodalia Office. Puedes elegir otra cuenta que ya tenga acceso al archivo.","Your organization requires administrator approval for Nodalia Office. You can choose another account that already has access to the file."),
+            Error::ConsentDenied=>self.get("Microsoft no concedió acceso. Si apareció un aviso de aprobación, solo un administrador de esa organización puede autorizar la aplicación.","Microsoft did not grant access. If an approval notice appeared, only an administrator in that organization can authorize the app."),
             Error::Permission=>self.get("Revisa la cuenta y los permisos del enlace o consulta con tu organización.","Check the account and link permissions or contact your organization."),
             Error::Missing=>self.get("El archivo o enlace ha dejado de estar disponible.","The file or link is no longer available."),
             Error::Offline=>self.get("No se pudo conectar con Microsoft. Comprueba la red.","Cannot reach Microsoft. Check your connection."),

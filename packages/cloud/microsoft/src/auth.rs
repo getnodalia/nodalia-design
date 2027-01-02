@@ -29,10 +29,22 @@ fn encode(v: &[(&str, &str)]) -> String {
 
 impl SignIn {
     pub fn configured() -> Option<String> {
-        std::env::var("NODALIA_MICROSOFT_CLIENT_ID")
-            .ok()
-            .or_else(|| option_env!("NODALIA_MICROSOFT_CLIENT_ID").map(str::to_owned))
-            .filter(|s| Self::valid_id(s))
+        let runtime = match std::env::var("NODALIA_MICROSOFT_CLIENT_ID") {
+            Ok(id) => Some(id),
+            Err(std::env::VarError::NotPresent) => None,
+            Err(std::env::VarError::NotUnicode(_)) => return None,
+        };
+        Self::resolve_id(runtime, option_env!("NODALIA_MICROSOFT_CLIENT_ID"))
+    }
+    pub(crate) fn resolve_id(runtime: Option<String>, build: Option<&str>) -> Option<String> {
+        // Public desktop client ID also published at getnodalia.com/.well-known/.
+        // An explicitly empty or invalid override must never select a different app.
+        let id = runtime.unwrap_or_else(|| {
+            build
+                .unwrap_or("b9c50883-0237-4c59-a181-6f472e90824e")
+                .to_owned()
+        });
+        Self::valid_id(&id).then_some(id)
     }
     pub fn valid_id(s: &str) -> bool {
         s.len() == 36
@@ -181,8 +193,19 @@ pub(crate) fn parse_callback(raw: &str, port: u16, state: &str) -> Option<Result
     if states.next()?.1 != state || states.next().is_some() {
         return None;
     }
-    if u.query_pairs().any(|(k, _)| k == "error") {
-        return Some(Err(Error::Permission));
+    if let Some((_, error)) = u.query_pairs().find(|(k, _)| k == "error") {
+        // Never show, log or store the raw description. It can contain account data.
+        let description = u.query_pairs().find(|(k, _)| k == "error_description");
+        let code = description
+            .as_ref()
+            .and_then(|(_, s)| s.split_once(':'))
+            .map(|(c, _)| c);
+        return Some(Err(match code {
+            Some("AADSTS90094" | "AADSTS90095") => Error::AdminConsent,
+            Some("AADSTS65004") => Error::ConsentDenied,
+            _ if error == "access_denied" => Error::ConsentDenied,
+            _ => Error::Permission,
+        }));
     }
     let mut codes = u.query_pairs().filter(|(k, _)| k == "code");
     let code = codes.next()?.1;

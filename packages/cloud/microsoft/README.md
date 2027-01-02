@@ -1,8 +1,14 @@
 # Microsoft 365 en Nodalia Office
 
-Piloto de escritorio activado por configuración para Letra, Celdas y Lámina. Celdas permite introducir el identificador público en el propio diálogo. Las demás aplicaciones requieren configuración previa. No se crean cuentas ni se modifica el servidor de Nodalia Cloud. No se ha hecho una prueba de extremo a extremo con un inquilino de Microsoft.
+El piloto de Letra, Celdas y Lámina usa el registro público de Nodalia Office. Abre Archivo → Abrir → Microsoft 365 e inicia sesión en el navegador. No hay que pegar un identificador. El diálogo no crea una cuenta de Nodalia ni envía documentos a sus servidores. La edición compartida requiere una cuenta autorizada y un XLSX en OneDrive de trabajo o estudios o en SharePoint. OneDrive personal permite abrir una copia.
 
-## Registro de aplicación
+## Consentimiento y cuentas
+
+El identificador público de cliente es `b9c50883-0237-4c59-a181-6f472e90824e`. Microsoft ha comprobado el [dominio del editor](https://getnodalia.com/.well-known/microsoft-identity-association.json). La [verificación de la organización editora](https://learn.microsoft.com/entra/identity-platform/publisher-verification-overview) y la autorización del centro son pasos independientes. El permiso delegado `Files.ReadWrite` abarca los archivos del usuario y permite leer, crear, editar y borrar. Es el permiso mínimo para [resolver enlaces de uso compartido](https://learn.microsoft.com/graph/api/shares-get). No se añade acceso al correo ni se solicita `offline_access`.
+
+Si Microsoft pide aprobación, vuelve a la aplicación sin dar consentimiento. Cuando el navegador no vuelve al programa, pulsa «Microsoft me pide aprobación de un administrador» para detener la espera. Puedes elegir otra cuenta que ya tenga acceso. Esta opción no envía solicitudes a la organización ni vuelve a intentar el acceso automáticamente. Cambiar de cuenta no transfiere permisos entre directorios.
+
+## Registro propio opcional
 
 El administrador que vaya a registrar el cliente elige el directorio de pruebas. Para hacerlo desde el portal de Microsoft Entra, crea una aplicación llamada Nodalia Office para cuentas educativas, profesionales y personales. En Autenticación elige aplicaciones móviles y de escritorio y registra `http://localhost`. Configura Microsoft Graph con el permiso delegado `Files.ReadWrite`. No se necesita un secreto. Quita los permisos que no se usen. El servidor de Nodalia Cloud usa otro tipo de redirección y no comparte este registro.
 
@@ -16,7 +22,7 @@ az ad app create --display-name "Nodalia Office" \
   --query appId -o tsv
 ```
 
-Define `NODALIA_MICROSOFT_CLIENT_ID` en la compilación o en el entorno de ejecución con el identificador público de aplicación. La variable de ejecución prevalece. En Celdas también se puede pegar el identificador en Archivo → Abrir → Microsoft 365 sin recompilar la aplicación. No pongas un token, contraseña o secreto en ella. Para distribuir la aplicación conviene verificar el editor y revisar el consentimiento de cada organización.
+Para usar otro registro autorizado, configura `NODALIA_MICROSOFT_CLIENT_ID` en la compilación o en el entorno de ejecución con el identificador de cliente. La variable de ejecución prevalece. Si la variable está definida pero vacía o con formato incorrecto, se oculta la opción de Microsoft. No pongas un token, contraseña o secreto en ella.
 
 La aplicación usa autorización interactiva con PKCE S256 y el navegador del sistema. El receptor escucha exclusivamente en la interfaz local durante un máximo previsto de cuatro minutos y valida el puerto y el estado. No solicita correo ni acceso permanente. La autorización se conserva en memoria durante el diálogo y, para un libro vinculado, mientras dure la sesión en memoria. Cerrar el diálogo no revoca el consentimiento de la cuenta en Microsoft.
 
@@ -67,4 +73,6 @@ Las pruebas usan respuestas sintéticas. Dos clientes independientes comparten u
 | Solo lectura, permiso revocado o bloqueo | No se anuncia un guardado. No se crea una copia junto al original. |
 | Se interrumpe la red tras enviar una escritura | No hay un segundo envío automático. Comprobar manualmente el valor en Excel. |
 | Se cambia de cuenta | El enlace y las hojas previas no se reutilizan. |
-| Sin identificador público | El trabajo local y WebDAV conservan su funcionamiento. |
+| Sin variable de entorno | El botón inicia el acceso con el registro de Nodalia Office. |
+| Variable vacía o incorrecta | El trabajo local y WebDAV siguen disponibles. Microsoft queda desactivado. |
+| Se exige autorización o se rechaza el acceso | El diálogo permite elegir otra cuenta. No se abre ningún archivo ni se reintenta automáticamente. |

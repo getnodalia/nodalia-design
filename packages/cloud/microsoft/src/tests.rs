@@ -334,3 +334,60 @@ fn native_edit_verifies_the_persisted_value() {
     assert_eq!(changes.len(), 1);
     assert!(changes[0].1.ends_with("range(address='XFD1048576')"));
 }
+
+#[test]
+fn admin_consent_is_distinct_from_user_decline_and_link_denial() {
+    for (fields, expected) in [
+        (
+            "access_denied&error_description=AADSTS90094%3A+private",
+            Error::AdminConsent,
+        ),
+        (
+            "interaction_required&error_description=AADSTS90095%3A+private",
+            Error::AdminConsent,
+        ),
+        (
+            "access_denied&error_description=AADSTS65004%3A+private",
+            Error::ConsentDenied,
+        ),
+        ("access_denied", Error::ConsentDenied),
+        (
+            "access_denied&error_description=AADSTS900940%3A+other",
+            Error::ConsentDenied,
+        ),
+        (
+            "access_denied&error_description=other+AADSTS90094%3A",
+            Error::ConsentDenied,
+        ),
+        ("server_error", Error::Permission),
+    ] {
+        let req =
+            format!("GET /?error={fields}&state=right HTTP/1.1\r\nHost: localhost:4567\r\n\r\n");
+        assert_eq!(parse_callback(&req, 4567, "right"), Some(Err(expected)));
+        assert_eq!(parse_callback(&req, 4567, "wrong"), None);
+        assert_eq!(parse_callback(&req, 4568, "right"), None);
+    }
+    assert_eq!(
+        failure(403, br#"{"error":{"code":"accessDenied"}}"#, None),
+        Error::Permission
+    );
+}
+
+#[test]
+fn office_registration_can_be_overridden_without_silent_fallback() {
+    const OTHER: &str = "01234567-89ab-cdef-0123-456789abcdef";
+    assert_eq!(
+        SignIn::resolve_id(None, None).as_deref(),
+        Some("b9c50883-0237-4c59-a181-6f472e90824e")
+    );
+    assert_eq!(
+        SignIn::resolve_id(None, Some(OTHER)).as_deref(),
+        Some(OTHER)
+    );
+    assert_eq!(
+        SignIn::resolve_id(Some(OTHER.into()), Some("bad")).as_deref(),
+        Some(OTHER)
+    );
+    assert_eq!(SignIn::resolve_id(Some(String::new()), Some(OTHER)), None);
+    assert_eq!(SignIn::resolve_id(None, Some("bad")), None);
+}

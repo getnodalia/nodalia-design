@@ -22,6 +22,8 @@ pub enum Error {
     Cancelled,
     Callback,
     Expired,
+    AdminConsent,
+    ConsentDenied,
     Permission,
     Offline,
     Invalid,

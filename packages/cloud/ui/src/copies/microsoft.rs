@@ -38,7 +38,7 @@ struct Dialog {
     link: String,
     client: Option<Client>,
     doc: Option<Document>,
-    application_id: String,
+    choose_another: bool,
     pending: Option<Job>,
     note: String,
     retry: Option<(Instant, u64)>,
@@ -55,10 +55,9 @@ pub(super) fn show(
     let Some(format) = Format::from_extension(ext) else {
         return false;
     };
-    let id = SignIn::configured();
-    if !native && id.is_none() {
+    let Some(id) = SignIn::configured() else {
         return false;
-    }
+    };
     let text = Text(lang.split(['-', '_']).next() == Some("es"));
     let key = ui.scope_id().with(("office-microsoft", app, ext));
     let state = ui.ctx().data_mut(|data| {
@@ -101,6 +100,7 @@ impl Dialog {
             cancel: cancel.clone(),
         });
         self.note.clear();
+        self.choose_another = false;
         let ctx = ctx.clone();
         let _ = std::thread::Builder::new()
             .name("nodalia-microsoft".into())
@@ -139,13 +139,23 @@ impl Dialog {
                 if let Error::Busy(s) = e {
                     self.retry = Some((Instant::now(), s));
                 }
+                self.choose_another = matches!(e, Error::AdminConsent | Error::ConsentDenied);
                 self.note = t.error(e).into();
             }
         }
         false
     }
 
-    fn draw(&mut self, ui: &Ui, key: Id, id: Option<String>, fmt: Format, t: Text, native: bool) {
+    // Entra can stop at an approval page without returning to localhost. The
+    // user can end that pending sign-in without waiting for the listener timeout.
+    fn stop_for_approval(&mut self, t: Text) {
+        if self.client.is_none() && self.pending.take().is_some() {
+            self.choose_another = true;
+            self.note = t.error(Error::AdminConsent).into();
+        }
+    }
+
+    fn draw(&mut self, ui: &Ui, key: Id, id: String, fmt: Format, t: Text, native: bool) {
         let mut close = false;
         let modal = egui::Modal::new(key.with("dialog"))
             .frame(super::surface::frame(ui))
@@ -193,6 +203,16 @@ impl Dialog {
                                 t.get("Consultando Microsoft…", "Contacting Microsoft…")
                             });
                         });
+                        if self.client.is_none()
+                            && ui
+                                .link(t.get(
+                                    "Microsoft me pide aprobación de un administrador",
+                                    "Microsoft is asking for admin approval",
+                                ))
+                                .clicked()
+                        {
+                            self.stop_for_approval(t);
+                        }
                         ui.ctx().request_repaint_after(Duration::from_millis(180));
                     }
                     ui.separator();
@@ -223,34 +243,26 @@ impl Dialog {
         }
     }
 
-    fn files(&mut self, ui: &mut Ui, t: Text, id: Option<String>, fmt: Format, native: bool) {
+    fn files(&mut self, ui: &mut Ui, t: Text, id: String, fmt: Format, native: bool) {
         let Some(client) = self.client.clone() else {
-            ui.label(t.get("Abre un archivo compartido sin moverlo a Nodalia Cloud. Microsoft pide permiso de lectura y escritura para resolver enlaces. No se solicita acceso al correo.",
-                "Open a shared file without moving it into Nodalia Cloud. Microsoft requires file read and write permission to resolve links. Mail access is not requested."));
+            ui.label(t.get(
+                "Usa la cuenta que recibió el enlace. El archivo se abre directamente desde OneDrive o SharePoint.",
+                "Use the account that received the link. The file opens directly from OneDrive or SharePoint.",
+            ));
+            ui.add_space(6.);
+            ui.weak(t.get(
+                "El permiso de Microsoft permite leer, crear, modificar y borrar archivos de tu cuenta. Abarca más que el documento elegido. No se solicita acceso al correo.",
+                "Microsoft's permission allows reading, creating, editing and deleting files in your account. It extends beyond the selected document. No mail access is requested.",
+            ));
             ui.add_space(8.);
-            let id = if let Some(id) = id {
-                id
+            let action = if self.choose_another {
+                t.get("Elegir otra cuenta", "Choose another account")
             } else {
-                let label = ui.label(t.get(
-                    "Id. público de la aplicación en Microsoft Entra",
-                    "Public Microsoft Entra application ID",
-                ));
-                ui.add(
-                    TextEdit::singleline(&mut self.application_id)
-                        .char_limit(36)
-                        .desired_width(f32::INFINITY)
-                        .hint_text("xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"),
-                )
-                .labelled_by(label.id);
-                ui.weak(t.get("Solo para probar un registro de Nodalia. No introduzcas tu correo, contraseñas ni secretos.","For a registered Nodalia pilot only. Never enter email, passwords or secrets."));
-                if !SignIn::valid_id(&self.application_id) {
-                    return;
-                }
-                self.application_id.clone()
+                t.get("Iniciar sesión con Microsoft", "Sign in with Microsoft")
             };
             if ui
                 .button(
-                    RichText::new(t.get("Iniciar sesión con Microsoft", "Sign in with Microsoft"))
+                    RichText::new(action)
                         .strong()
                         .color(ui.visuals().hyperlink_color),
                 )
@@ -271,6 +283,12 @@ impl Dialog {
             return;
         };
         if let Some(doc) = self.doc.clone() {
+            if native && !doc.supports_workbook() {
+                ui.label(t.get(
+                    "Este libro está en OneDrive personal. Para guardar cambios en el original desde Celdas se necesita un XLSX de OneDrive de trabajo o estudios o de SharePoint.",
+                    "This workbook is on personal OneDrive. Saving to the original from Celdas requires an XLSX in OneDrive for work or school or in SharePoint.",
+                ));
+            }
             if native && doc.supports_workbook() {
                 ui.label(t.get("Se abrirá el XLSX completo en Celdas. Los cambios de valores se guardarán en el original compartido. Usa un libro de prueba.","Open the full XLSX in Celdas. Value changes will be saved to the shared original. Use a test workbook."));
                 if ui
@@ -403,5 +421,40 @@ mod tests {
         let flag = dialog.pending.as_ref().map(|j| j.cancel.clone());
         drop(dialog);
         assert!(flag.is_some_and(|f| f.load(Ordering::Relaxed)));
+    }
+
+    #[test]
+    fn approval_page_without_callback_cancels_the_listener_and_reopens_account_choice() {
+        let mut dialog = pending(Err(Error::Cancelled));
+        let flag = dialog.pending.as_ref().map(|j| j.cancel.clone());
+        dialog.stop_for_approval(Text(true));
+        assert!(flag.is_some_and(|f| f.load(Ordering::Relaxed)));
+        assert!(dialog.pending.is_none() && dialog.client.is_none() && dialog.show);
+        assert!(dialog.choose_another);
+        assert_eq!(dialog.note, Text(true).error(Error::AdminConsent));
+        assert!(!dialog.poll(&mut |_, _, _| Err("unexpected".into()), Text(true)));
+    }
+
+    #[test]
+    fn denied_sign_in_never_imports_or_retries_and_can_use_a_different_account() {
+        for error in [Error::AdminConsent, Error::ConsentDenied] {
+            for text in [Text(true), Text(false)] {
+                let mut dialog = pending(Err(error));
+                let mut imported = false;
+                assert!(!dialog.poll(
+                    &mut |_, _, _| {
+                        imported = true;
+                        Ok(())
+                    },
+                    text
+                ));
+                assert!(!imported);
+                assert!(dialog.pending.is_none() && dialog.retry.is_none());
+                assert!(dialog.client.is_none() && dialog.doc.is_none());
+                assert!(dialog.show && dialog.choose_another);
+                assert_eq!(dialog.note, text.error(error));
+                assert_ne!(dialog.note, text.error(Error::Permission));
+            }
+        }
     }
 }
