@@ -664,7 +664,9 @@ pub fn pager(
     let arrows = count > 1;
     let side = 30.0;
     let width = text_width + if arrows { 2.0 * (side + 10.0) } else { 0.0 };
-    let (rect, _) = ui.allocate_exact_size(vec2(width, side), Sense::hover());
+    let (rect, counter) = ui.allocate_exact_size(vec2(width, side), Sense::hover());
+    // The counter is painted manually, so expose its current value alongside the arrows.
+    counter.widget_info(|| WidgetInfo::labeled(Role::Label, true, label));
     let mut go = None;
     if arrows {
         let last = count.saturating_sub(1);
