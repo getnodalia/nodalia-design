@@ -1,0 +1,98 @@
+name: Office gallery review
+on:
+  pull_request:
+    types: [ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  gallery:
+    if: github.repository == 'getnodalia/nodalia-design' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/office-gallery-qa'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: pliego
+            rev: c8b2e4c7612b46e968181967adf86126d966c7ea
+            example: ui_shot
+          - app: letra
+            rev: 1180b8098f04500127a6275fd87d9c75fd0e7fe0
+            example: ui_shot
+          - app: celdas
+            rev: 8298db585dd48319fddf111efec6c832cf5548ac
+            example: snapshot
+          - app: lamina
+            rev: e6107749d458c78a2b7c84fa40164a8d42107d35
+            example: snapshot
+    env:
+      APP: ${{ matrix.app }}
+      EXAMPLE: ${{ matrix.example }}
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      WGPU_BACKEND: vulkan
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: getnodalia/${{ matrix.app }}
+          ref: ${{ matrix.rev }}
+          persist-credentials: false
+      - name: Install Linux rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends imagemagick mesa-vulkan-drivers fonts-dejavu-core \
+            pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcursor-dev libxrandr-dev \
+            libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev libasound2-dev libgl1-mesa-dev
+      - name: Build the offscreen renderer
+        run: cargo build --locked -p "$APP-ui-egui" --example "$EXAMPLE"
+      - name: Render built-in examples only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p gallery
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
+          mkdir -m 700 -p "$XDG_RUNTIME_DIR"
+          bin="target/debug/examples/$EXAMPLE"
+          case "$APP" in
+            pliego|letra)
+              printf '%s\n' '{"empty":true,"startScreen":true}' '{"steps":12}' \
+                "{\"shot\":\"$PWD/gallery/$APP-home.png\"}" > "$RUNNER_TEMP/home.jsonl"
+              "$bin" "$RUNNER_TEMP/home.jsonl"
+              printf '%s\n' '{"steps":12}' "{\"shot\":\"$PWD/gallery/$APP-editor.png\"}" > "$RUNNER_TEMP/editor.jsonl"
+              if [[ "$APP" == letra ]]; then
+                for page in options export; do
+                  printf '{"method":"engine.execute","params":{"command":"ui.backstage","params":{"value":true,"page":"%s"}}}\n' "$page" >> "$RUNNER_TEMP/editor.jsonl"
+                  printf '%s\n' '{"steps":10}' "{\"shot\":\"$PWD/gallery/$APP-$page.png\"}" >> "$RUNNER_TEMP/editor.jsonl"
+                done
+              fi
+              "$bin" "$RUNNER_TEMP/editor.jsonl"
+              ;;
+            celdas|lamina)
+              args=(--sample --scale 1 --spanish)
+              if [[ "$APP" == celdas ]]; then
+                args=(--sample sales --scale 1 --language es)
+              fi
+              "$bin" "${args[@]}" "gallery/$APP-editor.png"
+              for page in home options export; do
+                "$bin" "${args[@]}" --file-page "$page" "gallery/$APP-$page.png"
+              done
+              ;;
+          esac
+          for image in gallery/*.png; do
+            convert "$image" -resize '1440x900>' -strip -sampling-factor 4:4:4 -quality 90 "${image%.png}.jpg"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gallery-${{ matrix.app }}
+          path: gallery/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Include the same public sample previews for review via the job log
+        run: |
+          for image in gallery/"$APP"-*.jpg; do
+            echo "BEGIN_PREVIEW $image"
+            base64 -w 2048 "$image"
+            echo "END_PREVIEW $image"
+          done
